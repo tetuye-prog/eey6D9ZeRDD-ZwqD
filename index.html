@@ -3051,8 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.09.07-361';
+const APP_VERSION = '2026.09.07-362';
 const APP_CHANGELOG = [
+  '前日に入れた「明日の予想」が、翌日にアプリを開いたとき(開きっぱなしの場合も含む)正しく反映されず、もう一度予想を求められる不具合を直しました。',
   '確定時のメモ候補を5つから3つに絞りました(過去のメモ1つ+用意した候補2つ)。',
   '起動時にカレンダーが表示されず「Loading…」のまま止まる不具合への対策として、日曜日の週合計の計算でエラーが起きても画面の表示が止まらないようにしました。それでも表示できない場合は、起動エラーの案内を出します。',
   '確定を入れたあとの画面に「明日の予想を入力する」ボタンを追加しました(明日のマスをタップしても開けます)。明日の予想は4つのカレンダー分を選べて、明日になると自動で「予測」として入ります。',
@@ -4679,6 +4680,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function loadMonth(d) {
+    // yesterday's predictions for today go into the calendar before anything is drawn
+    applyTomorrowPredictions();
     monthData = getMonthData(activeCal, d.getFullYear(), d.getMonth());
     render();
     loadQuestion();
@@ -8752,9 +8755,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const todayKey = dateKeyOf(new Date());
       const now = new Date();
       const toRemove = [];
+      // collect the keys first: writing month data below changes localStorage
+      const predKeys = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (!k || !k.startsWith('yesno:tomorrow-pred:')) continue;
+        if (k && k.startsWith('yesno:tomorrow-pred:')) predKeys.push(k);
+      }
+      for (const k of predKeys) {
         const m = k.match(/^yesno:tomorrow-pred:([a-d]):(\d{4})-(\d{2})-(\d{2})$/);
         if (!m) { toRemove.push(k); continue; }
         const dk = `${m[2]}-${m[3]}-${m[4]}`;
@@ -10742,7 +10749,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     let monthLoaded = true;
     await startupStep('loadMonth', async () => { monthLoaded = false; await loadMonth(current); monthLoaded = true; });
     if (!monthLoaded) showStartupErrorBanner();
-    await startupStep('tomorrowPredictions', () => applyTomorrowPredictions());
     fetchJapaneseHolidays().then(() => render()).catch(() => {});
     await startupStep('summaries', () => {
       updateCrossCalendarSummary();
