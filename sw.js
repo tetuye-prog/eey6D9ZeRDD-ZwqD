@@ -1,10 +1,13 @@
 // Yes/No Calendar - service worker
-// Strategy: network-first (so the app always shows the latest version when
-// online, matching the in-app update-check logic), falling back to a cached
-// copy when offline. Old caches are cleaned up automatically on activate.
+// Strategy: network-first (so the app shows the latest version when online,
+// matching the in-app update-check logic), but if the network is slow or
+// hanging, fall back to the saved copy after a few seconds so the app still
+// starts. Only good (200 OK) same-origin responses are saved, so an error
+// page can never replace the saved app.
 
-const CACHE_NAME = 'yesno-calendar-shell-v1';
+const CACHE_NAME = 'yesno-calendar-shell-v2';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const NETWORK_TIMEOUT_MS = 3000;
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -28,17 +31,32 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   // Only handle same-origin requests for the app shell itself. Everything
-  // else (holiday API, weather, jsonbin cloud sync, Google Fonts, etc.)
-  // goes straight to the network so we never serve stale third-party data.
+  // else (holiday API, jsonbin cloud sync, Google Fonts, etc.) goes straight
+  // to the network so we never serve stale third-party data.
   if (url.origin !== self.location.origin) return;
 
+  const fromCache = () =>
+    caches.match(event.request).then((cached) => cached || caches.match('./index.html') || caches.match('./'));
+
+  // the real network request; keeps running (and refreshes the saved copy)
+  // even if we've already answered from the cache
+  const networkPromise = fetch(event.request).then((response) => {
+    if (response && response.ok && response.type === 'basic') {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+    }
+    return response;
+  });
+  event.waitUntil(networkPromise.catch(() => {}));
+
+  const timeoutPromise = new Promise((resolve) => {
+    setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS);
+  }).then(() => fromCache()).then((cached) => cached || new Promise(() => {}));
+
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-        return response;
-      })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+    Promise.race([
+      networkPromise.then((response) => (response && response.ok ? response : fromCache().then((c) => c || response))),
+      timeoutPromise
+    ]).catch(() => fromCache())
   );
 });

@@ -3051,8 +3051,10 @@
 
 
 <script>
-const APP_VERSION = '2026.09.07-358';
+const APP_VERSION = '2026.09.07-360';
 const APP_CHANGELOG = [
+  '起動時にカレンダーが表示されず「Loading…」のまま止まる不具合への対策として、日曜日の週合計の計算でエラーが起きても画面の表示が止まらないようにしました。それでも表示できない場合は、起動エラーの案内を出します。',
+  '確定を入れたあとの画面に「明日の予想を入力する」ボタンを追加しました(明日のマスをタップしても開けます)。明日の予想は4つのカレンダー分を選べて、明日になると自動で「予測」として入ります。',
   '週の途中でも、その日曜日に途中までの合計(アルコール量・消費カロリー)を表示するようにしました。記録が1つもない週は表示しません。',
   '日曜日の週合計の背景に色を付けました(数字は黒)。アルコールは140g以下=緑、280g以下=黄、超えると赤。消費カロリーは1500kcal以上=緑、500kcal以上=黄、未満は赤です。',
   '縦スクロール(タイムライン)表示でも、日曜日にその週のアルコール量(g)・消費カロリー(kcal)の合計を表示するようにしました。',
@@ -4859,6 +4861,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function weekTotalLevelClass(cal, total) {
     if (cal === 'b') return total <= 140 ? 'lv-green' : (total <= 280 ? 'lv-yellow' : 'lv-red');
     return total >= 1500 ? 'lv-green' : (total >= 500 ? 'lv-yellow' : 'lv-red');
+  }
+
+  // Sunday badge (weekly alcohol grams / exercise kcal). Never throws: a
+  // problem here must not stop the calendar from drawing.
+  function weekTotalBadgeHtml(cal, date) {
+    try {
+      if (date.getDay() !== 0) return '';
+      if (cal === 'b') {
+        const wk = alcoholGramsForWeekEnding(date);
+        if (wk.recorded || wk.total > 0) return `<span class="alcohol-week-total ${weekTotalLevelClass('b', wk.total)}" title="この週(月〜日)の純アルコール量">${formatAlcoholGrams(wk.total)}g</span>`;
+      } else if (cal === 'c') {
+        const wk = exerciseKcalForWeekEnding(date);
+        if (wk.recorded || wk.total > 0) return `<span class="alcohol-week-total ${weekTotalLevelClass('c', wk.total)}" title="この週(月〜日)の推定消費カロリー">${Math.round(wk.total)}kcal</span>`;
+      }
+    } catch (e) {
+      console.error('weekly total failed', e);
+    }
+    return '';
   }
 
   function formatAlcoholGrams(g) {
@@ -8400,19 +8420,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
       const hangoverWaveHtml = hangoverDayStreak >= 2 ? '<span class="hangover-day-wave"></span>' : '';
       // Alcohol calendar: Sunday shows that week's (Mon-Sun) total alcohol in grams
-      let weekAlcoholHtml = '';
-      if (cal === 'b' && realDow === 0) {
-        const wk = alcoholGramsForWeekEnding(cellDate);
-        if (wk.recorded || wk.total > 0) {
-          weekAlcoholHtml = `<span class="alcohol-week-total ${weekTotalLevelClass('b', wk.total)}" title="この週(月〜日)の純アルコール量">${formatAlcoholGrams(wk.total)}g</span>`;
-        }
-      }
-      if (cal === 'c' && realDow === 0) {
-        const wk = exerciseKcalForWeekEnding(cellDate);
-        if (wk.recorded || wk.total > 0) {
-          weekAlcoholHtml = `<span class="alcohol-week-total ${weekTotalLevelClass('c', wk.total)}" title="この週(月〜日)の推定消費カロリー">${Math.round(wk.total)}kcal</span>`;
-        }
-      }
+      const weekAlcoholHtml = weekTotalBadgeHtml(cal, cellDate);
       // pulse whenever today is a challenge day (active or failed-lockout)
       // and still unconfirmed — not just when a prediction happens to
       // already exist, so the reminder shows even on a day nothing has
@@ -8703,14 +8711,111 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const isEditingToday = isSameDay(cellDate, today);
     const isFutureDay = cellDate > today && !isEditingToday;
     if (isFutureDay) {
+      const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+      if (isSameDay(cellDate, tmr)) { showTomorrowPredictionScreen(); return; }
       showFutureDateModal(day);
       return;
     }
+    if (isEditingToday) applyTomorrowPredictions();
     if (isEditingToday && bothCalendarsEmptyToday(day) && !shownSplashToday()) {
       showMoodSplash(() => renderModalContent(day));
       return;
     }
     renderModalContent(day);
+  }
+
+  // ---- Tomorrow's prediction -------------------------------------------
+  // Predictions for tomorrow are kept apart from the month data (so streaks,
+  // totals and challenges never see a day that hasn't happened). When the day
+  // arrives they are moved into the calendar as ordinary predictions.
+  function dateKeyOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+  function tomorrowPredKey(cal, dateKey) { return `yesno:tomorrow-pred:${cal}:${dateKey}`; }
+
+  function getTomorrowPrediction(cal, date) {
+    try { const v = localStorage.getItem(tomorrowPredKey(cal, dateKeyOf(date))); return (v === 'yes' || v === 'no') ? v : null; }
+    catch (e) { return null; }
+  }
+  function saveTomorrowPrediction(cal, date, value) {
+    try {
+      localStorage.setItem(tomorrowPredKey(cal, dateKeyOf(date)), value);
+      scheduleCloudSync();
+    } catch (e) { console.error('save tomorrow prediction failed', e); }
+  }
+
+  // move stored predictions for today into the calendar (if that calendar has
+  // no answer yet today); discard ones for days already past
+  function applyTomorrowPredictions() {
+    try {
+      const todayKey = dateKeyOf(new Date());
+      const now = new Date();
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('yesno:tomorrow-pred:')) continue;
+        const m = k.match(/^yesno:tomorrow-pred:([a-d]):(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) { toRemove.push(k); continue; }
+        const dk = `${m[2]}-${m[3]}-${m[4]}`;
+        if (dk > todayKey) continue;      // still in the future
+        toRemove.push(k);
+        if (dk < todayKey) continue;      // missed day: just drop it
+        const value = localStorage.getItem(k);
+        if (value !== 'yes' && value !== 'no') continue;
+        const cal = m[1], y = Number(m[2]), mo = Number(m[3]) - 1, d = Number(m[4]);
+        const data = getMonthData(cal, y, mo);
+        if (ansOf(data[d])) continue;     // already answered today
+        data[d] = { a: value, p: true, op: value };
+        localStorage.setItem(monthKey(cal, y, mo), JSON.stringify(data));
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+      if (toRemove.length) scheduleCloudSync();
+    } catch (e) { console.error('apply tomorrow predictions failed', e); }
+  }
+
+  function showTomorrowPredictionScreen() {
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const memoSectionEl = document.getElementById('memoSection');
+    if (memoSectionEl) memoSectionEl.innerHTML = '';
+    resetModalCloseButton();
+    modalQuestion.textContent = '🔮 明日の予想';
+    modalDate.textContent = `${WEEKDAY_NAMES[tomorrow.getDay()]}, ${MONTH_NAMES[tomorrow.getMonth()]} ${tomorrow.getDate()}`;
+
+    function draw() {
+      const rows = ALL_CALS.map(cal => {
+        const cur = getTomorrowPrediction(cal, tomorrow);
+        const goodAns = goodAnswerFor(cal);
+        const btn = (a) => `<button type="button" class="modal-${a} ${goodAns === a ? 'answer-good' : 'answer-bad'}${cur === a ? ' selected' : ''}" data-tm-cal="${cal}" data-tm-val="${a}"${cur === a ? ' style="outline:3px solid #333;"' : ''}>${iconForAnswer(cal, a)} ${a === 'yes' ? 'Yes' : 'No'}${cur === a ? ' ✓' : ''}</button>`;
+        const buttons = goodAns === 'yes' ? btn('yes') + btn('no') : btn('no') + btn('yes');
+        return `<div class="combo-row"><div class="combo-label"><div><div class="predict-name">${CAL_LABELS[cal]}</div><div class="predict-question">${QUESTION_TEMPLATES[cal].notEntered}</div></div></div><div class="modal-buttons combo-buttons">${buttons}</div></div>`;
+      }).join('');
+      modalBody.innerHTML = `
+        <div class="popup-type-badge badge-predicted">予測</div>
+        <div class="modal-status">🔮 明日の予想を選んでください(何度でも変更できます)。明日になると自動で「予測」として入ります。</div>
+        <div class="predict-list">${rows}</div>
+        <div class="modal-buttons"><button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
+      modalBody.querySelectorAll('button[data-tm-cal]').forEach(b => {
+        b.addEventListener('click', () => {
+          const cal = b.getAttribute('data-tm-cal'), val = b.getAttribute('data-tm-val');
+          saveTomorrowPrediction(cal, tomorrow, val);
+          playFeedbackSound(val, true, cal);
+          draw();
+        });
+      });
+      modalBody.querySelector('[data-tm-close]').addEventListener('click', closeModal);
+    }
+    draw();
+    modalOverlay.classList.add('active');
+  }
+
+  function tomorrowButtonHtml() {
+    return '<div class="modal-buttons"><button type="button" class="modal-clear" data-tm-open="1">🔮 明日の予想を入力する</button></div>';
+  }
+  function bindTomorrowButton() {
+    const b = modalBody.querySelector('[data-tm-open]');
+    if (b) b.addEventListener('click', showTomorrowPredictionScreen);
   }
 
   // Start-of-day prediction: one list with every calendar, so each can be
@@ -8979,6 +9084,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${yesClearBtn}
         </div>
+        ${isEditingToday ? tomorrowButtonHtml() : ''}
         ${yesChallengeBtn}`;
     } else if (answer === 'no') {
       const noNote = shouldShowTagPicker(activeCal, 'no') ? getTagsNote(activeCal, current.getFullYear(), current.getMonth(), day) : '';
@@ -8992,6 +9098,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${noClearBtn}
         </div>
+        ${isEditingToday ? tomorrowButtonHtml() : ''}
         ${noChallengeBtn}`;
     } else if (isEditingToday) {
       renderPredictionListScreen(day);
@@ -9024,6 +9131,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       }
     }
 
+    bindTomorrowButton();
     modalBody.querySelectorAll('button[data-action]').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (celebrationInProgress) return;
@@ -9460,16 +9568,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const dayLabel = `${month + 1}/${day}`;
     const hangoverWaveHtml = hangoverDayStreak >= 2 ? '<span class="hangover-day-wave"></span>' : '';
     // Sunday: this week's total alcohol (g) / estimated kcal, same as the month grid
-    let weekTotalHtml = '';
-    if (realDow === 0) {
-      if (cal === 'b') {
-        const wk = alcoholGramsForWeekEnding(date);
-        if (wk.recorded || wk.total > 0) weekTotalHtml = `<span class="alcohol-week-total ${weekTotalLevelClass('b', wk.total)}" title="この週(月〜日)の純アルコール量">${formatAlcoholGrams(wk.total)}g</span>`;
-      } else if (cal === 'c') {
-        const wk = exerciseKcalForWeekEnding(date);
-        if (wk.recorded || wk.total > 0) weekTotalHtml = `<span class="alcohol-week-total ${weekTotalLevelClass('c', wk.total)}" title="この週(月〜日)の推定消費カロリー">${Math.round(wk.total)}kcal</span>`;
-      }
-    }
+    const weekTotalHtml = weekTotalBadgeHtml(cal, date);
     const inner = `
         <div class="cell-top">
           <div class="day-num"${holidayName ? ` title="${holidayName}"` : ''}>${dayLabel}</div>
@@ -10591,7 +10690,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const bar = document.createElement('div');
     bar.id = 'startupErrorBanner';
     bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;font-size:14px;line-height:1.4;text-align:center;';
-    bar.innerHTML = '起動中にエラーが発生しました。<br>'
+    let detail = '';
+    try {
+      const le = JSON.parse(localStorage.getItem('yesno:last-error') || 'null');
+      if (le) detail = '<div style="font-size:11px;opacity:.85;word-break:break-all;">' + String(le.where || '').replace(/</g, '&lt;') + ': ' + String(le.message || '').replace(/</g, '&lt;').slice(0, 160) + '</div>';
+    } catch (e) { /* ignore */ }
+    bar.innerHTML = '起動中にエラーが発生しました。<br>' + detail
       + '<button type="button" id="startupReloadBtn" style="margin:6px 4px 0;padding:6px 12px;font-size:14px;">再読み込み</button>'
       + '<button type="button" id="startupRefreshBtn" style="margin:6px 4px 0;padding:6px 12px;font-size:14px;">最新版に更新して再読み込み</button>';
     document.body.appendChild(bar);
@@ -10637,6 +10741,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     let monthLoaded = true;
     await startupStep('loadMonth', async () => { monthLoaded = false; await loadMonth(current); monthLoaded = true; });
     if (!monthLoaded) showStartupErrorBanner();
+    await startupStep('tomorrowPredictions', () => applyTomorrowPredictions());
     fetchJapaneseHolidays().then(() => render()).catch(() => {});
     await startupStep('summaries', () => {
       updateCrossCalendarSummary();
@@ -10655,6 +10760,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     await startupStep('unconfirmedPrompt', () => showUnconfirmedPredictionPrompt());
     await startupStep('versionCheck', () => checkAppVersionUpdate());
     await startupStep('monthReview', () => checkNewMonthReview());
+    if (document.querySelector('#daysGrid .loading')) {
+      recordStartupError('grid-not-drawn', 'calendar grid was not drawn');
+      showStartupErrorBanner();
+    }
     await startupStep('viewMode', () => {
       if (getViewModeForCal(activeCal) === 'scroll') {
         toggleTimelineView();
