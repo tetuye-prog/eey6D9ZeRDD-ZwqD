@@ -3051,8 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.09.07-360';
+const APP_VERSION = '2026.09.07-361';
 const APP_CHANGELOG = [
+  '確定時のメモ候補を5つから3つに絞りました(過去のメモ1つ+用意した候補2つ)。',
   '起動時にカレンダーが表示されず「Loading…」のまま止まる不具合への対策として、日曜日の週合計の計算でエラーが起きても画面の表示が止まらないようにしました。それでも表示できない場合は、起動エラーの案内を出します。',
   '確定を入れたあとの画面に「明日の予想を入力する」ボタンを追加しました(明日のマスをタップしても開けます)。明日の予想は4つのカレンダー分を選べて、明日になると自動で「予測」として入ります。',
   '週の途中でも、その日曜日に途中までの合計(アルコール量・消費カロリー)を表示するようにしました。記録が1つもない週は表示しません。',
@@ -6342,12 +6343,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
   };
 
-  // 5 memo candidates for the radio buttons: up to 2 from this calendar's past
+  // 3 memo candidates for the radio buttons: up to 1 from this calendar's past
   // confirmed memos on days with the same outcome (merged by identical text,
   // most-used first, ties most recent first), the rest from MEMO_PRESETS.
   function getMemoSuggestions(cal, answer, excludeYear, excludeMonth, excludeDay) {
-    const TOTAL = 5;
-    const MAX_PAST = 2;
+    const TOTAL = 3;
+    const MAX_PAST = 1;
     const found = new Map();
     try {
       const re = new RegExp('^yesno:memo:' + cal + ':(\\d{4})-(\\d{2})$');
