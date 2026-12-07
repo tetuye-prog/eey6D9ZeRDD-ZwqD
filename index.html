@@ -3051,8 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.07-365';
+const APP_VERSION = '2026.12.08-366';
 const APP_CHANGELOG = [
+  '朝いちばんに出る「今日はどんな日？」の画面に、今日は何の日(Wikipedia)と、過去の同じ日付に書いたメモを表示するようにしました。',
   '「明日の予想を入力しますか？」の表示タイミングを変更しました。4つすべて確定したあとの「今日のまとめ」でOKを押すと、新しいポップアップで尋ねます(はい=入力画面、いいえ=閉じる)。明日の予想が4つとも入っているときは尋ねません。',
   '「明日の予想を入力する」ボタンを、4つのカレンダーすべてが確定した最後の1つのときだけ表示するようにしました(途中のカレンダーでは出ません)。',
   '前日に入れた「明日の予想」が、翌日にアプリを開いたとき(開きっぱなしの場合も含む)正しく反映されず、もう一度予想を求められる不具合を直しました。',
@@ -8700,6 +8701,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     try { localStorage.setItem('yesno:splash-shown', todayKey); } catch (e) { /* ignore */ }
   }
 
+  // Memos written on this same month/day in earlier years (all calendars),
+  // shown on the morning splash. Empty string when there are none.
+  function buildPastSameDayMemosHtml() {
+    try {
+      const now = new Date();
+      const day = now.getDate();
+      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const items = [];
+      for (let y = now.getFullYear() - 1; y >= now.getFullYear() - 10; y--) {
+        ALL_CALS.forEach(cal => {
+          const entry = normalizeMemoEntry(getMemoMonthData(cal, y, now.getMonth())[day]);
+          const text = (entry.confirmed.text || entry.predicted.text || '').trim();
+          if (text) items.push({ y, cal, text });
+        });
+      }
+      if (!items.length) return '';
+      const rows = items.map(it => `<div class="daily-summary-memo"><b>${it.y}年 ${LABELS[it.cal]}</b>${escapeHtml(it.text)}</div>`).join('');
+      return `<div class="daily-summary"><div class="modal-status">🗓️ 過去の今日のメモ</div>${rows}</div>`;
+    } catch (e) {
+      return '';
+    }
+  }
+
   function showMoodSplash(onContinue) {
     markSplashShown();
     const memoSectionEl = document.getElementById('memoSection');
@@ -8712,6 +8736,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="mood-splash">
         <div class="mood-splash-emoji ${pick.anim}">${pick.emoji}</div>
         <div class="modal-status" id="dailyChoiceMsg"></div>
+        <div class="today-on-this-day" id="splashOnThisDay">📖 Loading today in history…</div>
+        ${buildPastSameDayMemosHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
         </div>
@@ -8719,6 +8745,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     getDailyChoiceMessage().then(msg => {
       const el = document.getElementById('dailyChoiceMsg');
       if (el) el.textContent = msg;
+    });
+    getOnThisDayFact().then(fact => {
+      const el = document.getElementById('splashOnThisDay');
+      if (!el) return;
+      if (fact) el.textContent = `📖 ${fact}`; else el.remove();
     });
     modalBody.querySelector('[data-action="continue"]').addEventListener('click', onContinue);
     modalOverlay.classList.add('active');
