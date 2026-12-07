@@ -3051,8 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.08-367';
+const APP_VERSION = '2026.12.08-368';
 const APP_CHANGELOG = [
+  '前日に明日の予想を入力していても、朝いちばんの「今日はどんな日？」の画面(今日のメモリー)が出るようにしました。確定が1つでも入っている日は出ません。',
   '朝いちばんに出る「今日はどんな日？」の画面に、今日登録している「この日のマーク」(Badges & Memories のメモリー)のアイコンと内容を表示するようにしました。登録がない日は何も出ません。',
   '「明日の予想を入力しますか？」の表示タイミングを変更しました。4つすべて確定したあとの「今日のまとめ」でOKを押すと、新しいポップアップで尋ねます(はい=入力画面、いいえ=閉じる)。明日の予想が4つとも入っているときは尋ねません。',
   '「明日の予想を入力する」ボタンを、4つのカレンダーすべてが確定した最後の1つのときだけ表示するようにしました(途中のカレンダーでは出ません)。',
@@ -6848,6 +6849,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return !ansOf(aData[day]) && !ansOf(bData[day]) && !ansOf(cData[day]) && !ansOf(dData[day]);
   }
 
+  // morning splash condition: nothing is confirmed yet today. Entries that
+  // are only predictions (e.g. promoted from yesterday's "tomorrow" picks)
+  // still count as "morning", so the splash shows for them too.
+  function noCalendarConfirmedToday(day) {
+    return ALL_CALS.every(cal => {
+      const entry = getMonthData(cal, current.getFullYear(), current.getMonth())[day];
+      return !ansOf(entry) || isPredicted(entry);
+    });
+  }
+
   // every calendar has a confirmed (not just predicted) answer today
   function allCalendarsConfirmedToday(day) {
     return ALL_CALS.every(cal => {
@@ -8753,7 +8764,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return;
     }
     if (isEditingToday) applyTomorrowPredictions();
-    if (isEditingToday && bothCalendarsEmptyToday(day) && !shownSplashToday()) {
+    if (isEditingToday && noCalendarConfirmedToday(day) && !shownSplashToday()) {
       showMoodSplash(() => renderModalContent(day));
       return;
     }
