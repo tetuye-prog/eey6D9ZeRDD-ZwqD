@@ -3051,8 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.09.07-362';
+const APP_VERSION = '2026.12.07-363';
 const APP_CHANGELOG = [
+  '「明日の予想を入力する」ボタンを、4つのカレンダーすべてが確定した最後の1つのときだけ表示するようにしました(途中のカレンダーでは出ません)。',
   '前日に入れた「明日の予想」が、翌日にアプリを開いたとき(開きっぱなしの場合も含む)正しく反映されず、もう一度予想を求められる不具合を直しました。',
   '確定時のメモ候補を5つから3つに絞りました(過去のメモ1つ+用意した候補2つ)。',
   '起動時にカレンダーが表示されず「Loading…」のまま止まる不具合への対策として、日曜日の週合計の計算でエラーが起きても画面の表示が止まらないようにしました。それでも表示できない場合は、起動エラーの案内を出します。',
@@ -6845,6 +6846,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return !ansOf(aData[day]) && !ansOf(bData[day]) && !ansOf(cData[day]) && !ansOf(dData[day]);
   }
 
+  // every calendar has a confirmed (not just predicted) answer today
+  function allCalendarsConfirmedToday(day) {
+    return ALL_CALS.every(cal => {
+      const entry = getMonthData(cal, current.getFullYear(), current.getMonth())[day];
+      return !!ansOf(entry) && !isPredicted(entry);
+    });
+  }
+
   function allCalendarsAnsweredToday(day) {
     return ALL_CALS.every(cal => {
       const data = getMonthData(cal, current.getFullYear(), current.getMonth());
@@ -9092,7 +9101,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${yesClearBtn}
         </div>
-        ${isEditingToday ? tomorrowButtonHtml() : ''}
+        ${(isEditingToday && allCalendarsConfirmedToday(day)) ? tomorrowButtonHtml() : ''}
         ${yesChallengeBtn}`;
     } else if (answer === 'no') {
       const noNote = shouldShowTagPicker(activeCal, 'no') ? getTagsNote(activeCal, current.getFullYear(), current.getMonth(), day) : '';
@@ -9106,7 +9115,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${noClearBtn}
         </div>
-        ${isEditingToday ? tomorrowButtonHtml() : ''}
+        ${(isEditingToday && allCalendarsConfirmedToday(day)) ? tomorrowButtonHtml() : ''}
         ${noChallengeBtn}`;
     } else if (isEditingToday) {
       renderPredictionListScreen(day);
