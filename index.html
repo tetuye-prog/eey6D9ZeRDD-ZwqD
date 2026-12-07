@@ -3051,9 +3051,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.07-364';
+const APP_VERSION = '2026.12.07-365';
 const APP_CHANGELOG = [
-  '4つのカレンダーの最後の確定を入れた直後に「明日の予想を入力しますか？」と尋ね、「はい」で明日の予想画面、「いいえ」で閉じるようにしました。明日の予想が4つとも入っているときは尋ねません。',
+  '「明日の予想を入力しますか？」の表示タイミングを変更しました。4つすべて確定したあとの「今日のまとめ」でOKを押すと、新しいポップアップで尋ねます(はい=入力画面、いいえ=閉じる)。明日の予想が4つとも入っているときは尋ねません。',
   '「明日の予想を入力する」ボタンを、4つのカレンダーすべてが確定した最後の1つのときだけ表示するようにしました(途中のカレンダーでは出ません)。',
   '前日に入れた「明日の予想」が、翌日にアプリを開いたとき(開きっぱなしの場合も含む)正しく反映されず、もう一度予想を求められる不具合を直しました。',
   '確定時のメモ候補を5つから3つに絞りました(過去のメモ1つ+用意した候補2つ)。',
@@ -7984,7 +7984,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
-    modalBody.querySelector('button[data-action="ok"]').addEventListener('click', closeModal);
+    modalBody.querySelector('button[data-action="ok"]').addEventListener('click', () => {
+      const now = new Date();
+      const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
+      if (isToday && !allTomorrowPredicted()) showTomorrowAskPopup();
+      else closeModal();
+    });
     modalOverlay.classList.add('active');
   }
 
@@ -8730,7 +8735,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       showFutureDateModal(day);
       return;
     }
-    askTomorrowPending = false;
     if (isEditingToday) applyTomorrowPredictions();
     if (isEditingToday && bothCalendarsEmptyToday(day) && !shownSplashToday()) {
       showMoodSplash(() => renderModalContent(day));
@@ -8829,26 +8833,30 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalOverlay.classList.add('active');
   }
 
-  // asked once, right after today's last calendar is confirmed
-  let askTomorrowPending = false;
   function allTomorrowPredicted() {
     const t = new Date(); t.setDate(t.getDate() + 1);
     return ALL_CALS.every(cal => !!getTomorrowPrediction(cal, t));
   }
-  function tomorrowAskHtml() {
-    return '<div class="modal-status">🔮 明日の予想を入力しますか？</div>'
-      + '<div class="modal-buttons">'
-      + '<button type="button" class="modal-yes" data-tm-open="1">はい(入力する)</button>'
-      + '<button type="button" class="modal-clear" data-tm-no="1">いいえ</button>'
-      + '</div>';
+  // A separate popup shown after OK on the day's summary: asks whether to
+  // enter tomorrow's predictions now (Yes opens the list, No just closes).
+  function showTomorrowAskPopup() {
+    const memoSectionEl = document.getElementById('memoSection');
+    if (memoSectionEl) memoSectionEl.innerHTML = '';
+    resetModalCloseButton();
+    modalQuestion.textContent = '🔮 明日の予想';
+    modalDate.textContent = '';
+    modalBody.innerHTML = `
+      <div class="popup-type-badge badge-predicted">予測</div>
+      <div class="modal-status">明日の予想を入力しますか？</div>
+      <div class="modal-buttons">
+        <button class="modal-yes answer-good" data-tm-open="1">はい(入力する)</button>
+        <button class="modal-clear" data-tm-no="1">いいえ</button>
+      </div>`;
+    modalBody.querySelector('[data-tm-open]').addEventListener('click', showTomorrowPredictionScreen);
+    modalBody.querySelector('[data-tm-no]').addEventListener('click', closeModal);
+    modalOverlay.classList.add('active');
   }
-  function bindTomorrowButton() {
-    askTomorrowPending = false;
-    const b = modalBody.querySelector('[data-tm-open]');
-    if (b) b.addEventListener('click', showTomorrowPredictionScreen);
-    const n = modalBody.querySelector('[data-tm-no]');
-    if (n) n.addEventListener('click', closeModal);
-  }
+  function bindTomorrowButton() { /* the question now lives in its own popup */ }
 
   // Start-of-day prediction: one list with every calendar, so each can be
   // answered in order without paging through a separate screen per calendar.
@@ -9116,7 +9124,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${yesClearBtn}
         </div>
-        ${(isEditingToday && askTomorrowPending) ? tomorrowAskHtml() : ''}
         ${yesChallengeBtn}`;
     } else if (answer === 'no') {
       const noNote = shouldShowTagPicker(activeCal, 'no') ? getTagsNote(activeCal, current.getFullYear(), current.getMonth(), day) : '';
@@ -9130,7 +9137,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons">
           ${noClearBtn}
         </div>
-        ${(isEditingToday && askTomorrowPending) ? tomorrowAskHtml() : ''}
         ${noChallengeBtn}`;
     } else if (isEditingToday) {
       renderPredictionListScreen(day);
@@ -9213,11 +9219,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
             // only worth reopening if there's an actual reason to (adding
             // a confirm-time memo) — if one is already there, just close
             const hasConfirmMemo = getMemo(activeCal, current.getFullYear(), current.getMonth(), day, 'confirmed').trim().length > 0;
-            const askTomorrow = isEditingToday && allCalendarsConfirmedToday(day) && !allTomorrowPredicted();
-            if (hasConfirmMemo && !askTomorrow) {
+            if (hasConfirmMemo) {
               closeModal();
             } else {
-              askTomorrowPending = askTomorrow;
               renderModalContent(day);
             }
           };
@@ -9271,11 +9275,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
               if (!modalOverlay.classList.contains('active')) { revealCelebrations(); return; }
               deferredRevealOnClose = revealCelebrations;
               const hasConfirmMemo = getMemo(activeCal, current.getFullYear(), current.getMonth(), day, 'confirmed').trim().length > 0;
-              const askTomorrow = isEditingToday && allCalendarsConfirmedToday(day) && !allTomorrowPredicted();
-              if (hasConfirmMemo && !askTomorrow) {
+              if (hasConfirmMemo) {
                 closeModal();
               } else {
-                askTomorrowPending = askTomorrow;
                 renderModalContent(day);
               }
             };
