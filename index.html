@@ -3060,8 +3060,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.08-372';
+const APP_VERSION = '2026.12.08-373';
 const APP_CHANGELOG = [
+  '改善案で「反映する」を押したあと、GitHubとアプリの更新が終わるまでのあいだ、同じ改善案がまた出ないようにしました(24時間非表示。反映できていなければ翌日にまた出ます)。',
   '月のふりかえり画面に「曜日ごとの達成率」を追加しました。その月の月〜日それぞれの達成率を横棒で表示し、いちばん調子が良かった曜日を金色でお知らせします(記録が7日以上あるときだけ表示。保存データは変わりません)。',
   '起動時に、夜のあいだに作られた改善案(GitHubのPull Request)があれば「🌙 夜のあいだの改善案」として内容を表示し、「反映する」(GitHubの画面を開く)・「反映しない」(非表示)・「あとで」を選べるようにしました。ネットにつながらないときは何も出ません。',
   '朝の「今日はどんな日？」の画面で「Let\'s go」を押したとき、そのカレンダーにすでに予想が入っていれば、確定の画面へ進まずにそのまま閉じるようにしました。',
@@ -10226,7 +10227,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -10858,6 +10859,28 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function getDismissedProposals() {
     try { return JSON.parse(localStorage.getItem(PROPOSAL_DISMISSED_KEY) || '[]') || []; } catch (e) { return []; }
   }
+  // "反映する" was pressed: hide that proposal for a day so it doesn't come
+  // straight back while GitHub / the app update is still on its way. If it
+  // was never actually merged it reappears after 24 hours.
+  const PROPOSAL_APPLIED_KEY = 'yesno:pr-applied';
+  function getAppliedProposals() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(PROPOSAL_APPLIED_KEY) || '{}') || {};
+      const now = Date.now();
+      return Object.keys(raw).filter(k => now - raw[k] < 24 * 60 * 60 * 1000).map(Number);
+    } catch (e) { return []; }
+  }
+  function markProposalApplied(n) {
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(PROPOSAL_APPLIED_KEY) || '{}') || {}; } catch (e) {}
+    raw[n] = Date.now();
+    const now = Date.now();
+    Object.keys(raw).forEach(k => { if (now - raw[k] > 7 * 24 * 60 * 60 * 1000) delete raw[k]; });
+    try { localStorage.setItem(PROPOSAL_APPLIED_KEY, JSON.stringify(raw)); } catch (e) {}
+  }
+  function isProposalHidden(n) {
+    return getDismissedProposals().includes(n) || getAppliedProposals().includes(n);
+  }
   function dismissProposal(n) {
     const list = getDismissedProposals();
     if (!list.includes(n)) list.push(n);
@@ -10877,16 +10900,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       clearTimeout(timer);
       if (!res.ok) return [];
       const list = await res.json();
-      const dismissed = getDismissedProposals();
       return (Array.isArray(list) ? list : [])
-        .filter(p => p && p.head && typeof p.head.ref === 'string' && p.head.ref.startsWith('auto/') && !dismissed.includes(p.number))
+        .filter(p => p && p.head && typeof p.head.ref === 'string' && p.head.ref.startsWith('auto/') && !isProposalHidden(p.number))
         .reverse(); // oldest first
     } catch (e) {
       return []; // offline / rate-limited: stay quiet
     }
   }
   function showProposalPopup(index) {
-    const list = (proposalList || []).filter(p => !getDismissedProposals().includes(p.number));
+    const list = (proposalList || []).filter(p => !isProposalHidden(p.number));
     if (!list.length) { closeModal(); return; }
     const i = Math.min(index || 0, list.length - 1);
     const p = list[i];
@@ -10908,6 +10930,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status" style="font-size:12px;opacity:.7">「反映する」でGitHubが開きます。緑の「Merge pull request」→「Confirm merge」をタップすると、数分でアプリが新しくなります。</div>`;
     modalBody.querySelector('[data-pr="apply"]').addEventListener('click', () => {
+      markProposalApplied(p.number);
       window.open(p.html_url, '_blank');
       closeModal();
     });
