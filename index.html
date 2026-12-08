@@ -3060,9 +3060,10 @@
 
 
 <script>
-const APP_VERSION = '2026.12.08-371';
+const APP_VERSION = '2026.12.08-372';
 const APP_CHANGELOG = [
   '月のふりかえり画面に「曜日ごとの達成率」を追加しました。その月の月〜日それぞれの達成率を横棒で表示し、いちばん調子が良かった曜日を金色でお知らせします(記録が7日以上あるときだけ表示。保存データは変わりません)。',
+  '起動時に、夜のあいだに作られた改善案(GitHubのPull Request)があれば「🌙 夜のあいだの改善案」として内容を表示し、「反映する」(GitHubの画面を開く)・「反映しない」(非表示)・「あとで」を選べるようにしました。ネットにつながらないときは何も出ません。',
   '朝の「今日はどんな日？」の画面で「Let\'s go」を押したとき、そのカレンダーにすでに予想が入っていれば、確定の画面へ進まずにそのまま閉じるようにしました。',
   'その日の最初の起動時(確定が1つも入っていないとき)に、朝の「今日はどんな日？」の画面(今日のメモリー)が自動で開くようにしました。アプリを開き直したときや、夜のあいだ開いたままだったアプリを朝に見たときも同じです。',
   '前日に明日の予想を入力していても、朝いちばんの「今日はどんな日？」の画面(今日のメモリー)が出るようにしました。確定が1つでも入っている日は出ません。',
@@ -9411,6 +9412,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const onReviewClosed = onMonthReviewClosedCallback;
     onMonthReviewClosedCallback = null;
     if (onReviewClosed) setTimeout(onReviewClosed, 250);
+    if (proposalsPending) { proposalsPending = false; setTimeout(() => showProposalPopup(0), 400); }
     const onUnconfirmedClosed = onUnconfirmedPredictionClosedCallback;
     onUnconfirmedPredictionClosedCallback = null;
     if (onUnconfirmedClosed) setTimeout(onUnconfirmedClosed, 250);
@@ -10224,7 +10226,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -10843,6 +10845,86 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
   }
 
+  // ---- Nightly improvement proposals ------------------------------------
+  // The nightly job opens Pull Requests (branch auto/...) on the public repo.
+  // On startup the app lists the open ones; "反映する" opens the PR on GitHub
+  // (one tap on Merge there), "反映しない" hides it here, "あとで" asks again
+  // next launch. Read-only: no token is stored, nothing is written to GitHub.
+  const PROPOSAL_REPO = 'tetuye-prog/eey6D9ZeRDD-ZwqD';
+  const PROPOSAL_DISMISSED_KEY = 'yesno:pr-dismissed';
+  let proposalList = null;      // fetched open proposals (null = none/unknown)
+  let proposalsPending = false; // show after the popup that is open now closes
+
+  function getDismissedProposals() {
+    try { return JSON.parse(localStorage.getItem(PROPOSAL_DISMISSED_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function dismissProposal(n) {
+    const list = getDismissedProposals();
+    if (!list.includes(n)) list.push(n);
+    try { localStorage.setItem(PROPOSAL_DISMISSED_KEY, JSON.stringify(list.slice(-200))); } catch (e) {}
+  }
+  function proposalSection(body, heading) {
+    const m = String(body || '').match(new RegExp('##\\s*' + heading + '[^\\n]*\\n([\\s\\S]*?)(?=\\n##|\\n---|$)'));
+    return m ? m[1].replace(/[`*_]/g, '').replace(/\s*\n+\s*/g, ' ').trim().slice(0, 260) : '';
+  }
+  async function fetchProposals() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const res = await fetch(`https://api.github.com/repos/${PROPOSAL_REPO}/pulls?state=open&per_page=20`, {
+        headers: { 'Accept': 'application/vnd.github+json' }, signal: ctrl.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) return [];
+      const list = await res.json();
+      const dismissed = getDismissedProposals();
+      return (Array.isArray(list) ? list : [])
+        .filter(p => p && p.head && typeof p.head.ref === 'string' && p.head.ref.startsWith('auto/') && !dismissed.includes(p.number))
+        .reverse(); // oldest first
+    } catch (e) {
+      return []; // offline / rate-limited: stay quiet
+    }
+  }
+  function showProposalPopup(index) {
+    const list = (proposalList || []).filter(p => !getDismissedProposals().includes(p.number));
+    if (!list.length) { closeModal(); return; }
+    const i = Math.min(index || 0, list.length - 1);
+    const p = list[i];
+    const added = proposalSection(p.body, '足したもの');
+    const why = proposalSection(p.body, 'なぜ嬉しいか');
+    const memoSectionEl = document.getElementById('memoSection');
+    if (memoSectionEl) memoSectionEl.innerHTML = '';
+    resetModalCloseButton();
+    modalQuestion.textContent = '🌙 夜のあいだの改善案';
+    modalDate.textContent = list.length > 1 ? `${i + 1} / ${list.length}` : '';
+    modalBody.innerHTML = `
+      <div class="modal-status"><b>${escapeHtml(p.title || '')}</b></div>
+      ${added ? `<div class="modal-status">${escapeHtml(added)}</div>` : ''}
+      ${why ? `<div class="modal-status">💡 ${escapeHtml(why)}</div>` : ''}
+      <div class="modal-buttons">
+        <button class="modal-yes answer-good" data-pr="apply">反映する</button>
+        <button class="modal-clear" data-pr="skip">反映しない</button>
+        <button class="modal-clear" data-pr="later">あとで</button>
+      </div>
+      <div class="modal-status" style="font-size:12px;opacity:.7">「反映する」でGitHubが開きます。緑の「Merge pull request」→「Confirm merge」をタップすると、数分でアプリが新しくなります。</div>`;
+    modalBody.querySelector('[data-pr="apply"]').addEventListener('click', () => {
+      window.open(p.html_url, '_blank');
+      closeModal();
+    });
+    modalBody.querySelector('[data-pr="skip"]').addEventListener('click', () => {
+      dismissProposal(p.number);
+      showProposalPopup(i);
+    });
+    modalBody.querySelector('[data-pr="later"]').addEventListener('click', closeModal);
+    modalOverlay.classList.add('active');
+  }
+  async function maybeShowProposals() {
+    proposalList = await fetchProposals();
+    if (!proposalList.length) return;
+    if (modalOverlay.classList.contains('active')) { proposalsPending = true; return; }
+    showProposalPopup(0);
+  }
+
   // First launch of the day (nothing confirmed yet): open today's screen so
   // the morning splash (today's memories) appears without a tap.
   function maybeShowMorningSplash() {
@@ -10901,6 +10983,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       updateSyncUIVisibility();
     });
     await startupStep('morningSplash', () => maybeShowMorningSplash());
+    await startupStep('proposals', () => maybeShowProposals());
   })();
 
   if ('serviceWorker' in navigator) {
