@@ -3084,8 +3084,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.10-375';
+const APP_VERSION = '2026.12.10-376';
 const APP_CHANGELOG = [
+  '今週のふりかえりで、飲んだ日(できなかった日)があるのに「好調です」と出る問題を修正しました。「好調」は、ここまで全部できている、または達成率が高いときだけ表示します。それ以外は、できた日数と合わせて控えめに表示します。',
   '「あなたの記録」画面に「📝 今週のふりかえり」を追加しました。月曜〜今日までの4つのカレンダーを、できた=緑・できなかった=橙・未確定=灰色の7つの丸で表示し、先週と同じ日数での比較(↑/↓/→)と、今週のひとことを表示します。保存データへの変更はありません。',
   '「あなたの記録」画面に「🗓 今年のヒートマップ」を追加しました。1月〜12月を1行ずつ、毎日を小さなマスで並べ、確定した日をできた=緑・できなかった=オレンジ・記録なし=グレーで表示します。Calendar / Alcohol / Exercise / New をボタンで切り替えられ、今年の達成日数・達成率・いちばん長かった連続日数も出ます(見るだけの機能で、保存データは変わりません)。',
   '改善案で「反映する」を押したあと、GitHubとアプリの更新が終わるまでのあいだ、同じ改善案がまた出ないようにしました(24時間非表示。反映できていなければ翌日にまた出ます)。',
@@ -7978,6 +7979,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     };
     const elapsed = (now.getDay() + 6) % 7 + 1; // 月曜=1 ... 日曜=7
     let totalGood = 0, totalAns = 0, bestCal = null, bestGood = -1;
+    const stats = [];
     const rows = ALL_CALS.map(cal => {
       let good = 0, ans = 0, prevGood = 0, dots = '';
       for (let i = 0; i < 7; i++) {
@@ -7991,14 +7993,23 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         }
       }
       totalGood += good; totalAns += ans;
-      if (good > bestGood) { bestGood = good; bestCal = cal; }
+      stats.push({ cal, good, ans });
       const arrow = ans === 0 ? '' : (good > prevGood ? ' ↑' : (good < prevGood ? ' ↓' : ' →'));
       return '<div class="wk-row"><span class="wk-name">' + NAMES[cal] + '</span><span class="wk-dots">' + dots + '</span><span class="wk-score"><b>' + good + '</b>/' + ans + '日' + arrow + '</span></div>';
     }).join('');
     let comment;
+    // "好調" only when the calendar really is going well: no slips at all, or
+    // a high success rate over enough days. A calendar with the most good days
+    // but also several slips (e.g. 2 drinking days) is not called 好調.
+    const byRate = (x, y) => (y.good / y.ans - x.good / x.ans) || (y.good - x.good);
+    const clean = stats.filter(t => t.ans > 0 && t.good === t.ans).sort((x, y) => y.good - x.good)[0];
+    const strong = stats.filter(t => t.ans >= 3 && t.good / t.ans >= 0.75).sort(byRate)[0];
+    const someGood = stats.filter(t => t.good > 0).sort(byRate)[0];
     if (!totalAns) comment = '今週はこれから。まずは1つ確定してみましょう。';
     else if (totalGood === totalAns) comment = '今週はここまで全部できています!この調子 ✨';
-    else if (bestGood > 0) comment = NAMES[bestCal] + 'が今週いちばん好調です(' + bestGood + '日)。残りの日もマイペースで 🌿';
+    else if (clean) comment = NAMES[clean.cal] + 'は今週ここまで全部できています(' + clean.good + '日)。この調子 ✨';
+    else if (strong) comment = NAMES[strong.cal] + 'が好調です(' + strong.good + '/' + strong.ans + '日)。残りの日もマイペースで 🌿';
+    else if (someGood) comment = NAMES[someGood.cal] + 'は' + someGood.good + '日できています(' + someGood.good + '/' + someGood.ans + '日)。残りの日で取り戻しましょう 🌿';
     else comment = 'まだこれから取り戻せます。次の1日を大切に 🌱';
     return rows + '<div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.7">↑↓は先週の同じ曜日までとの比較</div>';
   }
