@@ -1182,6 +1182,22 @@
   .wd-val { width: 74px; text-align: right; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
   .wd-summary { text-align: center; font-size: 13px; color: var(--ink); margin-top: 8px; }
   @keyframes wd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .hm-tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .hm-tab { border: 1px solid rgba(43,43,40,0.2); background: transparent; border-radius: 12px; padding: 3px 10px; font-size: 12px; color: inherit; cursor: pointer; }
+  .hm-tab.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+  .hm-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
+  .hm-mlabel { width: 22px; font-size: 10px; text-align: right; opacity: 0.7; flex: none; }
+  .hm-cells { display: grid; grid-template-columns: repeat(31, 1fr); gap: 1.5px; flex: 1; }
+  .hm-cell { aspect-ratio: 1; border-radius: 2px; background: rgba(43,43,40,0.08); animation: hm-pop 0.4s ease-out both; }
+  .hm-cell.good { background: #4caf7a; }
+  .hm-cell.bad { background: #f0a050; }
+  .hm-cell.none { background: rgba(43,43,40,0.14); }
+  .hm-cell.future, .hm-cell.nodate { background: transparent; }
+  .hm-cell.today { outline: 1.5px solid var(--indigo); outline-offset: 0; }
+  .hm-legend { display: flex; gap: 10px; justify-content: center; font-size: 11px; margin-top: 8px; opacity: 0.8; }
+  .hm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
+  .hm-summary { text-align: center; font-size: 13px; margin-top: 8px; }
+  @keyframes hm-pop { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
   .stats-section-title {
     font-weight: 700;
     font-size: 13px;
@@ -3060,8 +3076,9 @@
 
 
 <script>
-const APP_VERSION = '2026.12.08-373';
+const APP_VERSION = '2026.12.08-374';
 const APP_CHANGELOG = [
+  '「あなたの記録」画面に「🗓 今年のヒートマップ」を追加しました。1月〜12月を1行ずつ、毎日を小さなマスで並べ、確定した日をできた=緑・できなかった=オレンジ・記録なし=グレーで表示します。Calendar / Alcohol / Exercise / New をボタンで切り替えられ、今年の達成日数・達成率・いちばん長かった連続日数も出ます(見るだけの機能で、保存データは変わりません)。',
   '改善案で「反映する」を押したあと、GitHubとアプリの更新が終わるまでのあいだ、同じ改善案がまた出ないようにしました(24時間非表示。反映できていなければ翌日にまた出ます)。',
   '月のふりかえり画面に「曜日ごとの達成率」を追加しました。その月の月〜日それぞれの達成率を横棒で表示し、いちばん調子が良かった曜日を金色でお知らせします(記録が7日以上あるときだけ表示。保存データは変わりません)。',
   '起動時に、夜のあいだに作られた改善案(GitHubのPull Request)があれば「🌙 夜のあいだの改善案」として内容を表示し、「反映する」(GitHubの画面を開く)・「反映しない」(非表示)・「あとで」を選べるようにしました。ネットにつながらないときは何も出ません。',
@@ -7906,6 +7923,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
   }
 
+  // read-only year heatmap (one row per month, one cell per day) for the
+  // 「あなたの記録」 screen; nothing is stored
+  function buildYearHeatmapHtml(cal, year) {
+    const now = new Date();
+    const todayKey = year === now.getFullYear() ? now.getMonth() * 100 + now.getDate() : (year < now.getFullYear() ? 9999 : -1);
+    let good = 0, answered = 0, run = 0, best = 0;
+    const rows = [];
+    for (let m = 0; m < 12; m++) {
+      const dim = new Date(year, m + 1, 0).getDate();
+      const data = getMonthData(cal, year, m);
+      let cells = '';
+      for (let d = 1; d <= 31; d++) {
+        if (d > dim) { cells += '<span class="hm-cell nodate"></span>'; continue; }
+        const key = m * 100 + d;
+        const entry = data[d];
+        const ans = ansOf(entry);
+        let cls = 'none';
+        if (key > todayKey) { cls = 'future'; }
+        else if (ans && !isPredicted(entry)) {
+          answered++;
+          if (isGoodAnswer(cal, ans)) { cls = 'good'; good++; run++; if (run > best) best = run; }
+          else { cls = 'bad'; run = 0; }
+        } else { run = 0; }
+        cells += `<span class="hm-cell ${cls}${key === todayKey ? ' today' : ''}" style="animation-delay:${(m * 31 + d) * 3}ms"></span>`;
+      }
+      rows.push(`<div class="hm-row"><span class="hm-mlabel">${m + 1}月</span><span class="hm-cells">${cells}</span></div>`);
+    }
+    const pct = answered ? Math.round(good / answered * 100) : 0;
+    const summary = answered
+      ? `<div class="hm-summary">今年は <b>${good}/${answered}日</b>(${pct}%)${best >= 2 ? ` ・ 最長 <b>${best}日連続</b> ✨` : ''}</div>`
+      : '<div class="hm-summary">まだ今年の記録がありません</div>';
+    return rows.join('') + '<div class="hm-legend"><span><i style="background:#4caf7a"></i>できた</span><span><i style="background:#f0a050"></i>できなかった</span><span><i style="background:rgba(43,43,40,0.14)"></i>記録なし</span></div>' + summary;
+  }
+
   function showUnifiedStatsPopup() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -7962,6 +8013,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="stats-section-title">🎯 正解率</div>
         ${accuracyRowsHtml}
       </div>
+      <div class="stats-section" id="yearHeatmapSection">
+        <div class="stats-section-title">🗓 ${today.getFullYear()}年のヒートマップ</div>
+        <div class="hm-tabs">${ALL_CALS.map(c => `<button type="button" class="hm-tab${c === activeCal ? ' active' : ''}" data-hm-cal="${c}">${CAL_LABELS[c]}</button>`).join('')}</div>
+        <div id="yearHeatmapBody"></div>
+      </div>
       <div class="stats-section">
         <div class="stats-section-title">⭐ ポイント履歴(直近${DAYS_TO_SHOW}日間)</div>
         <div class="points-history-total">合計 ⭐${getTotalPoints()}pts</div>
@@ -7994,6 +8050,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           <span class="legend-item"><span class="legend-swatch legend-line"></span>累積pt(これまでの合計)</span>
         </div>
       </div>`;
+    const renderHeatmap = (cal) => {
+      const body = document.getElementById('yearHeatmapBody');
+      if (!body) return;
+      try { body.innerHTML = buildYearHeatmapHtml(cal, today.getFullYear()); } catch (e) { body.innerHTML = ''; }
+      modalBody.querySelectorAll('.hm-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-hm-cal') === cal));
+    };
+    modalBody.querySelectorAll('.hm-tab').forEach(b => b.addEventListener('click', () => renderHeatmap(b.getAttribute('data-hm-cal'))));
+    renderHeatmap(ALL_CALS.includes(activeCal) ? activeCal : ALL_CALS[0]);
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
