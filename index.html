@@ -3086,7 +3086,7 @@
 <script>
 const APP_VERSION = '2026.12.10-377';
 const APP_CHANGELOG = [
-  'New(新しいこと)カレンダーの日曜日に、「新しいことをした(Yes)」の連続日数に応じて育つ木のアイコンを表示するようにしました。連続1〜2日=🌱、3〜6日=🌿、7〜13日=🪴、14日以上=🌳、30日以上=🌳✨。数字は連続日数です。Alcoholのg・Exerciseのkcalと同じ場所に出ます。保存データへの変更はありません。',
+  '日曜日の週合計に2つ追加しました。①New(新しいこと)カレンダー: その週(月〜日)に「新しいことをした(Yes)」日数に応じて育つ木のアイコン(1〜2日=🌱、3〜4日=🌿、5〜6日=🪴、7日=🌳)と日数。②Calendarカレンダー: その週にいちばん多く選んだ表情アイコンと日数(表情を1つも選んでいない週は表示しません)。Alcoholのg・Exerciseのkcalと同じ場所に出ます。保存データへの変更はありません。',
   '今週のふりかえりで、飲んだ日(できなかった日)があるのに「好調です」と出る問題を修正しました。「好調」は、ここまで全部できている、または達成率が高いときだけ表示します。それ以外は、できた日数と合わせて控えめに表示します。',
   '「あなたの記録」画面に「📝 今週のふりかえり」を追加しました。月曜〜今日までの4つのカレンダーを、できた=緑・できなかった=橙・未確定=灰色の7つの丸で表示し、先週と同じ日数での比較(↑/↓/→)と、今週のひとことを表示します。保存データへの変更はありません。',
   '「あなたの記録」画面に「🗓 今年のヒートマップ」を追加しました。1月〜12月を1行ずつ、毎日を小さなマスで並べ、確定した日をできた=緑・できなかった=オレンジ・記録なし=グレーで表示します。Calendar / Alcohol / Exercise / New をボタンで切り替えられ、今年の達成日数・達成率・いちばん長かった連続日数も出ます(見るだけの機能で、保存データは変わりません)。',
@@ -4948,29 +4948,30 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return total >= 1500 ? 'lv-green' : (total >= 500 ? 'lv-yellow' : 'lv-red');
   }
 
-  // consecutive confirmed-Yes run for the New calendar, counted back from
-  // `date` (or from today when `date` is still in the future / unconfirmed today)
-  function newYesStreakEnding(date) {
-    const now = new Date();
-    let d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    const t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (d > t) {
-      if ((d - t) / 86400000 >= 7) return 0; // only this week's Sunday shows the running streak
-      d = t;
-    }
-    const first = getMonthData('d', d.getFullYear(), d.getMonth())[d.getDate()];
-    if (d.getTime() === t.getTime() && (!ansOf(first) || isPredicted(first))) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+  // New calendar: number of confirmed-Yes days in the Monday-to-Sunday week ending on `sunday`
+  function newYesDaysForWeekEnding(sunday) {
     let n = 0;
-    for (let i = 0; i < 3650; i++) {
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() - i);
       const e = getMonthData('d', d.getFullYear(), d.getMonth())[d.getDate()];
-      if (!ansOf(e) || isPredicted(e) || !isGoodAnswer('d', ansOf(e))) break;
-      n++;
-      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+      if (ansOf(e) && !isPredicted(e) && isGoodAnswer('d', ansOf(e))) n++;
     }
     return n;
   }
   function growthIconFor(n) {
-    return n >= 30 ? '🌳✨' : n >= 14 ? '🌳' : n >= 7 ? '🪴' : n >= 3 ? '🌿' : n >= 1 ? '🌱' : '';
+    return n >= 7 ? '🌳' : n >= 5 ? '🪴' : n >= 3 ? '🌿' : n >= 1 ? '🌱' : '';
+  }
+  // Calendar: the face icon picked most often during the week ending on `sunday`
+  // (null when no face was picked at all; ties go to the first in TAG_OPTIONS order)
+  function topMoodForWeekEnding(sunday) {
+    const counts = {};
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() - i);
+      getTags('a', d.getFullYear(), d.getMonth(), d.getDate()).forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+    }
+    let best = null, bestN = 0;
+    TAG_OPTIONS.a.forEach(o => { if ((counts[o.type] || 0) > bestN) { best = o; bestN = counts[o.type]; } });
+    return best ? { icon: best.icon, n: bestN } : null;
   }
 
   // Sunday badge (weekly alcohol grams / exercise kcal). Never throws: a
@@ -4985,8 +4986,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const wk = exerciseKcalForWeekEnding(date);
         if (wk.recorded || wk.total > 0) return `<span class="alcohol-week-total ${weekTotalLevelClass('c', wk.total)}" title="この週(月〜日)の推定消費カロリー">${Math.round(wk.total)}kcal</span>`;
       } else if (cal === 'd') {
-        const n = newYesStreakEnding(date);
-        if (n > 0) return `<span class="alcohol-week-total lv-green" title="新しいことを続けた日数(${n}日連続)">${growthIconFor(n)}${n}</span>`;
+        const n = newYesDaysForWeekEnding(date);
+        if (n > 0) return `<span class="alcohol-week-total lv-green" title="この週(月〜日)に新しいことをした日数">${growthIconFor(n)}${n}</span>`;
+      } else if (cal === 'a') {
+        const m = topMoodForWeekEnding(date);
+        if (m) return `<span class="alcohol-week-total" title="この週(月〜日)にいちばん多かった気分(${m.n}日)">${m.icon}${m.n}</span>`;
       }
     } catch (e) {
       console.error('weekly total failed', e);
