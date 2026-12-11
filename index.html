@@ -3094,8 +3094,51 @@
 
 
 <script>
-const APP_VERSION = '2026.12.12-379';
+// Startup watchdog: separate from the main script on purpose, so it still runs
+// if the main script fails to load or hangs. If the calendar is still showing
+// "Loading…" after 6 seconds, show a banner with the last known step/error and
+// one-tap recovery buttons.
+(function () {
+  setTimeout(function () {
+    try {
+      if (!document.querySelector('#daysGrid .loading') && document.getElementById('daysGrid') && document.getElementById('daysGrid').children.length) return;
+      if (document.getElementById('startupErrorBanner')) return;
+      var info = '';
+      try {
+        var le = JSON.parse(localStorage.getItem('yesno:last-error') || 'null');
+        if (le) info += String(le.where || '') + ': ' + String(le.message || '');
+      } catch (e) {}
+      if (window.__startupStep) info += ' [停止位置: ' + window.__startupStep + ']';
+      else info += ' [停止位置: メインのスクリプトが動いていません]';
+      var bar = document.createElement('div');
+      bar.id = 'startupErrorBanner';
+      bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#7a1f1f;color:#fff;padding:10px 12px;font-size:14px;line-height:1.4;text-align:center;';
+      bar.textContent = '起動に時間がかかっています。 ' + info;
+      var b1 = document.createElement('button'); b1.type = 'button'; b1.textContent = '再読み込み';
+      b1.style.cssText = 'margin:6px 4px 0;padding:6px 12px;font-size:14px;';
+      b1.onclick = function () { location.reload(); };
+      var b2 = document.createElement('button'); b2.type = 'button'; b2.textContent = '最新版に更新して再読み込み';
+      b2.style.cssText = 'margin:6px 4px 0;padding:6px 12px;font-size:14px;';
+      b2.onclick = function () {
+        var done = function () { location.reload(); };
+        try {
+          Promise.resolve(navigator.serviceWorker && navigator.serviceWorker.getRegistrations())
+            .then(function (regs) { return Promise.all((regs || []).map(function (r) { return r.unregister(); })); })
+            .then(function () { return window.caches ? caches.keys() : []; })
+            .then(function (keys) { return Promise.all(keys.map(function (k) { return caches.delete(k); })); })
+            .then(done, done);
+        } catch (e) { done(); }
+      };
+      bar.appendChild(document.createElement('br')); bar.appendChild(b1); bar.appendChild(b2);
+      document.body.appendChild(bar);
+    } catch (e) {}
+  }, 6000);
+})();
+</script>
+<script>
+const APP_VERSION = '2026.12.12-380';
 const APP_CHANGELOG = [
+  '起動が止まったときの安全装置を追加しました。6秒たってもカレンダーが表示されないと、停止した場所と「再読み込み」「最新版に更新して再読み込み」ボタンを赤い帯で表示します(メインの処理が動かなくても出ます)。',
   '「あなたの記録」画面に「🔥 連続記録」を追加しました。4つのカレンダーそれぞれの「今の連続日数」と「自己ベスト(これまでの最長)」を表示し、次の節目(7・14・30・50・100・200・365日)までの進み具合を細いバーで見られます。今日がまだ未確定でも、昨日までの連続は途切れません。自己ベストに並ぶと「ベスト更新まであと◯日」、更新中は「自己ベスト更新中!」と表示します。保存データや設定は変えていません。',
   '「あなたの記録」の今年のヒートマップの下に「曜日ごとの調子」を追加しました。今年の月〜日それぞれの達成率を横棒で表示し、いちばん調子が良い曜日を金色でお知らせします(確定した記録が14日以上あり、その曜日に3日以上の記録があるときだけ表示。カレンダーのタブを切り替えると、それぞれの結果に変わります)。',
   '日曜日の週合計に2つ追加しました。①New(新しいこと)カレンダー: その週(月〜日)に「新しいことをした(Yes)」日数に応じて育つ木のアイコン(1〜2日=🌱、3〜4日=🌿、5〜6日=🪴、7日=🌳)と日数。②Calendarカレンダー: その週にいちばん多く選んだ表情アイコンと日数(表情を1つも選んでいない週は表示しません)。Alcoholのg・Exerciseのkcalと同じ場所に出ます。保存データへの変更はありません。',
@@ -11066,6 +11109,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   async function startupStep(label, fn) {
+    window.__startupStep = label;
     try {
       return await fn();
     } catch (e) {
