@@ -1199,7 +1199,7 @@
   .wk-row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
   .wk-name { width:68px; font-weight:600; }
   .wk-dots { display:flex; gap:4px; flex:1; }
-  .wk-dot { width:16px; height:16px; border-radius:50%; background:rgba(43,43,40,0.12); }
+  .wk-dot { width:16px; height:16px; border-radius:50%; background:rgba(43,43,40,0.12); color:#fff; font-size:11px; line-height:16px; text-align:center; font-weight:700; }
   .wk-dot.good { background:#4caf7a; } .wk-dot.bad { background:#f0a050; } .wk-dot.future { background:transparent; border:1px dashed rgba(43,43,40,0.25); }
   .wk-dot.today { outline:2px solid var(--indigo); outline-offset:1px; }
   .wk-score { width:74px; text-align:right; white-space:nowrap; }
@@ -3136,8 +3136,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.12-381';
+const APP_VERSION = '2026.12.12-382';
 const APP_CHANGELOG = [
+  '今週のふりかえりの丸を見やすくしました。緑の丸には✓、オレンジの丸には×を入れ、「緑=良い日／オレンジ=崩れた日」の説明を下に追加しました。',
   '起動時、クラウド同期の通信を待つ時間を8秒から3秒に短縮しました。通信が遅いときでも「今日はどんな日？」の画面が早く出ます(同期は裏で続きます)。',
   '起動が止まったときの安全装置を追加しました。6秒たってもカレンダーが表示されないと、停止した場所と「再読み込み」「最新版に更新して再読み込み」ボタンを赤い帯で表示します(メインの処理が動かなくても出ます)。',
   '「あなたの記録」画面に「🔥 連続記録」を追加しました。4つのカレンダーそれぞれの「今の連続日数」と「自己ベスト(これまでの最長)」を表示し、次の節目(7・14・30・50・100・200・365日)までの進み具合を細いバーで見られます。今日がまだ未確定でも、昨日までの連続は途切れません。自己ベストに並ぶと「ベスト更新まであと◯日」、更新中は「自己ベスト更新中!」と表示します。保存データや設定は変えていません。',
@@ -8130,7 +8131,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
         const st = i >= elapsed ? 'future' : stateOf(cal, d);
         if (st === 'good') { good++; ans++; } else if (st === 'bad') ans++;
-        dots += '<span class="wk-dot ' + st + (i === elapsed - 1 ? ' today' : '') + '"></span>';
+        dots += '<span class="wk-dot ' + st + (i === elapsed - 1 ? ' today' : '') + '">' + (st === 'good' ? '✓' : (st === 'bad' ? '×' : '')) + '</span>';
         if (i < elapsed) {
           const pd = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i - 7);
           if (stateOf(cal, pd) === 'good') prevGood++;
@@ -8155,7 +8156,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     else if (strong) comment = NAMES[strong.cal] + 'が好調です(' + strong.good + '/' + strong.ans + '日)。残りの日もマイペースで 🌿';
     else if (someGood) comment = NAMES[someGood.cal] + 'は' + someGood.good + '日できています(' + someGood.good + '/' + someGood.ans + '日)。残りの日で取り戻しましょう 🌿';
     else comment = 'まだこれから取り戻せます。次の1日を大切に 🌱';
-    return rows + '<div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.7">↑↓は先週の同じ曜日までとの比較</div>';
+    return rows + '<div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.8">🟢✓ 良い日(目標どおり) / 🟠× 崩れた日(お酒を飲んだ・運動しなかった等)<br>点線は未来の日 / ↑↓は先週の同じ曜日までとの比較</div>';
   }
 
   function showUnifiedStatsPopup() {
