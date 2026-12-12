@@ -3136,8 +3136,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.12-382';
+const APP_VERSION = '2026.12.12-383';
 const APP_CHANGELOG = [
+  'ポイント履歴の表示を分かりやすくしました。「合計」を「これまでの累計」に変え、ポイントはチャレンジ達成時にだけ増えること、グラフの日別が0なのは正常であることを説明に追加しました。',
   '今週のふりかえりの丸を見やすくしました。緑の丸には✓、オレンジの丸には×を入れ、「緑=良い日／オレンジ=崩れた日」の説明を下に追加しました。',
   '起動時、クラウド同期の通信を待つ時間を8秒から3秒に短縮しました。通信が遅いときでも「今日はどんな日？」の画面が早く出ます(同期は裏で続きます)。',
   '起動が止まったときの安全装置を追加しました。6秒たってもカレンダーが表示されないと、停止した場所と「再読み込み」「最新版に更新して再読み込み」ボタンを赤い帯で表示します(メインの処理が動かなくても出ます)。',
@@ -4015,7 +4016,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '⭐ ポイント履歴';
     modalDate.textContent = `直近${DAYS_TO_SHOW}日間`;
     modalBody.innerHTML = `
-      <div class="points-history-total">合計 ⭐${getTotalPoints()}pts</div>
+      <div class="points-history-total">これまでの累計 ⭐${getTotalPoints()}pts</div>
+        <div class="modal-status" style="font-size:12px;opacity:.8">ポイントはチャレンジを達成した日にまとめて増え(日数×10pt)、途中で崩れると0に戻ります。通常の毎日の記録では増えないので、下のグラフの日別は0のままです。累計は「これまでの合計」で、直近14日間の獲得ではありません。</div>
       <div class="points-history-chart">
         ${days.map(d => {
           const heightPct = Math.round((d.pts / maxPts) * 100);
@@ -8230,7 +8232,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="stats-section">
         <div class="stats-section-title">⭐ ポイント履歴(直近${DAYS_TO_SHOW}日間)</div>
-        <div class="points-history-total">合計 ⭐${getTotalPoints()}pts</div>
+        <div class="points-history-total">これまでの累計 ⭐${getTotalPoints()}pts</div>
+        <div class="modal-status" style="font-size:12px;opacity:.8">ポイントはチャレンジを達成した日にまとめて増え(日数×10pt)、途中で崩れると0に戻ります。通常の毎日の記録では増えないので、下のグラフの日別は0のままです。累計は「これまでの合計」で、直近14日間の獲得ではありません。</div>
         <div class="modal-status">今月のチャレンジ累積: ⭐${getMonthlyPoints()}pt(寄付額換算: ¥${(getMonthlyPoints() * 100).toLocaleString()})</div>
         <div class="points-history-values">
           ${days.map(d => `<div class="points-history-value-col">${d.pts > 0 ? d.pts : ''}</div>`).join('')}
