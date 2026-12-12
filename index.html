@@ -8430,6 +8430,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Shown once, after the day's last confirmation (and the celebrations that
   // follow it): the four answers and memos, with the day's medal.
+  // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
+  function buildPerfectDayCelebrationHtml(year, month, day) {
+    try {
+      if (!isPerfectDay(year, month, day)) return '';
+      const n = countPerfectDays();
+      const MILES = [1, 5, 10, 25, 50, 100, 150, 200, 300, 365];
+      const hit = MILES.includes(n);
+      const line = hit
+        ? (n === 1 ? 'はじめてのパーフェクトデー!' : `パーフェクトデー通算${n}日の節目です!`)
+        : `パーフェクトデー通算${n}日目`;
+      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> 4つ全部できた日 ・ ${line}</div>`;
+    } catch (e) { return ''; }
+  }
+
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -8439,6 +8453,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalDate.textContent = '';
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
+      ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
