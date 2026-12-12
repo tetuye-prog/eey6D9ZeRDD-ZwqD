@@ -3136,8 +3136,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.12-380';
+const APP_VERSION = '2026.12.12-381';
 const APP_CHANGELOG = [
+  '起動時、クラウド同期の通信を待つ時間を8秒から3秒に短縮しました。通信が遅いときでも「今日はどんな日？」の画面が早く出ます(同期は裏で続きます)。',
   '起動が止まったときの安全装置を追加しました。6秒たってもカレンダーが表示されないと、停止した場所と「再読み込み」「最新版に更新して再読み込み」ボタンを赤い帯で表示します(メインの処理が動かなくても出ます)。',
   '「あなたの記録」画面に「🔥 連続記録」を追加しました。4つのカレンダーそれぞれの「今の連続日数」と「自己ベスト(これまでの最長)」を表示し、次の節目(7・14・30・50・100・200・365日)までの進み具合を細いバーで見られます。今日がまだ未確定でも、昨日までの連続は途切れません。自己ベストに並ぶと「ベスト更新まであと◯日」、更新中は「自己ベスト更新中!」と表示します。保存データや設定は変えていません。',
   '「あなたの記録」の今年のヒートマップの下に「曜日ごとの調子」を追加しました。今年の月〜日それぞれの達成率を横棒で表示し、いちばん調子が良い曜日を金色でお知らせします(確定した記録が14日以上あり、その曜日に3日以上の記録があるときだけ表示。カレンダーのタブを切り替えると、それぞれの結果に変わります)。',
@@ -10549,9 +10550,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const config = getCloudConfig();
     if (!config) return { ok: false, reason: 'not-configured' };
     try {
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${config.binId}/latest`, {
-        headers: { 'X-Master-Key': config.apiKey }
-      });
+      // give up after 15s so a stalled connection can't hang forever
+      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      const tmo = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
+      let res;
+      try {
+        res = await fetch(`https://api.jsonbin.io/v3/b/${config.binId}/latest`, {
+          headers: { 'X-Master-Key': config.apiKey },
+          signal: ctl ? ctl.signal : undefined
+        });
+      } finally { if (tmo) clearTimeout(tmo); }
       if (!res.ok) {
         const body = await res.text().catch(() => '');
         console.error('cloud sync (download) failed:', res.status, body);
@@ -11254,10 +11262,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       updateCalendarMood();
       updateWeeklyInsight();
     });
-    // cloud sync must never hold up startup: give it 8 seconds, then carry
+    // cloud sync must never hold up startup: give it 3 seconds, then carry
     // on (it keeps running, and refreshes the month once it finishes)
     const syncPromise = Promise.resolve().then(() => syncFromCloud()).catch(e => { recordStartupError('syncFromCloud', e); });
-    await Promise.race([syncPromise, new Promise(resolve => setTimeout(resolve, 8000))]);
+    await Promise.race([syncPromise, new Promise(resolve => setTimeout(resolve, 3000))]);
     // whichever tab the person has already switched to by the time cloud
     // sync finishes, make sure it reflects the latest data — closes a race
     // window where switching tabs before sync completes could show stale state
