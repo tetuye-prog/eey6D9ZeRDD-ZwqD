@@ -9129,6 +9129,28 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Today's marks ("この日のマーク" / Badges & Memories) for the morning splash:
   // icon + memo of every anniversary that falls on today. Empty when none.
+  // 朝の画面用: 昨日の4つの結果を1行ずつ(読み取り専用)
+  function buildYesterdayRecapHtml() {
+    try {
+      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const yy = y.getFullYear(), ym = y.getMonth(), yd = y.getDate();
+      let any = false, good = 0;
+      const chips = ALL_CALS.map(cal => {
+        const entry = getMonthData(cal, yy, ym)[yd];
+        const ans = ansOf(entry);
+        if (!ans || isPredicted(entry)) return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        any = true;
+        const g = isGoodAnswer(cal, ans);
+        if (g) good++;
+        return `<span class="yr-chip ${g ? 'yr-good' : 'yr-bad'}">${LABELS[cal]} <i>${g ? '✓' : '×'}</i></span>`;
+      }).join('');
+      if (!any) return '';
+      const msg = good === 4 ? '昨日は4つ全部できた日でした ✨' : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は4つのうち${good}つできました`);
+      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -9154,6 +9176,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="mood-splash">
         <div class="mood-splash-emoji ${pick.anim}">${pick.emoji}</div>
         <div class="modal-status" id="dailyChoiceMsg"></div>
+        ${buildYesterdayRecapHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
