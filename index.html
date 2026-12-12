@@ -7451,6 +7451,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">Calendarをオフにすると、Alcohol・Exerciseだけが使えるようになります。</div>
       <div class="settings-row">
+        <span class="settings-label">確定したときの振動</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「今日はどんな日？」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMorningToggle" ${getOptFlag(OPT_MORNING_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オフにすると、その日の最初の起動時に朝の画面を自動では開きません(今日のマスをタップしたときは今までどおり出ます)。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">背景の絵</span>
         <label class="settings-toggle">
           <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
@@ -7474,6 +7490,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>`;
     modalOverlay.classList.add('active');
 
+    document.getElementById('optHapticsToggle').addEventListener('change', (e) => {
+      setOptFlag(OPT_HAPTICS_KEY, e.target.checked);
+      if (e.target.checked) vibrateLight(30);
+    });
+    document.getElementById('optMorningToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_KEY, e.target.checked));
     document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
     document.getElementById('importDataBtn').addEventListener('click', () => {
       document.getElementById('importDataInput').click();
@@ -10572,7 +10593,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -11307,6 +11328,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const now = new Date();
     if (current.getFullYear() !== now.getFullYear() || current.getMonth() !== now.getMonth()) return;
     if (modalOverlay.classList.contains('active')) return;
+    if (!getOptFlag(OPT_MORNING_KEY)) return;
     const day = now.getDate();
     if (shownSplashToday() || !noCalendarConfirmedToday(day)) return;
     openModal(day);
