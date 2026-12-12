@@ -8163,6 +8163,35 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return rows.join('') + '<div class="hm-legend"><span><i style="background:#4caf7a"></i>できた</span><span><i style="background:#f0a050"></i>できなかった</span><span><i style="background:rgba(43,43,40,0.14)"></i>記録なし</span></div>' + summary + weekdayHtml;
   }
 
+  // 「あなたの記録」用: 今年の月ごとの達成率(4つのカレンダー合計)。読み取り専用
+  function buildMonthRatesHtml() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const todayKey = now.getMonth() * 100 + now.getDate();
+    const rows = [];
+    let bestM = -1, bestR = -1;
+    for (let m = 0; m <= now.getMonth(); m++) {
+      let good = 0, ans = 0;
+      ALL_CALS.forEach(cal => {
+        const data = getMonthData(cal, year, m);
+        const dim = new Date(year, m + 1, 0).getDate();
+        for (let d = 1; d <= dim; d++) {
+          if (m * 100 + d > todayKey) break;
+          const e = data[d], a = ansOf(e);
+          if (a && !isPredicted(e)) { ans++; if (isGoodAnswer(cal, a)) good++; }
+        }
+      });
+      rows.push({ m, good, ans, r: ans >= 10 ? good / ans : null });
+      if (ans >= 10 && good / ans > bestR) { bestR = good / ans; bestM = m; }
+    }
+    if (!rows.some(r => r.ans > 0)) return '<div class="hm-summary">まだ今年の記録がありません</div>';
+    const html = rows.map(o => {
+      const pct = o.r === null ? 0 : Math.round(o.r * 100);
+      return `<div class="wd-row${o.m === bestM ? ' wd-best' : ''}"><span class="wd-name">${o.m + 1}月</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${o.r === null ? (o.ans ? '記録少なめ' : '—') : pct + '% (' + o.good + '/' + o.ans + ')'}</span></div>`;
+    }).join('');
+    return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
+  }
+
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
@@ -8312,6 +8341,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
         ${(() => { try { return buildStreakRecordsHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="monthRatesSection">
+        <div class="stats-section-title">📊 月ごとの達成率(4つ合計)</div>
+        ${(() => { try { return buildMonthRatesHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="yearHeatmapSection">
         <div class="stats-section-title">🗓 ${today.getFullYear()}年のヒートマップ</div>
