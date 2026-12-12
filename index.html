@@ -638,6 +638,27 @@
     line-height: 1;
     z-index: 1;
   }
+  .perfect-spark {
+    position: absolute; right: 2px; bottom: 1px; font-size: 10px; line-height: 1; z-index: 1;
+    pointer-events: none; filter: drop-shadow(0 0 2px rgba(255,200,40,.9));
+    animation: perfect-twinkle 2.6s ease-in-out infinite;
+  }
+  @keyframes perfect-twinkle { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+  @media (prefers-reduced-motion: reduce) { .perfect-spark { animation: none; } }
+  .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
+  .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
+  .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .yr-chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(43,43,40,0.08); }
+  .yr-chip i { font-style: normal; font-weight: 700; }
+  .yr-chip.yr-good { background: rgba(76,175,122,.22); }
+  .yr-chip.yr-bad { background: rgba(240,160,80,.28); }
+  .yr-msg { font-size: 12.5px; margin-top: 6px; }
+  .perfect-banner { margin: 6px 0 10px; padding: 7px 10px; border-radius: 10px; text-align: center; font-size: 13px; font-weight: 600;
+    background: linear-gradient(90deg, rgba(255,214,102,.35), rgba(255,236,170,.55), rgba(255,214,102,.35)); }
+  .perfect-banner.perfect-milestone { background-size: 200% 100%; animation: perfect-shine 2.4s linear infinite;
+    background-image: linear-gradient(90deg, rgba(255,200,60,.45), rgba(255,244,190,.85), rgba(255,200,60,.45)); }
+  @keyframes perfect-shine { from { background-position: 0 0; } to { background-position: 200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .perfect-banner.perfect-milestone { animation: none; } }
   .anniversary-memo-overlay {
     position: absolute;
     left: 50%;
@@ -3136,8 +3157,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.12-383';
+const APP_VERSION = '2026.12.13-384';
 const APP_CHANGELOG = [
+  '今夜の6つの改善。①[表示] 4つのカレンダーが全部「できた」日のマスに✨を表示。②[動作] 確定を入れた瞬間にスマホが振動(できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長め)。③[設定] 設定に「確定したときの振動」と「朝の「今日はどんな日？」」のオン/オフを追加(この端末だけの設定でクラウド同期の対象外)。④[ポップアップ] 朝の画面に、昨日の4つの結果を並べた「🌙 昨日のふりかえり」を追加。⑤[記録] 「あなたの記録」に、今年の月ごとの達成率(4つ合計)と、いちばん調子が良い月のお知らせを追加。⑥[お祝い] 今日のまとめで、4つ全部できた日に「パーフェクトデー通算◯日目」を表示し、1・5・10・25・50・100日などの節目では金色に光らせます。',
   'ポイント履歴の表示を分かりやすくしました。「合計」を「これまでの累計」に変え、ポイントはチャレンジ達成時にだけ増えること、グラフの日別が0なのは正常であることを説明に追加しました。',
   '今週のふりかえりの丸を見やすくしました。緑の丸には✓、オレンジの丸には×を入れ、「緑=良い日／オレンジ=崩れた日」の説明を下に追加しました。',
   '起動時、クラウド同期の通信を待つ時間を8秒から3秒に短縮しました。通信が遅いときでも「今日はどんな日？」の画面が早く出ます(同期は裏で続きます)。',
@@ -3939,6 +3961,46 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // calendar (d) was added later, so a past day with no entry for it is
   // judged on the original three alone (its old 😭 days stay 😭) — but today
   // still needs it answered.
+  // ---- 追加: 軽い設定(端末内のみ・クラウド同期の対象外) ----
+  function getOptFlag(key) {
+    try { return localStorage.getItem(key) !== '0'; } catch (e) { return true; }
+  }
+  function setOptFlag(key, on) {
+    try { localStorage.setItem(key, on ? '1' : '0'); } catch (e) {}
+  }
+  const OPT_HAPTICS_KEY = 'yesno:opt-haptics';
+  const OPT_MORNING_KEY = 'yesno:opt-morning-splash';
+  function vibrateLight(pattern) {
+    try {
+      if (!getOptFlag(OPT_HAPTICS_KEY)) return;
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) {}
+  }
+
+  // 4つのカレンダーすべてで「確定した良い答え」がある日(パーフェクトデー)
+  function isPerfectDay(year, month, day) {
+    return ALL_CALS.every(cal => {
+      const entry = getMonthData(cal, year, month)[day];
+      const ans = ansOf(entry);
+      return !!ans && !isPredicted(entry) && isGoodAnswer(cal, ans);
+    });
+  }
+  // 保存されている全期間のパーフェクトデー数(読み取り専用)
+  function countPerfectDays() {
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (m) months.add(m[1] + '-' + m[2]);
+    }
+    let n = 0;
+    months.forEach(k => {
+      const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+      const dim = new Date(y, mo + 1, 0).getDate();
+      for (let d = 1; d <= dim; d++) if (isPerfectDay(y, mo, d)) n++;
+    });
+    return n;
+  }
+
   function isAllBadForDay(year, month, day) {
     const todayMid = new Date();
     todayMid.setHours(0, 0, 0, 0);
@@ -6981,6 +7043,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       else justConfirmedYesDay = String(day);
     }
     await saveMonth(current);
+    if (value !== null && monthData[day] && !isPredicted(monthData[day])) {
+      // 確定の手応え: できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長めの祝福
+      let perfect = false;
+      try { perfect = isPerfectDay(current.getFullYear(), current.getMonth(), Number(day)); } catch (e) {}
+      vibrateLight(perfect ? [40, 60, 40, 60, 120] : (isGoodAnswer(activeCal, value) ? 30 : [18, 50, 18]));
+    }
     await render();
     loadQuestion();
     updateStreakBanner();
@@ -7384,6 +7452,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">Calendarをオフにすると、Alcohol・Exerciseだけが使えるようになります。</div>
       <div class="settings-row">
+        <span class="settings-label">確定したときの振動</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「今日はどんな日？」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMorningToggle" ${getOptFlag(OPT_MORNING_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オフにすると、その日の最初の起動時に朝の画面を自動では開きません(今日のマスをタップしたときは今までどおり出ます)。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">背景の絵</span>
         <label class="settings-toggle">
           <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
@@ -7407,6 +7491,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>`;
     modalOverlay.classList.add('active');
 
+    document.getElementById('optHapticsToggle').addEventListener('change', (e) => {
+      setOptFlag(OPT_HAPTICS_KEY, e.target.checked);
+      if (e.target.checked) vibrateLight(30);
+    });
+    document.getElementById('optMorningToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_KEY, e.target.checked));
     document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
     document.getElementById('importDataBtn').addEventListener('click', () => {
       document.getElementById('importDataInput').click();
@@ -8075,6 +8164,35 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return rows.join('') + '<div class="hm-legend"><span><i style="background:#4caf7a"></i>できた</span><span><i style="background:#f0a050"></i>できなかった</span><span><i style="background:rgba(43,43,40,0.14)"></i>記録なし</span></div>' + summary + weekdayHtml;
   }
 
+  // 「あなたの記録」用: 今年の月ごとの達成率(4つのカレンダー合計)。読み取り専用
+  function buildMonthRatesHtml() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const todayKey = now.getMonth() * 100 + now.getDate();
+    const rows = [];
+    let bestM = -1, bestR = -1;
+    for (let m = 0; m <= now.getMonth(); m++) {
+      let good = 0, ans = 0;
+      ALL_CALS.forEach(cal => {
+        const data = getMonthData(cal, year, m);
+        const dim = new Date(year, m + 1, 0).getDate();
+        for (let d = 1; d <= dim; d++) {
+          if (m * 100 + d > todayKey) break;
+          const e = data[d], a = ansOf(e);
+          if (a && !isPredicted(e)) { ans++; if (isGoodAnswer(cal, a)) good++; }
+        }
+      });
+      rows.push({ m, good, ans, r: ans >= 10 ? good / ans : null });
+      if (ans >= 10 && good / ans > bestR) { bestR = good / ans; bestM = m; }
+    }
+    if (!rows.some(r => r.ans > 0)) return '<div class="hm-summary">まだ今年の記録がありません</div>';
+    const html = rows.map(o => {
+      const pct = o.r === null ? 0 : Math.round(o.r * 100);
+      return `<div class="wd-row${o.m === bestM ? ' wd-best' : ''}"><span class="wd-name">${o.m + 1}月</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${o.r === null ? (o.ans ? '記録少なめ' : '—') : pct + '% (' + o.good + '/' + o.ans + ')'}</span></div>`;
+    }).join('');
+    return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
+  }
+
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
@@ -8225,6 +8343,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="stats-section-title">🔥 連続記録</div>
         ${(() => { try { return buildStreakRecordsHtml(); } catch (e) { return ''; } })()}
       </div>
+      <div class="stats-section" id="monthRatesSection">
+        <div class="stats-section-title">📊 月ごとの達成率(4つ合計)</div>
+        ${(() => { try { return buildMonthRatesHtml(); } catch (e) { return ''; } })()}
+      </div>
       <div class="stats-section" id="yearHeatmapSection">
         <div class="stats-section-title">🗓 ${today.getFullYear()}年のヒートマップ</div>
         <div class="hm-tabs">${ALL_CALS.map(c => `<button type="button" class="hm-tab${c === activeCal ? ' active' : ''}" data-hm-cal="${c}">${CAL_LABELS[c]}</button>`).join('')}</div>
@@ -8309,6 +8431,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Shown once, after the day's last confirmation (and the celebrations that
   // follow it): the four answers and memos, with the day's medal.
+  // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
+  function buildPerfectDayCelebrationHtml(year, month, day) {
+    try {
+      if (!isPerfectDay(year, month, day)) return '';
+      const n = countPerfectDays();
+      const MILES = [1, 5, 10, 25, 50, 100, 150, 200, 300, 365];
+      const hit = MILES.includes(n);
+      const line = hit
+        ? (n === 1 ? 'はじめてのパーフェクトデー!' : `パーフェクトデー通算${n}日の節目です!`)
+        : `パーフェクトデー通算${n}日目`;
+      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> 4つ全部できた日 ・ ${line}</div>`;
+    } catch (e) { return ''; }
+  }
+
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -8318,6 +8454,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalDate.textContent = '';
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
+      ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
@@ -8795,6 +8932,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${anniversaryMemoOverlay}
         ${hangoverWaveHtml}
         ${weekAlcoholHtml}
+        ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? '<span class="perfect-spark" title="4つ全部できた日">✨</span>' : ''; } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
@@ -9040,6 +9178,28 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Today's marks ("この日のマーク" / Badges & Memories) for the morning splash:
   // icon + memo of every anniversary that falls on today. Empty when none.
+  // 朝の画面用: 昨日の4つの結果を1行ずつ(読み取り専用)
+  function buildYesterdayRecapHtml() {
+    try {
+      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      const yy = y.getFullYear(), ym = y.getMonth(), yd = y.getDate();
+      let any = false, good = 0;
+      const chips = ALL_CALS.map(cal => {
+        const entry = getMonthData(cal, yy, ym)[yd];
+        const ans = ansOf(entry);
+        if (!ans || isPredicted(entry)) return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        any = true;
+        const g = isGoodAnswer(cal, ans);
+        if (g) good++;
+        return `<span class="yr-chip ${g ? 'yr-good' : 'yr-bad'}">${LABELS[cal]} <i>${g ? '✓' : '×'}</i></span>`;
+      }).join('');
+      if (!any) return '';
+      const msg = good === 4 ? '昨日は4つ全部できた日でした ✨' : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は4つのうち${good}つできました`);
+      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -9065,6 +9225,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="mood-splash">
         <div class="mood-splash-emoji ${pick.anim}">${pick.emoji}</div>
         <div class="modal-status" id="dailyChoiceMsg"></div>
+        ${buildYesterdayRecapHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
@@ -10504,7 +10665,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -11239,6 +11400,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const now = new Date();
     if (current.getFullYear() !== now.getFullYear() || current.getMonth() !== now.getMonth()) return;
     if (modalOverlay.classList.contains('active')) return;
+    if (!getOptFlag(OPT_MORNING_KEY)) return;
     const day = now.getDate();
     if (shownSplashToday() || !noCalendarConfirmedToday(day)) return;
     openModal(day);
