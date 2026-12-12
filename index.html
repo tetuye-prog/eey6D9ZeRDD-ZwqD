@@ -7042,6 +7042,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       else justConfirmedYesDay = String(day);
     }
     await saveMonth(current);
+    if (value !== null && monthData[day] && !isPredicted(monthData[day])) {
+      // 確定の手応え: できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長めの祝福
+      let perfect = false;
+      try { perfect = isPerfectDay(current.getFullYear(), current.getMonth(), Number(day)); } catch (e) {}
+      vibrateLight(perfect ? [40, 60, 40, 60, 120] : (isGoodAnswer(activeCal, value) ? 30 : [18, 50, 18]));
+    }
     await render();
     loadQuestion();
     updateStreakBanner();
