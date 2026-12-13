@@ -3989,6 +3989,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   const OPT_HAPTICS_KEY = 'yesno:opt-haptics';
   const OPT_MORNING_KEY = 'yesno:opt-morning-splash';
+  const OPT_YESTERDAY_KEY = 'yesno:opt-yesterday';
   function vibrateLight(pattern) {
     try {
       if (!getOptFlag(OPT_HAPTICS_KEY)) return;
@@ -7596,6 +7597,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「昨日のふりかえり」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optYesterdayToggle" ${getOptFlag(OPT_YESTERDAY_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">朝の画面に、昨日の4つの結果と一言を表示します。オフにすると今日のことだけが出ます。この端末だけの設定です。</div>
       ${debugOn ? `<button type="button" class="quick-combo-btn" id="resetChallengeDataBtn" style="border-color:var(--vermillion);color:var(--vermillion);">🗑️ ${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}のチャレンジをリセット</button>
       <div class="modal-status">${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}の進行中/失敗中のチャレンジ、成功表示、達成履歴をすべて消去します。表示のリセット・再計算に使えます。</div>` : ''}
       <button type="button" class="quick-combo-btn" id="exportDataBtn">📤 データをエクスポート</button>
@@ -7617,6 +7626,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (e.target.checked) vibrateLight(30);
     });
     document.getElementById('optMorningToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_KEY, e.target.checked));
+    document.getElementById('optYesterdayToggle').addEventListener('change', (e) => setOptFlag(OPT_YESTERDAY_KEY, e.target.checked));
     document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
     document.getElementById('importDataBtn').addEventListener('click', () => {
       document.getElementById('importDataInput').click();
@@ -9307,6 +9317,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // icon + memo of every anniversary that falls on today. Empty when none.
   // 朝の画面用: 昨日の4つの結果を1行ずつ(読み取り専用)
   function buildYesterdayRecapHtml() {
+    if (!getOptFlag(OPT_YESTERDAY_KEY)) return '';
     try {
       const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const y = new Date(); y.setDate(y.getDate() - 1);
@@ -11160,7 +11171,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
