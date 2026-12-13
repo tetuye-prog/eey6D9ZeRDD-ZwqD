@@ -651,6 +651,7 @@
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
   .today-progress.tp-zero { color: #6b6b66; }
+  .cross-jump.cj-done { background: rgba(90,160,110,0.16); box-shadow: inset 0 -2px 0 rgba(60,140,90,0.55); }
   .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
   .cross-jump:active { background: rgba(43,43,40,0.10); }
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
@@ -4866,6 +4867,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${col('🌱', `${streakD}日`, 'streakColD')}
       </div>
       <div class="cross-summary-row">${statusRowHtml}</div>${eveningHintHtml()}`;
+
+    // 今日「良い答え」で確定できたカレンダーの列に、淡い緑の下線をつけて「できた」が一目で分かるようにする
+    try {
+      const nowD = new Date();
+      ALL_CALS.forEach(cal => {
+        const el = crossSummaryEl.querySelector(`.cross-jump[data-jump-cal="${cal}"]`);
+        if (!el) return;
+        const en = getMonthData(cal, nowD.getFullYear(), nowD.getMonth())[nowD.getDate()];
+        const an = ansOf(en);
+        if (an && !isPredicted(en) && isGoodAnswer(cal, an)) el.classList.add('cj-done');
+      });
+    } catch (e) {}
 
     // 「連続日数」の各マスをタップすると、そのカレンダーへすぐ切り替える(タブまで指を伸ばさなくてよい)
     if (!crossSummaryEl.dataset.streakJumpBound) {
