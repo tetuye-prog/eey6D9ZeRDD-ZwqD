@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch();
+  const page = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
+  const errs = []; page.on('pageerror', e => errs.push(e.message));
+  await page.clock.install({ time: new Date('2026-12-13T09:00:00+09:00') });
+  await page.goto('file://' + process.cwd() + '/index.html');
+  await page.waitForTimeout(1200);
+  const out = { banner: await page.locator('#startupErrorBanner').count() };
+  await page.evaluate(() => { document.getElementById('modalOverlay').classList.remove('active'); showTomorrowPredictionScreen(); });
+  out.step1 = await page.locator('.modal-status').innerText();
+  out.rowsStep1 = await page.locator('.combo-row').count();
+  await page.locator('button[data-tm-cal]').first().click();
+  out.step2 = await page.locator('.modal-status').innerText();
+  await page.screenshot({ path: 'docs/auto-screenshots/tomorrow-step2-390.png' });
+  for (let i = 0; i < 3; i++) await page.locator('button[data-tm-cal]').first().click();
+  out.recap = (await page.locator('.predict-list').innerText()).replace(/\n/g, ' | ');
+  await page.screenshot({ path: 'docs/auto-screenshots/tomorrow-recap-390.png' });
+  await page.locator('[data-tm-edit="1"]').click();
+  out.editStep = await page.locator('.modal-status').innerText();
+  out.allPredicted = await page.evaluate(() => allTomorrowPredicted());
+  console.log(JSON.stringify(out, null, 1), errs);
+  await b.close();
+})();
