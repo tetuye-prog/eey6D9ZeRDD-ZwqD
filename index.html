@@ -660,6 +660,9 @@
   .pm-bar { width: 70%; background: rgba(230,180,40,0.55); border-radius: 4px 4px 0 0; }
   .pm-bar.pm-now { background: rgba(230,160,20,0.95); }
   .pm-num { font-size: 11px; font-weight: 700; } .pm-lab { font-size: 10px; color: var(--ink-soft); }
+  .recovery-banner { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,200,60,0.18); border: 1px solid rgba(220,160,30,0.4); font-size: 13px; text-align: left; animation: recovery-pop .5s ease-out; }
+  @keyframes recovery-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
@@ -8910,6 +8913,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: 昨日できなかったカレンダーを、今日「良い答え」で立て直せたときの小さなお祝い
+  function buildRecoveryBannerHtml(year, month, day) {
+    try {
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const y = new Date(year, month, day - 1);
+      const back = [];
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const t = getMonthData(cal, year, month)[day];
+        const ta = ansOf(t);
+        if (!ta || isPredicted(t) || !isGoodAnswer(cal, ta)) return;
+        const e = getMonthData(cal, y.getFullYear(), y.getMonth())[y.getDate()];
+        const ya = ansOf(e);
+        if (ya && !isPredicted(e) && !isGoodAnswer(cal, ya)) back.push(NAMES[cal]);
+      });
+      if (!back.length) return '';
+      return `<div class="recovery-banner">💪 立て直し成功! 昨日は難しかった${back.join('・')}を、今日はちゃんとできました。崩れたあとの1日目がいちばん大事です。</div>`;
+    } catch (e) { return ''; }
+  }
+
   // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
   function buildPerfectDayCelebrationHtml(year, month, day) {
     try {
@@ -8974,6 +8997,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
+      ${buildRecoveryBannerHtml(year, month, day)}
       ${buildStreakMilestoneBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
