@@ -3189,7 +3189,7 @@
 <script>
 const APP_VERSION = '2026.12.13-392';
 const APP_CHANGELOG = [
-  '「明日の予想」の入力を、今日の予想と同じく1つずつ聞く形にしました。Calendar → Alcohol → Exercise → Challenge の順に(1/4〜4/4)、「前へ」で戻れます。最後に4つの結果を一覧で確認でき、「変更」でその1つだけ選び直せます。',
+  '「明日の予想」の入力を、今日の予想と同じく1つずつ聞く形にしました。Calendar → Alcohol → Exercise → Challenge の順に(1/4〜4/4)。最後に4つの結果を一覧で確認でき、「変更」でその1つだけ選び直せます。',
   '今夜の7つの改善。①[表示] 今日のマスの右下に「いま何個できたか(n/4)」を表示。②[動作] 画面上部の「本日:」の各マスをタップすると、そのカレンダーで今日の記録をすぐ開けます。③[設定] 「今日の小さな一歩」「4つ全部できた日の紙吹雪」のオン/オフを追加。④[ポップアップ] 今日のまとめに「明日の小さな一歩」(できなかったカレンダーも責めずに、具体的な一歩を1つ)。⑤[記録] 「あなたの記録」に直近8週の週ごとの達成率と、「ひとことを見た日/見なかった日」のできた割合の比較(効果の確かめ)を追加。⑥[演出] 4つ全部できた日のまとめで紙吹雪(節目の日は2回)。⑦[後押し] 朝の画面に「今日の小さな一歩」(崩れやすい曜日・連続日数・時間帯に合わせた提案)。保存データの形式は変わりません(新しい端末内の設定キーのみ追加)。',
   '予想の入力画面の励ましに、過去1週間・過去1か月の達成率を反映するようにしました。連続日数のメッセージの下に、「今週は7日中6日(86%)」「1か月では70%、今週は少し崩れたが一時的な波」「1か月より今週の方が上向き」など、割合とその変化に合わせた一文(約40種類)が加わります。',
   '予想の入力画面の励ましに、うまくいかない日が続いているとき用のメッセージを追加しました。続いている日数(1日、2日…7日、8〜13日、2週間、3週間、1か月、2か月、100日以上)ごとに内容が変わり、責めずに「今日1日だけ」の小さな再スタートを後押しします(合計約50種類)。',
@@ -9684,7 +9684,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="popup-type-badge badge-predicted">予測</div>
         <div class="modal-status">🔮 明日の予想 (${i + 1}/${ALL_CALS.length})</div>
         <div class="predict-list"><div class="combo-row"><div class="combo-label"><div><div class="predict-name">${CAL_LABELS[cal]}</div><div class="predict-question">${QUESTION_TEMPLATES[cal].notEntered}</div></div></div><div class="modal-buttons combo-buttons">${buttons}</div></div></div>
-        <div class="modal-buttons">${i > 0 ? '<button class="modal-clear" data-tm-back="1">← 前へ</button>' : ''}<button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
+        <div class="modal-buttons"><button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
       modalBody.querySelectorAll('button[data-tm-cal]').forEach(b => {
         b.addEventListener('click', () => {
           const val = b.getAttribute('data-tm-val');
@@ -9693,8 +9693,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           if (i + 1 < ALL_CALS.length) drawStep(i + 1); else drawRecap();
         });
       });
-      const back = modalBody.querySelector('[data-tm-back]');
-      if (back) back.addEventListener('click', () => drawStep(i - 1));
       modalBody.querySelector('[data-tm-close]').addEventListener('click', closeModal);
     }
     function drawRecap() {
