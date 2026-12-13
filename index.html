@@ -8601,6 +8601,23 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="next-step-box streak-progress">${rows.map(x => `<div class="next-step-body">🔥 ${x.name} <b>${x.st}日</b>連続${x.next ? `。次の節目(${x.next}日)まであと${x.next - x.st}日` : ''}</div>`).join('')}</div>`;
     } catch (e) { return ''; }
   }
+  // 連続日数が節目(7・14・30・50・100・200・365日)ちょうどになった日のお祝いバナー(紙吹雪つき)
+  function buildStreakMilestoneBannerHtml(year, month, day) {
+    try {
+      const hits = todayStreakInfo(year, month, day).filter(x => x.hit);
+      if (!hits.length) return '';
+      return hits.map(x => `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🏅</span> ${x.name} ${x.st}日連続! 節目を達成しました</div>`).join('');
+    } catch (e) { return ''; }
+  }
+  function playStreakMilestoneCelebration(year, month, day) {
+    try {
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (todayStreakInfo(year, month, day).some(x => x.hit)) {
+        vibrateLight([40, 60, 40, 60, 120]);
+        if (!reduce) playConfettiBurst();
+      }
+    } catch (e) {}
+  }
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -8611,11 +8628,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
+      ${buildStreakMilestoneBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
+    playStreakMilestoneCelebration(year, month, day);
     modalBody.querySelector('button[data-action="ok"]').addEventListener('click', () => {
       const now = new Date();
       const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
