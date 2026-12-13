@@ -2571,6 +2571,13 @@
     word-break: break-word;
   }
   .memo-suggest-item.checked { border-color: var(--indigo); background: rgba(34, 58, 94, 0.08); }
+  .memo-suggest-row { display: flex; align-items: stretch; gap: 6px; }
+  .memo-suggest-row .memo-suggest-item { flex: 1 1 auto; min-width: 0; }
+  .memo-suggest-x {
+    flex: 0 0 auto; width: 40px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--paper); color: var(--ink); opacity: 0.7; font-size: 20px; line-height: 1; cursor: pointer;
+  }
+  .memo-suggest-x:active { opacity: 1; background: rgba(160, 40, 40, 0.12); }
   .memo-actions {
     display: flex;
     justify-content: center;
@@ -3157,8 +3164,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.13-384';
+const APP_VERSION = '2026.12.13-385';
 const APP_CHANGELOG = [
+  '①4つ目のカレンダーの名前を「New」から「Challenge」に変更しました(画面の表示・質問文)。②確定時のメモ候補(3つ)の右に×ボタンを追加しました。×を押した候補は一覧から削除され、すぐに別の候補が補充されて常に3つになります(削除した候補は今後出ません。過去のメモ自体は消えません)。',
   '今夜の6つの改善。①[表示] 4つのカレンダーが全部「できた」日のマスに✨を表示。②[動作] 確定を入れた瞬間にスマホが振動(できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長め)。③[設定] 設定に「確定したときの振動」と「朝の「今日はどんな日？」」のオン/オフを追加(この端末だけの設定でクラウド同期の対象外)。④[ポップアップ] 朝の画面に、昨日の4つの結果を並べた「🌙 昨日のふりかえり」を追加。⑤[記録] 「あなたの記録」に、今年の月ごとの達成率(4つ合計)と、いちばん調子が良い月のお知らせを追加。⑥[お祝い] 今日のまとめで、4つ全部できた日に「パーフェクトデー通算◯日目」を表示し、1・5・10・25・50・100日などの節目では金色に光らせます。',
   'ポイント履歴の表示を分かりやすくしました。「合計」を「これまでの累計」に変え、ポイントはチャレンジ達成時にだけ増えること、グラフの日別が0なのは正常であることを説明に追加しました。',
   '今週のふりかえりの丸を見やすくしました。緑の丸には✓、オレンジの丸には×を入れ、「緑=良い日／オレンジ=崩れた日」の説明を下に追加しました。',
@@ -3484,7 +3492,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   async function showUnconfirmedPredictionPrompt() {
     const found = findUnconfirmedPastPrediction();
     if (!found) return;
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     switchToCalendar(found.cal);
     current = new Date(found.year, found.month, 1);
     await loadMonth(current);
@@ -3571,7 +3579,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
     resetModalCloseButton();
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const monthLabelText = `${year}年${month + 1}月`;
 
@@ -4510,7 +4518,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     a: { notEntered: 'Will you do it today?', predicted: 'Did you do it today?', yes: 'You did it', no: 'You skipped it' },
     b: { notEntered: 'Will you drink today?', predicted: 'Did you drink today?', yes: 'You did drink', no: 'You skipped drinking' },
     c: { notEntered: 'Will you exercise today?', predicted: 'Did you exercise today?', yes: 'You did exercise', no: 'You skipped exercising' },
-    d: { notEntered: 'Will you try new things?', predicted: 'Did you try new things?', yes: 'You tried something new', no: 'You stuck to the usual' }
+    d: { notEntered: 'Will you take on a challenge?', predicted: 'Did you take on a challenge?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
   };
 
   function loadQuestion() {
@@ -6583,8 +6591,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // 3 memo candidates for the radio buttons: up to 1 from this calendar's past
   // confirmed memos on days with the same outcome (merged by identical text,
   // most-used first, ties most recent first), the rest from MEMO_PRESETS.
+  // Candidates the person removed with the x button (kept per calendar x outcome x text)
+  const MEMO_SUGGEST_REMOVED_KEY = 'yesno:memo-suggest-removed';
+  function getRemovedMemoSuggestions() {
+    try {
+      const o = JSON.parse(localStorage.getItem(MEMO_SUGGEST_REMOVED_KEY) || '{}');
+      return o && typeof o === 'object' ? o : {};
+    } catch (e) { return {}; }
+  }
+  function removeMemoSuggestion(cal, answer, text) {
+    try {
+      const outcome = isGoodAnswer(cal, answer) ? 'good' : 'bad';
+      const o = getRemovedMemoSuggestions();
+      o[memoSuggestStatKey(cal, outcome, text)] = 1;
+      localStorage.setItem(MEMO_SUGGEST_REMOVED_KEY, JSON.stringify(o));
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
+    } catch (e) { /* ignore */ }
+  }
+
   function getMemoSuggestions(cal, answer, excludeYear, excludeMonth, excludeDay) {
     const TOTAL = 3;
+    const removedSet = getRemovedMemoSuggestions();
+    const outcome0 = isGoodAnswer(cal, answer) ? 'good' : 'bad';
+    const isRemoved = t => !!removedSet[memoSuggestStatKey(cal, outcome0, t)];
     const MAX_PAST = 1;
     const found = new Map();
     try {
@@ -6614,11 +6643,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       }
     } catch (e) { /* ignore */ }
     const pastItems = [...found.values()]
+      .filter(x => !isRemoved(x.text))
       .sort((a, b) => (b.count - a.count) || (b.last - a.last))
       .slice(0, MAX_PAST);
     const past = pastItems.map(x => x.text);
     const outcome = isGoodAnswer(cal, answer) ? 'good' : 'bad';
-    const pool = ((MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || []).filter(t => !past.includes(t));
+    const pool = ((MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || []).filter(t => !past.includes(t) && !isRemoved(t));
     const stats = getMemoSuggestStats();
     const seed = todayDateKey();
     const presetSlots = Math.max(0, TOTAL - past.length);
@@ -6641,14 +6671,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     try { sel = JSON.parse(localStorage.getItem('yesno:memo-suggest-sel') || '{}') || {}; } catch (e) { sel = {}; }
     const cur = sel[selKey];
     let chosen = null;
-    const valid = c => c && Array.isArray(c.items) && c.items.length >= presetSlots &&
-      c.items.every(t => pool.indexOf(t) >= 0);
+    const valid = c => c && Array.isArray(c.items) && c.items.length > 0;
     if (valid(cur)) {
       if (cur.day === seed) chosen = cur.items;
       else if (cur.left > 0) {
         chosen = cur.items;
         sel[selKey] = { items: cur.items, day: seed, left: cur.left - 1 };
         try { localStorage.setItem('yesno:memo-suggest-sel', JSON.stringify(sel)); } catch (e) {}
+      }
+    }
+    if (chosen) {
+      // drop candidates that are no longer in the pool (removed with x) and
+      // top the list back up with the best remaining ones
+      const kept = chosen.filter(t => pool.indexOf(t) >= 0).slice(0, presetSlots);
+      if (kept.length < presetSlots) {
+        info.filter(x => kept.indexOf(x.t) < 0)
+          .sort((a, b) => ((1 + b.picked) / (2 + b.shown)) - ((1 + a.picked) / (2 + a.shown)))
+          .slice(0, presetSlots - kept.length)
+          .forEach(x => kept.push(x.t));
+      }
+      if (kept.join('\u0001') !== chosen.join('\u0001')) {
+        chosen = kept;
+        if (sel[selKey]) {
+          sel[selKey] = Object.assign({}, sel[selKey], { items: kept });
+          try { localStorage.setItem('yesno:memo-suggest-sel', JSON.stringify(sel)); } catch (e) {}
+        }
       }
     }
     if (!chosen) {
@@ -6808,12 +6855,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
 
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const memoSuggestions = getMemoSuggestions(activeCal, ansOf(entry), current.getFullYear(), current.getMonth(), day);
+    let memoSuggestions = getMemoSuggestions(activeCal, ansOf(entry), current.getFullYear(), current.getMonth(), day);
     recordMemoSuggestion(activeCal, ansOf(entry), memoSuggestions, 's');
+    const suggestRowsHtml = () => memoSuggestions.map((t, i) => `<div class="memo-suggest-row"><label class="memo-suggest-item"><input type="radio" name="memoSuggest" value="${i}"><span>${escapeHtml(t)}</span></label><button type="button" class="memo-suggest-x" data-i="${i}" aria-label="この候補を削除" title="この候補を削除">×</button></div>`).join('');
     const suggestHtml = memoSuggestions.length ? `
-      <div class="memo-suggest" id="memoSuggest">
-        ${memoSuggestions.map((t, i) => `<label class="memo-suggest-item"><input type="radio" name="memoSuggest" value="${i}"><span>${escapeHtml(t)}</span></label>`).join('')}
-      </div>` : '';
+      <div class="memo-suggest" id="memoSuggest">${suggestRowsHtml()}</div>` : '';
 
     section.innerHTML = `
       ${yesterdayNoteHtml}
@@ -6848,6 +6894,28 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
     // radio buttons can be tapped again to un-pick
     let suggestWasChecked = null;
+    function bindSuggestControls() {
+    section.querySelectorAll('.memo-suggest-x').forEach(btn => {
+      btn.addEventListener('click', (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const idx = Number(btn.getAttribute('data-i'));
+        const removedText = memoSuggestions[idx];
+        if (removedText === undefined) return;
+        const checked = section.querySelector('input[name="memoSuggest"]:checked');
+        const wasPicked = !!checked && Number(checked.value) === idx;
+        removeMemoSuggestion(activeCal, ansOf(entry), removedText);
+        // refill: the list is rebuilt so it is back to 3 candidates
+        memoSuggestions = getMemoSuggestions(activeCal, ansOf(entry), current.getFullYear(), current.getMonth(), day);
+        recordMemoSuggestion(activeCal, ansOf(entry), memoSuggestions, 's');
+        const box = document.getElementById('memoSuggest');
+        if (box) box.innerHTML = suggestRowsHtml();
+        suggestWasChecked = null;
+        bindSuggestControls();
+        if (wasPicked) persistMemoText();
+        statusEl.textContent = '候補を削除しました。新しい候補を補充しました。';
+      });
+    });
     section.querySelectorAll('.memo-suggest-item').forEach(label => {
       const radio = label.querySelector('input');
       radio.addEventListener('click', () => {
@@ -6865,6 +6933,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         statusEl.textContent = 'メモを保存しました。';
       });
     });
+    }
+    bindSuggestControls();
 
     let lastSavedMemoValue = textInput.value;
     textInput.addEventListener('input', () => {
@@ -7475,8 +7545,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
-      ${debugOn ? `<button type="button" class="quick-combo-btn" id="resetChallengeDataBtn" style="border-color:var(--vermillion);color:var(--vermillion);">🗑️ ${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'New'}[activeCal] || activeCal}のチャレンジをリセット</button>
-      <div class="modal-status">${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'New'}[activeCal] || activeCal}の進行中/失敗中のチャレンジ、成功表示、達成履歴をすべて消去します。表示のリセット・再計算に使えます。</div>` : ''}
+      ${debugOn ? `<button type="button" class="quick-combo-btn" id="resetChallengeDataBtn" style="border-color:var(--vermillion);color:var(--vermillion);">🗑️ ${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}のチャレンジをリセット</button>
+      <div class="modal-status">${{a:'Calendar',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}の進行中/失敗中のチャレンジ、成功表示、達成履歴をすべて消去します。表示のリセット・再計算に使えます。</div>` : ''}
       <button type="button" class="quick-combo-btn" id="exportDataBtn">📤 データをエクスポート</button>
       <div class="modal-status">記録・バッジ・記念日などすべてのデータをファイルに保存します(クラウド同期の設定情報は含まれません)。</div>
       <button type="button" class="quick-combo-btn" id="importDataBtn">📥 データをインポート</button>
@@ -7515,7 +7585,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const resetChallengeDataBtn = document.getElementById('resetChallengeDataBtn');
     if (resetChallengeDataBtn) {
       resetChallengeDataBtn.addEventListener('click', () => {
-        const calLabel = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' }[activeCal] || activeCal;
+        const calLabel = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' }[activeCal] || activeCal;
         if (!confirm(`${calLabel}のチャレンジ関連データ(進行中/失敗中の状態、成功表示、達成履歴)をすべて消去します。よろしいですか?`)) return;
         resetChallengeDataForCal(activeCal);
         closeModal();
@@ -7700,7 +7770,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
     resetModalCloseButton();
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const sections = ALL_CALS.map(cal => {
       const best = computeBestStreakEver(cal);
       const badgesHtml = BADGE_THRESHOLDS.map(t => {
@@ -7794,7 +7864,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   function showFutureDateModal(day) {
     const cellDate = new Date(current.getFullYear(), current.getMonth(), Number(day));
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     modalQuestion.textContent = '📌 この日のマーク';
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -7947,7 +8017,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // shows Google's event screen with everything filled in — the person still
   // taps Save there (no account linking / API needed).
   function buildGoogleCalendarUrl(a) {
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const today = new Date();
     const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     let startY;
@@ -8010,7 +8080,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function showAnniversaryForm(existingEntry, defaultDate, onSaved, targetWrapperId) {
     const wrapper = document.getElementById(targetWrapperId || 'anniversaryFormWrapper');
     if (!wrapper) return;
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const baseDate = defaultDate || new Date();
     const today = baseDate;
     const isEditing = !!existingEntry;
@@ -8195,7 +8265,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
-    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const MILES = [7, 14, 30, 50, 100, 200, 365];
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -8233,7 +8303,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function buildWeekReviewHtml() {
-    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const now = new Date();
     const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
     const stateOf = (cal, date) => {
@@ -8283,7 +8353,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
     resetModalCloseButton();
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const today = new Date();
 
     const accuracyRowsHtml = ALL_CALS.map(c => {
@@ -8406,7 +8476,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // One row per calendar: icon, name, answer, and the day's memo(s).
   function buildDailySummaryHtml(year, month, day) {
-    const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const rows = ALL_CALS.map(cal => {
       const entry = getMonthData(cal, year, month)[day];
       const answer = ansOf(entry);
@@ -8482,7 +8552,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function showTodayOverview() {
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const today = new Date();
     const day = today.getDate();
     let goodCount = 0;
@@ -9181,7 +9251,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // 朝の画面用: 昨日の4つの結果を1行ずつ(読み取り専用)
   function buildYesterdayRecapHtml() {
     try {
-      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const y = new Date(); y.setDate(y.getDate() - 1);
       const yy = y.getFullYear(), ym = y.getMonth(), yd = y.getDate();
       let any = false, good = 0;
@@ -9203,7 +9273,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
-      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const list = anniversariesForExactDate(now.getFullYear(), now.getMonth(), now.getDate());
       if (!list.length) return '';
       const rows = list.map(a => `<div class="anniversary-row"><span class="anniversary-icon">${a.icon || '⭐'}</span><span class="anniversary-info">${a.memo ? `<span class="anniversary-memo">${escapeHtml(a.memo)}</span>` : ''}<span class="anniversary-cals">${(a.cals || []).map(c => LABELS[c]).join(', ')}</span></span></div>`).join('');
@@ -9317,7 +9387,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function showTomorrowPredictionScreen() {
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const memoSectionEl = document.getElementById('memoSection');
@@ -9382,7 +9452,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // answered in order without paging through a separate screen per calendar.
   // Good answer first (solid), bad answer second (light), as everywhere else.
   function renderPredictionListScreen(day) {
-    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+    const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const year = current.getFullYear();
     const month = current.getMonth();
     const rowHtml = (cal) => {
@@ -9508,7 +9578,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
 
     if (isComboView) {
-      const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'New' };
+      const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const moodIcons = getMoodIconsForSeason();
       modalBody.innerHTML = `
         <div class="mood-checkin-row" id="moodCheckinRow">
