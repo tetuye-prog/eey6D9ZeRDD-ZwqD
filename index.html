@@ -650,6 +650,9 @@
   .today-progress.tp-zero { color: #6b6b66; }
   .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
   .cross-jump:active { background: rgba(43,43,40,0.10); }
+  .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
+  .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -8595,6 +8598,39 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return `<span class="today-progress${n === 0 ? ' tp-zero' : ''}" title="今日できたこと ${n}/${ALL_CALS.length}">${n}/${ALL_CALS.length}</span>`;
   }
 
+  // 今日のまとめの下に出す「明日の小さな一歩」。できなかったカレンダーがあれば、責めずに具体的な一歩を1つだけ示す
+  const NEXT_STEP_TIPS = {
+    a: ['明日の朝いちばんに、今日いちばん崩れやすかった場面を1つ思い出して、先に「こうする」と決めておきましょう。', '明日は、きっかけになりやすい時間帯の前に、深呼吸を1回入れてみましょう。'],
+    b: ['明日は、飲みたくなりやすい時間より前に、ノンアルの飲み物を冷やしておきましょう。', '明日は、帰り道に「今日は飲まない」と1回だけ声に出してみましょう。'],
+    c: ['明日は、5分だけ歩く・ストレッチをする、くらいの小さな運動から始めましょう。', '明日は、運動の服や靴を、見える場所に出しておきましょう。'],
+    d: ['明日のチャレンジは、いつもの半分の大きさにして、まず1つだけやってみましょう。', '明日は、チャレンジを始める時間を1つだけ決めておきましょう。']
+  };
+  function buildSummaryNextStepHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const missed = [];
+      let good = 0;
+      ALL_CALS.forEach(cal => {
+        const entry = getMonthData(cal, year, month)[day];
+        const ans = ansOf(entry);
+        if (!ans || isPredicted(entry)) return;
+        if (isGoodAnswer(cal, ans)) good++; else missed.push(cal);
+      });
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      let head, body;
+      if (!missed.length) {
+        head = `今日は${good}つできました`;
+        body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
+      } else {
+        const cal = missed[(year * 372 + month * 31 + day) % missed.length];
+        const tips = NEXT_STEP_TIPS[cal];
+        head = good > 0 ? `今日は${good}つできました` : '今日は少し難しい日でした';
+        body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
+      }
+      return `<div class="next-step-box"><div class="next-step-title">🌱 ${head}</div><div class="next-step-body">${escapeHtml(body)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
   function buildPerfectDayCelebrationHtml(year, month, day) {
     try {
@@ -8620,6 +8656,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
+      ${buildSummaryNextStepHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
