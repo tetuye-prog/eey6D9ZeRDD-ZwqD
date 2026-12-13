@@ -648,6 +648,8 @@
   }
   @keyframes perfect-twinkle { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
   @media (prefers-reduced-motion: reduce) { .perfect-spark { animation: none; } }
+  .next-step-box { margin: 10px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
+  .next-step-body { font-size: 12.5px; line-height: 1.6; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -8576,6 +8578,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: 今日できたカレンダーの連続日数と、次の節目までの残り日数(節目ちょうどの日は別のお祝いが出る)
+  const STREAK_MILES = [7, 14, 30, 50, 100, 200, 365];
+  function todayStreakInfo(year, month, day) {
+    const now = new Date();
+    if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return [];
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const list = [];
+    ALL_CALS.forEach(cal => {
+      const e = getMonthData(cal, year, month)[day];
+      const a = ansOf(e);
+      if (!a || isPredicted(e) || !isGoodAnswer(cal, a)) return;
+      const st = computeCurrentStreakFor(cal);
+      if (st >= 2) list.push({ cal, name: NAMES[cal], st, next: STREAK_MILES.find(m => m > st) || null, hit: STREAK_MILES.includes(st) });
+    });
+    return list;
+  }
+  function buildSummaryStreakHtml(year, month, day) {
+    try {
+      const rows = todayStreakInfo(year, month, day).filter(x => !x.hit);
+      if (!rows.length) return '';
+      return `<div class="next-step-box streak-progress">${rows.map(x => `<div class="next-step-body">🔥 ${x.name} <b>${x.st}日</b>連続${x.next ? `。次の節目(${x.next}日)まであと${x.next - x.st}日` : ''}</div>`).join('')}</div>`;
+    } catch (e) { return ''; }
+  }
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -8586,6 +8611,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
+      ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
