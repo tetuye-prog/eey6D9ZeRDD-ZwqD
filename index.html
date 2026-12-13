@@ -2380,6 +2380,10 @@
     padding: 10px !important;
     font-size: 14px !important;
   }
+  .predict-cheer {
+    margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px; text-align: left;
+    background: rgba(46, 125, 91, 0.10); color: var(--ink); font-size: 14px; line-height: 1.5;
+  }
   .predict-list .combo-row { margin-top: 10px; padding-top: 10px; }
   .predict-list .combo-row:first-of-type { margin-top: 6px; padding-top: 0; }
   .predict-list .combo-label > div { text-align: left; }
@@ -3164,8 +3168,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.13-386';
+const APP_VERSION = '2026.12.13-387';
 const APP_CHANGELOG = [
+  '朝の予想の入力画面を変更しました。4つの一覧の代わりに「🔮 今日の予想を入力する」ボタン1つを表示し、押すとカレンダーを1つずつ順に聞きます。各画面に、そのカレンダーの連続日数に合わせた励ましのひとこと(連続0日・数日・1週間以上・節目の直前など、60種類以上)が出ます。',
   'メモ候補を×で削除した数に応じて、新しい候補を自動で補充するようにしました。各カレンダー×できた/できなかったごとに、控えの候補を12個ずつ(合計96個)新しく用意し、1つ削除するたびに控えから1つ加わります。',
   '①4つ目のカレンダーの名前を「New」から「Challenge」に変更しました(画面の表示・質問文)。②確定時のメモ候補(3つ)の右に×ボタンを追加しました。×を押した候補は一覧から削除され、すぐに別の候補が補充されて常に3つになります(削除した候補は今後出ません。過去のメモ自体は消えません)。',
   '今夜の6つの改善。①[表示] 4つのカレンダーが全部「できた」日のマスに✨を表示。②[動作] 確定を入れた瞬間にスマホが振動(できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長め)。③[設定] 設定に「確定したときの振動」と「朝の「今日はどんな日？」」のオン/オフを追加(この端末だけの設定でクラウド同期の対象外)。④[ポップアップ] 朝の画面に、昨日の4つの結果を並べた「🌙 昨日のふりかえり」を追加。⑤[記録] 「あなたの記録」に、今年の月ごとの達成率(4つ合計)と、いちばん調子が良い月のお知らせを追加。⑥[お祝い] 今日のまとめで、4つ全部できた日に「パーフェクトデー通算◯日目」を表示し、1・5・10・25・50・100日などの節目では金色に光らせます。',
@@ -9473,10 +9478,116 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   function bindTomorrowButton() { /* the question now lives in its own popup */ }
 
+
+  // ---- Encouragement shown on each calendar's prediction step -----------
+  // Picked by the current streak (consecutive on-track days, counted up to
+  // yesterday). {n}=streak, {n1}=streak+1, {unit}=what is being counted,
+  // {goal}=today's on-track action, {next}/{rest}=next milestone / days left.
+  const PREDICT_UNIT = { a: '我慢できた日', b: 'お酒を飲まなかった日', c: '運動できた日', d: 'チャレンジできた日' };
+  const PREDICT_GOAL = { a: '誘惑に流されない', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
+  const PREDICT_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365, 500, 1000];
+  const PREDICT_MSGS = {
+    zero: [
+      '今日が新しいスタートです。{goal}ことから始めましょう。',
+      '昨日までは昨日まで。今日{goal}と、また連続が始まります。',
+      '0からでも大丈夫。今日{goal}と、明日は「1日連続」です。',
+      'ここからが巻き返しです。今日は{goal}予想を選んでみましょう。',
+      'まずは1日。{goal}ことを今日の目標にしませんか。',
+      '何度でも立て直せます。今日のひとことは「{goal}」。',
+      '完璧でなくて大丈夫。今日{goal}だけで十分な前進です。',
+      '今日は連続記録のリスタート日。小さく、確実にいきましょう。',
+      'リセットは終わりではなく再スタート。今日の予想から整えましょう。',
+      '焦らずいきましょう。今日{goal}と、新しい記録の1日目になります。',
+      '過去は変えられませんが、今日は選べます。{goal}一日にしましょう。',
+      '今日の一歩が、次の連続記録の1日目になります。'
+    ],
+    low: [
+      '{n}日連続できています。次の1日で、もう一段いい流れに。',
+      '{unit}が{n}日続いています。今日{goal}と{n1}日連続です。',
+      'いい滑り出しです({n}日連続)。この調子で明日につなげましょう。',
+      '{n}日続いたのは、ちゃんと積み上がっている証拠です。',
+      '連続{n}日。習慣は最初の数日が一番大事です。今日も続けましょう。',
+      '今日{goal}と、連続が{n1}日に伸びます。',
+      '{n}日連続、すてきです。今日も同じ流れでいきましょう。',
+      'いい調子です。{n}日の積み重ねを、今日も1日分足しましょう。',
+      '{n}日続いている今こそ、今日の予想を前向きに。',
+      '小さな連続も立派な記録です。今日で{n1}日目を目指しましょう。',
+      '{n}日連続。昨日までの自分が、今日の自分を応援しています。',
+      '勢いがついてきました。今日も{goal}予想を選びましょう。'
+    ],
+    mid: [
+      '{n}日連続! 習慣になってきました。今日も{goal}と{n1}日連続です。',
+      '1週間を超える{n}日連続。この調子で次の節目({next}日)を目指しましょう。',
+      '{unit}が{n}日続いています。あと{rest}日で{next}日連続です。',
+      '{n}日連続は立派な実績です。今日もその流れを守りましょう。',
+      'すごい継続力です({n}日連続)。今日の予想も前向きにいきましょう。',
+      '習慣が根づいてきました。{n}日続いた今日も、{goal}一日に。',
+      '次の節目は{next}日連続。あと{rest}日で届きます。',
+      '{n}日続けてきた自分を信じて、今日も予想を選びましょう。',
+      '連続{n}日。続けること自体が、もう大きな成果です。',
+      '今日で{n1}日連続になるかどうか。いい予想を選びましょう。',
+      'いいペースです({n}日連続)。無理なく、同じ調子でいきましょう。',
+      '{n}日連続、見事です。ここまで来たら、{next}日連続が見えてきました。'
+    ],
+    high: [
+      '{n}日連続! もう立派な習慣です。今日も{goal}一日にしましょう。',
+      '{n}日続けてきた実績は本物です。今日もその続きを。',
+      '{unit}が{n}日連続。次の節目は{next}日、あと{rest}日です。',
+      'ここまで続けられる人は多くありません({n}日連続)。胸を張って今日の予想を。',
+      '{n}日の積み重ねが、今のあなたを支えています。',
+      '連続{n}日。今日の1日が、記録をさらに伸ばします。',
+      '{n}日連続は大きな財産です。今日も大切に重ねましょう。',
+      'すばらしい継続です({n}日連続)。この流れのまま{next}日を目指しましょう。',
+      '習慣が生活の一部になっています。{n}日連続、今日も落ち着いていきましょう。',
+      '{n1}日目へ。今日の予想も、いつも通りの自分で選びましょう。',
+      '{n}日続けた自分に、今日もよい一日を贈りましょう。',
+      '長く続くほど価値が増します。{n}日連続、今日も一歩ずつ。'
+    ],
+    top: [
+      '{n}日連続! 圧倒的な継続力です。今日も自分のペースで。',
+      '{n}日続けた実績は誇りにしていい記録です。',
+      '{unit}が{n}日連続。次の節目は{next}日です。',
+      '{n}日の積み重ねは、もう揺るぎない習慣です。',
+      '驚くべき継続です({n}日連続)。今日もいつも通りに予想を。',
+      '連続{n}日。続けてきた毎日に、今日もう1日を加えましょう。',
+      '{n}日連続という事実が、今日の自分を後押ししてくれます。',
+      '長い道のりをここまで来ました({n}日)。今日も一歩だけ進みましょう。'
+    ],
+    near: [
+      'あと{rest}日で{next}日連続です。今日{goal}と、また近づきます。',
+      '{next}日連続まであと{rest}日。もうすぐ節目です。',
+      '節目の{next}日が目前です({n}日連続)。今日も続けましょう。',
+      '{n}日連続。あと{rest}日で{next}日の大台です。',
+      '今日の予想で、{next}日連続まであと{rest}日になります。',
+      '節目まであとわずか。{n}日続けた今、ここが踏ん張りどころです。'
+    ]
+  };
+
+  function predictionCheerFor(cal, day) {
+    let n = 0;
+    try { n = computeCurrentStreakFor(cal); } catch (e) { n = 0; }
+    const next = PREDICT_MILESTONES.find(m => m > n) || (Math.floor(n / 100) + 1) * 100;
+    const rest = next - n;
+    let key = n === 0 ? 'zero' : n <= 2 ? 'low' : n <= 13 ? 'mid' : n <= 99 ? 'high' : 'top';
+    if (n >= 1 && rest <= 3 && PREDICT_MILESTONES.indexOf(next) >= 0) key = 'near';
+    const list = PREDICT_MSGS[key];
+    // stable within a day for a calendar, different from day to day
+    let h = 7;
+    const seed = `${current.getFullYear()}-${current.getMonth()}-${day}-${cal}`;
+    for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+    const tpl = list[h % list.length];
+    return tpl
+      .replace(/\{n1\}/g, String(n + 1)).replace(/\{n\}/g, String(n))
+      .replace(/\{next\}/g, String(next)).replace(/\{rest\}/g, String(rest))
+      .replace(/\{unit\}/g, PREDICT_UNIT[cal] || '').replace(/\{goal\}/g, PREDICT_GOAL[cal] || '');
+  }
+  let predictFlowDay = null;   // set once the person pressed the single "enter predictions" button
+
   // Start-of-day prediction: one list with every calendar, so each can be
   // answered in order without paging through a separate screen per calendar.
   // Good answer first (solid), bad answer second (light), as everywhere else.
   function renderPredictionListScreen(day) {
+    const started = predictFlowDay === day;
     const CAL_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const year = current.getFullYear();
     const month = current.getMonth();
@@ -9499,10 +9610,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons combo-buttons">${buttons}</div>
       </div>`;
     };
+    const pending = ALL_CALS.filter(c => !ansOf(getMonthData(c, year, month)[day]));
+    if (!started) {
+      // one button first; the calendars are then asked one at a time
+      const doneRows = ALL_CALS.filter(c => pending.indexOf(c) < 0).map(c => {
+        const e = getMonthData(c, year, month)[day];
+        return `<div class="predict-done">${CAL_LABELS[c]}: ${iconForAnswer(c, ansOf(e))} <b>${ansOf(e) === 'yes' ? 'Yes' : 'No'}</b> ${isPredicted(e) ? '🔮' : '✅'}</div>`;
+      }).join('');
+      modalBody.innerHTML = `
+        <div class="popup-type-badge badge-predicted">予測</div>
+        <div class="modal-status">🔮 今日の予想を入力しましょう(${pending.length}件・1つずつ聞きます)。</div>
+        ${doneRows ? `<div class="predict-list">${doneRows}</div>` : ''}
+        <div class="modal-buttons"><button type="button" class="modal-yes answer-good" id="startPredictBtn">🔮 今日の予想を入力する</button></div>`;
+      modalBody.querySelector('#startPredictBtn').addEventListener('click', () => {
+        predictFlowDay = day;
+        renderPredictionListScreen(day);
+      });
+      return;
+    }
+    const stepCal = pending[0] || ALL_CALS[0];
+    const stepNo = ALL_CALS.length - pending.length + 1;
     modalBody.innerHTML = `
       <div class="popup-type-badge badge-predicted">予測</div>
-      <div class="modal-status">🔮 上から順に、今日の予測を選んでください。</div>
-      <div class="predict-list" id="predictList">${ALL_CALS.map(rowHtml).join('')}</div>`;
+      <div class="modal-status">🔮 今日の予想 (${Math.min(stepNo, ALL_CALS.length)}/${ALL_CALS.length})</div>
+      <div class="predict-cheer" id="predictCheer">${escapeHtml(predictionCheerFor(stepCal, day))}</div>
+      <div class="predict-list" id="predictList">${[stepCal].map(rowHtml).join('')}</div>`;
 
     modalBody.querySelectorAll('.combo-challenge-btn[data-challenge-cal]').forEach(btn => {
       btn.addEventListener('click', () => showChallengeSetup(day, btn.getAttribute('data-challenge-cal')));
@@ -9527,11 +9659,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
             checkAndAwardDailyPoints();
           }
           playFeedbackSound(action, true, cal);
-          row.innerHTML = `<div class="predict-done">${CAL_LABELS[cal]}: ${iconForAnswer(cal, action)} <b>${action === 'yes' ? 'Yes' : 'No'}</b> 🔮</div>`;
           // today's last prediction closes the list with "Prediction saved"
           if (allCalendarsAnsweredToday(day)) {
+            predictFlowDay = null;
             const activeAnswer = ansOf(monthData[day]) || action;
             await showPredictionMessage(day, activeAnswer);
+          } else {
+            renderPredictionListScreen(day);
           }
         } finally {
           busy = false;
@@ -9920,6 +10054,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function closeModal() {
+    predictFlowDay = null;
     celebrationInProgress = false;
     clearPressBusy();
     resetModalCloseButton();
