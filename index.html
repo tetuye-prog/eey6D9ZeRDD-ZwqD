@@ -653,6 +653,17 @@
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
   .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
+  .wk-chart { display: flex; gap: 6px; align-items: flex-end; height: 120px; margin: 6px 0 4px; }
+  .wk-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+  .wk-pct { font-size: 10px; line-height: 14px; opacity: .8; }
+  .wk-bar { flex: 1; width: 100%; display: flex; align-items: flex-end; background: rgba(43,43,40,0.07); border-radius: 5px; overflow: hidden; }
+  .wk-fill { width: 100%; background: #6fb585; border-radius: 5px 5px 0 0; }
+  .wk-cur .wk-fill { background: #4a90d9; }
+  .wk-best .wk-fill { background: #e0a82e; }
+  .wk-label { font-size: 9.5px; line-height: 14px; opacity: .75; }
+  .wk-note { font-size: 11.5px; opacity: .75; margin-top: 4px; line-height: 1.5; text-align: left; }
+  .wk-effect { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90,160,110,0.12); font-size: 12.5px; line-height: 1.55; text-align: left; }
+  .wk-note-inline { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -8348,6 +8359,80 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
   }
 
+  // 「あなたの記録」用: 1日分の「できた割合」(4つのうち確定した答えの中で良い答えの割合)。確定が3つ未満の日は null
+  function dayGoodRate(date) {
+    let g = 0, n = 0;
+    ALL_CALS.forEach(cal => {
+      const e = getMonthData(cal, date.getFullYear(), date.getMonth())[date.getDate()];
+      const a = ansOf(e);
+      if (!a || isPredicted(e)) return;
+      n++; if (isGoodAnswer(cal, a)) g++;
+    });
+    return n >= 3 ? { g, n } : null;
+  }
+  // 「あなたの記録」用: 直近8週の週ごとの達成率と、今週の途中経過。読み取り専用
+  function buildWeeklyTrendHtml() {
+    const now = new Date();
+    const mon0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const weeks = [];
+    for (let w = 7; w >= 0; w--) {
+      const mon = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() - 7 * w);
+      let g = 0, n = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        if (d > now) break;
+        ALL_CALS.forEach(cal => {
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) return;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        });
+      }
+      weeks.push({ mon, g, n, r: n >= 4 ? g / n : null, cur: w === 0 });
+    }
+    if (weeks.filter(x => x.r !== null).length < 2) return '<div class="hm-summary">記録がたまると、週ごとの推移が見られます</div>';
+    let bestI = -1;
+    weeks.forEach((x, i) => { if (!x.cur && x.r !== null && (bestI < 0 || x.r > weeks[bestI].r)) bestI = i; });
+    const cols = weeks.map((x, i) => {
+      const pct = x.r === null ? 0 : Math.round(x.r * 100);
+      return `<div class="wk-col${x.cur ? ' wk-cur' : ''}${i === bestI ? ' wk-best' : ''}"><span class="wk-pct">${x.r === null ? '–' : pct}</span><span class="wk-bar"><span class="wk-fill" style="height:${Math.max(pct, x.r === null ? 0 : 4)}%"></span></span><span class="wk-label">${x.mon.getMonth() + 1}/${x.mon.getDate()}</span></div>`;
+    }).join('');
+    const last = weeks[weeks.length - 2], prev = weeks[weeks.length - 3];
+    let msg = '';
+    if (last && last.r !== null) {
+      const lp = Math.round(last.r * 100);
+      if (prev && prev.r !== null) {
+        const diff = lp - Math.round(prev.r * 100);
+        msg = diff > 0 ? `先週は${lp}%。その前の週より${diff}ポイント上がりました。この調子で、今週も1日ずつ。`
+          : diff < 0 ? `先週は${lp}%。少し下がった週のあとは、今週の最初の1日を「できた」にするのが近道です。`
+          : `先週は${lp}%。その前の週と同じペースです。今週は1日だけ上積みを狙ってみましょう。`;
+      } else msg = `先週は${lp}%でした。`;
+    }
+    return `<div class="wk-chart">${cols}</div><div class="wd-summary">${msg}${bestI >= 0 ? ` 直近8週でいちばん良かったのは <b>${weeks[bestI].mon.getMonth() + 1}/${weeks[bestI].mon.getDate()}</b> の週です 🌟` : ''}</div><div class="wk-note">棒は4つのカレンダー合計の「できた割合」。右端(青)は今週の途中経過です。</div>`;
+  }
+  // 「ひとこと(今日の小さな一歩)」を見た日と見なかった日で、できた割合がどう違うかを確かめる。読み取り専用
+  function buildNudgeEffectHtml() {
+    const log = getNudgeLog();
+    const keys = Object.keys(log).sort();
+    if (!keys.length) return '';
+    const today = new Date();
+    const todayStr = todayDateStr();
+    let sg = 0, sn = 0, sd = 0, ug = 0, un = 0, ud = 0;
+    const first = new Date(keys[0] + 'T00:00:00');
+    for (let d = new Date(first); d < new Date(today.getFullYear(), today.getMonth(), today.getDate()); d.setDate(d.getDate() + 1)) {
+      const r = dayGoodRate(d);
+      if (!r) continue;
+      const ds = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      if (ds === todayStr) continue;
+      if (log[ds]) { sg += r.g; sn += r.n; sd++; } else { ug += r.g; un += r.n; ud++; }
+    }
+    if (sd < 5 || ud < 5) return `<div class="wk-note">🔍 ひとことの効果: 見た日 ${sd}日・見なかった日 ${ud}日。どちらも5日たまると、できた割合を比べてお知らせします。</div>`;
+    const sp = Math.round(sg / sn * 100), up = Math.round(ug / un * 100);
+    const diff = sp - up;
+    const tail = diff >= 5 ? 'ひとことを見た日のほうが、できた割合が高めです。' : diff <= -5 ? 'ひとことを見た日のほうが低めでした。内容を見直す材料にします。' : '大きな差は出ていません。';
+    return `<div class="wk-effect">🔍 ひとことの効果: 見た日 <b>${sp}%</b>(${sd}日) / 見なかった日 <b>${up}%</b>(${ud}日)。${tail}<span class="wk-note-inline">たまたまの差の可能性もあるので、続けて見ていきます。</span></div>`;
+  }
+
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
@@ -8497,6 +8582,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
         ${(() => { try { return buildStreakRecordsHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="weeklyTrendSection">
+        <div class="stats-section-title">📈 週ごとの達成率(直近8週)</div>
+        ${(() => { try { return buildWeeklyTrendHtml() + buildNudgeEffectHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="monthRatesSection">
         <div class="stats-section-title">📊 月ごとの達成率(4つ合計)</div>
