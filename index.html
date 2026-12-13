@@ -655,6 +655,11 @@
   .evening-hint.cross-jump:active { background: rgba(90,160,110,0.28); }
   .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
   .cross-jump:active { background: rgba(43,43,40,0.10); }
+  .pm-chart { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-bottom: 6px; }
+  .pm-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+  .pm-bar { width: 70%; background: rgba(230,180,40,0.55); border-radius: 4px 4px 0 0; }
+  .pm-bar.pm-now { background: rgba(230,160,20,0.95); }
+  .pm-num { font-size: 11px; font-weight: 700; } .pm-lab { font-size: 10px; color: var(--ink-soft); }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
@@ -8546,6 +8551,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return `<div class="wk-effect">🔍 ひとことの効果: 見た日 <b>${sp}%</b>(${sd}日) / 見なかった日 <b>${up}%</b>(${ud}日)。${tail}<span class="wk-note-inline">たまたまの差の可能性もあるので、続けて見ていきます。</span></div>`;
   }
 
+  // 「あなたの記録」用: 月ごとのパーフェクトデー(4つ全部できた日)の数。直近6か月と自己ベストの月。読み取り専用
+  function buildPerfectByMonthHtml() {
+    const now = new Date();
+    const perfectIn = (y, m) => {
+      const dim = new Date(y, m + 1, 0).getDate();
+      let n = 0;
+      for (let d = 1; d <= dim; d++) if (isPerfectDay(y, m, d)) n++;
+      return n;
+    };
+    const items = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      items.push({ y: d.getFullYear(), m: d.getMonth(), n: perfectIn(d.getFullYear(), d.getMonth()) });
+    }
+    // 自己ベストの月(保存されている全期間)
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const mm = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (mm) months.add(mm[1] + '-' + mm[2]);
+    }
+    let best = null;
+    months.forEach(k => { const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1; const n = perfectIn(y, mo); if (n > 0 && (!best || n > best.n)) best = { y, m: mo, n }; });
+    if (!best) return '<div class="wk-note">✨ 4つ全部できた日が出ると、ここに月ごとの数が表示されます。まず「今日1つ」から。</div>';
+    const max = Math.max(1, ...items.map(x => x.n));
+    const cols = items.map((x, i) => `<div class="pm-col"><div class="pm-num">${x.n}</div><div class="pm-bar${i === items.length - 1 ? ' pm-now' : ''}" style="height:${Math.max(3, Math.round(x.n / max * 44))}px"></div><div class="pm-lab">${x.m + 1}月</div></div>`).join('');
+    const cur = items[items.length - 1];
+    const isBest = cur.n > 0 && cur.n >= best.n;
+    const msg = isBest ? `今月は${cur.n}日で、自己ベストの月です。この調子!`
+      : `今月は${cur.n}日。自己ベストは${best.y}年${best.m + 1}月の${best.n}日です(あと${best.n - cur.n + 1}日で更新)。`;
+    return `<div class="pm-chart">${cols}</div><div class="wd-summary">${msg}</div>`;
+  }
+
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
@@ -8699,6 +8736,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
         ${(() => { try { return buildStreakRecordsHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="perfectMonthSection">
+        <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
+        ${(() => { try { return buildPerfectByMonthHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="weeklyTrendSection">
         <div class="stats-section-title">📈 週ごとの達成率(直近8週)</div>
