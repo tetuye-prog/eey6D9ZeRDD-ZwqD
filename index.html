@@ -651,6 +651,7 @@
   .next-step-box { margin: 10px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-body { font-size: 12.5px; line-height: 1.6; }
   #lifetimeSection .wd-val { width: 100px; white-space: nowrap; }
+  .evening-hint { font-style: normal; font-size: 12px; line-height: 1.5; margin-top: 4px; padding: 5px 10px; border-radius: 10px; background: rgba(90,160,110,0.14); color: var(--ink-soft); text-align: center; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -4840,7 +4841,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${col('🏃', `${streakC}日`, 'streakColC')}
         ${col('🌱', `${streakD}日`, 'streakColD')}
       </div>
-      <div class="cross-summary-row">${statusRowHtml}</div>`;
+      <div class="cross-summary-row">${statusRowHtml}</div>${eveningHintHtml()}`;
 
     // 「連続日数」の各マスをタップすると、そのカレンダーへすぐ切り替える(タブまで指を伸ばさなくてよい)
     if (!crossSummaryEl.dataset.streakJumpBound) {
@@ -4870,6 +4871,25 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       }
       lastKnownStreakDisplay[cal] = val;
     });
+  }
+
+  // 夕方以降(17時〜)にまだ確定していないカレンダーがあるとき、責めずに「残りいくつ」と小さな一歩を1つ示す
+  function eveningHintHtml() {
+    try {
+      const now = new Date();
+      if (now.getHours() < 17) return '';
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const STEP = { a: '1つだけ、今日の「No」を確かめて', b: 'ノンアルの飲み物を1杯用意して', c: '5分だけ歩く・伸ばすだけでも', d: '小さく1つだけ進めて' };
+      const left = ALL_CALS.filter(cal => {
+        if (!isCalendarEnabled(cal)) return false;
+        const e = getMonthData(cal, now.getFullYear(), now.getMonth())[now.getDate()];
+        const a = ansOf(e);
+        return !a || isPredicted(e);
+      });
+      if (!left.length) return '';
+      const pick = left[now.getDate() % left.length];
+      return `<div class="evening-hint">🌙 今日はあと${left.length}つ。${NAMES[pick]}は${STEP[pick]}、記録して締めましょう</div>`;
+    } catch (e) { return ''; }
   }
 
   function finalizeOrphanedPredictionsForCalMonth(cal, year, month) {
