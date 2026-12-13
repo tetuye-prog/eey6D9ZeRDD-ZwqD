@@ -3164,8 +3164,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.13-385';
+const APP_VERSION = '2026.12.13-386';
 const APP_CHANGELOG = [
+  'メモ候補を×で削除した数に応じて、新しい候補を自動で補充するようにしました。各カレンダー×できた/できなかったごとに、控えの候補を12個ずつ(合計96個)新しく用意し、1つ削除するたびに控えから1つ加わります。',
   '①4つ目のカレンダーの名前を「New」から「Challenge」に変更しました(画面の表示・質問文)。②確定時のメモ候補(3つ)の右に×ボタンを追加しました。×を押した候補は一覧から削除され、すぐに別の候補が補充されて常に3つになります(削除した候補は今後出ません。過去のメモ自体は消えません)。',
   '今夜の6つの改善。①[表示] 4つのカレンダーが全部「できた」日のマスに✨を表示。②[動作] 確定を入れた瞬間にスマホが振動(できた=短く1回、できなかった=軽く2回、4つ全部できた日=少し長め)。③[設定] 設定に「確定したときの振動」と「朝の「今日はどんな日？」」のオン/オフを追加(この端末だけの設定でクラウド同期の対象外)。④[ポップアップ] 朝の画面に、昨日の4つの結果を並べた「🌙 昨日のふりかえり」を追加。⑤[記録] 「あなたの記録」に、今年の月ごとの達成率(4つ合計)と、いちばん調子が良い月のお知らせを追加。⑥[お祝い] 今日のまとめで、4つ全部できた日に「パーフェクトデー通算◯日目」を表示し、1・5・10・25・50・100日などの節目では金色に光らせます。',
   'ポイント履歴の表示を分かりやすくしました。「合計」を「これまでの累計」に変え、ポイントはチャレンジ達成時にだけ増えること、グラフの日別が0なのは正常であることを説明に追加しました。',
@@ -6588,6 +6589,27 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
   };
 
+  // Reserve candidates: released one-for-one as the person removes candidates
+  // with the x button (so the pool never shrinks while reserves last).
+  const MEMO_PRESETS_RESERVE = {
+    a: {
+      good: ['最初の一口(一歩)を踏みとどまれた', 'いつもの時間を別のことに使えた', '衝動が来ても数分待てた', '気分転換を別の方法でできた', '先に用事を片付けて気が楽だった', '今日は自分で決めたとおりに過ごせた', '休憩をうまく取れて落ち着いていた', '人に会って気持ちが満たされた', '朝から調子が良く流れに乗れた', 'やりたいことに時間を使えた', '寝る前に気持ちを整えられた', '「今日はやらない」と決めて守れた'],
+      bad: ['気が緩んでいつもの流れに乗った', '時間が空いて手持ち無沙汰だった', '嫌なことがあって気が紛れなかった', '周りに合わせてしまった', '「少しだけ」のつもりが止まらなかった', '眠くて判断が甘くなった', '予定が崩れてペースを乱した', '気持ちの切り替えがうまくいかなかった', '寂しさや退屈を埋めたかった', '計画を立てずに一日が過ぎた', 'ご褒美のつもりで許してしまった', '明日はもう一度やり直そうと思う']
+    },
+    b: {
+      good: ['お酒なしでも十分に楽しめた', 'ノンアルで乾杯した', '夕食を早めに済ませてそのまま過ごした', 'お風呂やストレッチでゆっくりできた', '翌朝のすっきりを優先した', '買い置きがなく自然と飲まなかった', 'コーヒーやお茶でひと息ついた', '気づけば飲みたい気持ちが消えていた', '家族や友人と飲まずに過ごせた', '睡眠の質を大事にしたかった', '数値や体重が気になって控えた', '「今日は休む日」と決めて守れた'],
+      bad: ['一杯のつもりが数杯になった', '祝い事・イベントで飲んだ', '仕事終わりの解放感で飲んだ', '料理に合わせて飲みたくなった', 'つい買い置きに手が伸びた', '友人に誘われて断れなかった', '気分が落ちて飲んで紛らわせた', '暑くて・寒くてついビールにした', '週末なので気が緩んだ', '飲み会の流れで二次会まで行った', '寝酒をしてしまった', '翌日に響くので次は控えたい']
+    },
+    c: {
+      good: ['朝のうちに体を動かせた', '通勤で多めに歩いた', '階段を選んで上った', '昼休みに散歩した', 'お風呂前にスクワットなどをした', 'ジムやプールに行った', '家族とお出かけして体を動かした', '自転車に乗って出かけた', 'ラジオ体操・軽い運動をした', '家事で意外とよく動けた', '天気が良く外に出られた', '10分だけと決めて始めたら続いた'],
+      bad: ['朝起きられず時間がなかった', '移動と会議で一日が埋まった', '雨や暑さ寒さで外に出なかった', '夜が遅くなり運動を諦めた', '肩や足に違和感があり控えた', '出張・外出で運動の枠がなかった', 'やる気は出たが着替えで止まった', '今日は完全に休む日にした', '食事後に眠くなってしまった', '予定が詰まり後回しになった', '寝不足で無理をしなかった', '明日の朝にやると決めた']
+    },
+    d: {
+      good: ['初めての道を歩いた', '新しい本や記事を読んだ', '知らなかった料理を作った', '新しいガジェットやサービスを使ってみた', '気になっていた場所に足を運んだ', '苦手意識のあることに一歩踏み出した', '今まで話さなかった人に声をかけた', '新しい趣味の第一歩を踏み出した', '普段と違う時間帯に動いてみた', '気になる店に初めて入った', '動画や講座で新しいことを学んだ', '小さな目標を立てて挑戦した'],
+      bad: ['やることが多く挑戦する余裕がなかった', '慣れたやり方で安心して過ごした', '体が重く家でゆっくりした', '予定が詰まり新しいことは見送った', '考えているうちに一日が終わった', '天気が悪く外出しなかった', '人と会う予定がなく普段どおりだった', '挑戦する気力が湧かなかった', '準備不足で今日は踏み出せなかった', '休息を優先して挑戦を見送った', '仕事で頭がいっぱいだった', '明日やってみることだけ決めた']
+    }
+  };
+
   // 3 memo candidates for the radio buttons: up to 1 from this calendar's past
   // confirmed memos on days with the same outcome (merged by identical text,
   // most-used first, ties most recent first), the rest from MEMO_PRESETS.
@@ -6648,7 +6670,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       .slice(0, MAX_PAST);
     const past = pastItems.map(x => x.text);
     const outcome = isGoodAnswer(cal, answer) ? 'good' : 'bad';
-    const pool = ((MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || []).filter(t => !past.includes(t) && !isRemoved(t));
+    // base candidates + one reserve candidate for every candidate removed so far
+    const removedCount = Object.keys(removedSet).filter(k => k.indexOf(cal + '|' + outcome + '|') === 0).length;
+    const reserveList = ((MEMO_PRESETS_RESERVE[cal] || MEMO_PRESETS_RESERVE.a)[outcome] || []).slice(0, removedCount);
+    const pool = (((MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || []).concat(reserveList)).filter(t => !past.includes(t) && !isRemoved(t));
     const stats = getMemoSuggestStats();
     const seed = todayDateKey();
     const presetSlots = Math.max(0, TOTAL - past.length);
@@ -6778,7 +6803,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function recordMemoSuggestion(cal, answer, texts, kind) {
     try {
       const outcome = isGoodAnswer(cal, answer) ? 'good' : 'bad';
-      const pool = (MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || [];
+      const pool = ((MEMO_PRESETS[cal] || MEMO_PRESETS.a)[outcome] || []).concat((MEMO_PRESETS_RESERVE[cal] || MEMO_PRESETS_RESERVE.a)[outcome] || []);
       const stats = getMemoSuggestStats();
       const today = todayDateKey();
       texts.forEach(t => {
