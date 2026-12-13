@@ -650,6 +650,7 @@
   @media (prefers-reduced-motion: reduce) { .perfect-spark { animation: none; } }
   .next-step-box { margin: 10px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-body { font-size: 12.5px; line-height: 1.6; }
+  #lifetimeSection .wd-val { width: 100px; white-space: nowrap; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -8326,6 +8327,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
   }
 
+  // 「あなたの記録」用: これまでの積み重ね(カレンダーごとの「できた日」の通算と割合)。読み取り専用
+  function buildLifetimeHtml() {
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (m) months.add(m[1] + '-' + m[2]);
+    }
+    const now = new Date();
+    const todayKey = now.getFullYear() * 10000 + now.getMonth() * 100 + now.getDate();
+    const tot = {};
+    ALL_CALS.forEach(c => { tot[c] = { g: 0, n: 0 }; });
+    months.forEach(k => {
+      const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+      ALL_CALS.forEach(cal => {
+        const data = getMonthData(cal, y, mo);
+        Object.keys(data).forEach(dk => {
+          const d = +dk;
+          if (y * 10000 + mo * 100 + d >= todayKey) return; // 今日以降は数えない(未確定のため)
+          const e = data[d], a = ansOf(e);
+          if (!a || isPredicted(e)) return;
+          tot[cal].n++; if (isGoodAnswer(cal, a)) tot[cal].g++;
+        });
+      });
+    });
+    const sumG = ALL_CALS.reduce((x, c) => x + tot[c].g, 0), sumN = ALL_CALS.reduce((x, c) => x + tot[c].n, 0);
+    if (sumN < 10) return '<div class="hm-summary">記録がたまると、これまでの積み重ねが見られます</div>';
+    const rows = ALL_CALS.map(c => {
+      const pct = tot[c].n ? Math.round(tot[c].g / tot[c].n * 100) : 0;
+      return `<div class="wd-row"><span class="wd-name">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${tot[c].g}日 (${pct}%)</span></div>`;
+    }).join('');
+    return rows + `<div class="wd-summary">これまでに「できた」日は、4つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
+  }
+
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
@@ -8471,6 +8506,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="weekReviewSection">
         <div class="stats-section-title">📝 今週のふりかえり</div>
         ${(() => { try { return buildWeekReviewHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="lifetimeSection">
+        <div class="stats-section-title">🏆 これまでの積み重ね</div>
+        ${(() => { try { return buildLifetimeHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
