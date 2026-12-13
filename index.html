@@ -3168,8 +3168,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.13-387';
+const APP_VERSION = '2026.12.13-388';
 const APP_CHANGELOG = [
+  '予想の入力画面の励ましに、うまくいかない日が続いているとき用のメッセージを追加しました。続いている日数(1日、2日…7日、8〜13日、2週間、3週間、1か月、2か月、100日以上)ごとに内容が変わり、責めずに「今日1日だけ」の小さな再スタートを後押しします(合計約50種類)。',
   '朝の予想の入力画面を変更しました。4つの一覧の代わりに「🔮 今日の予想を入力する」ボタン1つを表示し、押すとカレンダーを1つずつ順に聞きます。各画面に、そのカレンダーの連続日数に合わせた励ましのひとこと(連続0日・数日・1週間以上・節目の直前など、60種類以上)が出ます。',
   'メモ候補を×で削除した数に応じて、新しい候補を自動で補充するようにしました。各カレンダー×できた/できなかったごとに、控えの候補を12個ずつ(合計96個)新しく用意し、1つ削除するたびに控えから1つ加わります。',
   '①4つ目のカレンダーの名前を「New」から「Challenge」に変更しました(画面の表示・質問文)。②確定時のメモ候補(3つ)の右に×ボタンを追加しました。×を押した候補は一覧から削除され、すぐに別の候補が補充されて常に3つになります(削除した候補は今後出ません。過去のメモ自体は消えません)。',
@@ -9563,20 +9564,133 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     ]
   };
 
-  function predictionCheerFor(cal, day) {
+
+  // When the current run is a string of off-track days, the message depends
+  // on how long that run is (gentle, never scolding). {b}=days in a row,
+  // {goal}=today's on-track action.
+  const PREDICT_BAD_MSGS = {
+    1: [
+      '昨日はうまくいかない日でした。1日だけなら十分に取り戻せます。今日{goal}ことから。',
+      '昨日は昨日。今日{goal}と、また良い流れに戻れます。',
+      '1日の休みは誰にでもあります。今日は{goal}予想を選びましょう。',
+      '昨日のことは気にしすぎず、今日の一歩を選びましょう。'
+    ],
+    2: [
+      '2日続けてお休みになりました。3日目にしないために、今日{goal}ことを意識しましょう。',
+      '2日続いたところで、今日が切り替えのチャンスです。',
+      '流れが少し止まっていますが、今日{goal}と立て直せます。',
+      'まだ2日。今日の選択が流れを変えます。'
+    ],
+    3: [
+      '3日続いています。ここで一度立ち止まって、今日は{goal}ことを目標にしましょう。',
+      '3日間うまくいかなくても、今日から巻き返せます。小さな一歩で十分です。',
+      '3日目の節目。「今日はこれだけ」と決めて{goal}ところから。',
+      '習慣が崩れやすい3日目です。今日の予想は、できそうな方を選びましょう。'
+    ],
+    4: [
+      '4日続いています。完璧を目指さず、今日{goal}ことだけ考えましょう。',
+      '4日たちました。環境や時間帯を少し変えると、切り替えやすくなります。',
+      '少し長引いていますが、今日1日{goal}だけで流れは変わります。',
+      '4日続いた今日は、いつもより小さな目標にしてみませんか。'
+    ],
+    5: [
+      '5日続いています。自分を責めず、今日だけに集中しましょう。',
+      '5日間のお休み。体調や忙しさが理由なら、それも大事な情報です。今日できる小さな一歩を。',
+      '5日続いたら、一度仕切り直しの日にしましょう。今日{goal}ことから。',
+      '今日の予想を選ぶこと自体が、立て直しの第一歩です。'
+    ],
+    6: [
+      '6日続いています。明日で1週間。今日{goal}と、そこで区切れます。',
+      '6日目。今日が流れを変える日になるかもしれません。',
+      '1週間になる前に、今日{goal}ことを選んでみましょう。',
+      '6日続いた今こそ、目標を小さくして再スタートです。'
+    ],
+    7: [
+      '1週間続いています。振り返るより、今日の1日に目を向けましょう。',
+      '7日間おつかれさまでした。今日は{goal}ことだけを目標に、軽く再開しましょう。',
+      '1週間たちました。生活のリズムを整える日にしませんか。',
+      '1週間続いても大丈夫。今日1日できれば、また始められます。'
+    ],
+    '8-13': [
+      '{b}日続いています。大きな目標は置いて、今日{goal}ことだけ決めましょう。',
+      '{b}日たちましたが、いつからでも再開できます。今日が一番早い日です。',
+      '少し長くなりました({b}日)。無理のない小さな一歩から戻りましょう。',
+      '{b}日続いた今は、頑張るより整える時期。今日できることを1つだけ。',
+      '{b}日。責める必要はありません。今日{goal}と、そこが新しい1日目です。'
+    ],
+    '14-20': [
+      '2週間以上({b}日)続いています。目標を思い切って小さくして、今日だけ{goal}ことにしましょう。',
+      '{b}日たちました。きっかけは小さくて大丈夫。今日の予想を選びましょう。',
+      '長くお休みしていた分、戻ったときの1日目はとても価値があります。',
+      '{b}日続いたからこそ、今日の1回に意味があります。',
+      '2週間が過ぎました。無理せず、1日だけの再スタートにしましょう。'
+    ],
+    '21-29': [
+      '3週間以上({b}日)続いています。今は完璧を求めず、1日だけ{goal}ことを目標に。',
+      '{b}日続いています。記録を続けてここに来られたこと自体が大切です。',
+      '長いお休みでした({b}日)。今日が再開にちょうどいい日です。',
+      '{b}日。振り返らず、今日の1日だけを見ましょう。'
+    ],
+    '30-59': [
+      '1か月以上({b}日)続いています。今日、ここからもう一度始めましょう。',
+      '{b}日続きました。それでも記録を開いている今日が、再スタートの日です。',
+      '1か月たちました。目標を最小にして、今日1日だけ{goal}ことを。',
+      '長い期間でしたが、1日の積み重ねでまた戻れます。今日が1日目です。'
+    ],
+    '60-99': [
+      '{b}日続いています。いきなり戻そうとせず、今日1日だけ。',
+      '長く続いてきましたが、今日の一歩は今日だけのものです。',
+      '{b}日。もし負担が大きいなら、目標そのものを見直してもいいかもしれません。',
+      '今日{goal}と、新しい記録の1日目になります。'
+    ],
+    '100+': [
+      '{b}日続いています。続け方や目標を見直す良いタイミングかもしれません。今日1日だけ。',
+      '長い期間でしたが、記録を続けていること自体が大切です。今日が1日目になります。',
+      '{b}日。無理に戻さず、できそうな小さな目標を1つ決めましょう。',
+      '今日{goal}と、また新しい連続が始まります。'
+    ]
+  };
+
+  function computeBadStreakFor(cal) {
+    const today = new Date();
+    let year = today.getFullYear(), month = today.getMonth(), day = today.getDate();
+    const todayEntry = getMonthData(cal, year, month)[day];
+    if (!ansOf(todayEntry) || isPredicted(todayEntry)) {
+      day--;
+      if (day < 1) { month--; if (month < 0) { month = 11; year--; } day = new Date(year, month + 1, 0).getDate(); }
+    }
     let n = 0;
+    for (let i = 0; i < 3650; i++) {
+      const entry = getMonthData(cal, year, month)[day];
+      const ans = ansOf(entry);
+      if (!ans || isPredicted(entry) || isGoodAnswer(cal, ans)) break;
+      n++;
+      day--;
+      if (day < 1) { month--; if (month < 0) { month = 11; year--; } day = new Date(year, month + 1, 0).getDate(); }
+    }
+    return n;
+  }
+  function badBucketKey(b) {
+    return b <= 7 ? b : b <= 13 ? '8-13' : b <= 20 ? '14-20' : b <= 29 ? '21-29' : b <= 59 ? '30-59' : b <= 99 ? '60-99' : '100+';
+  }
+
+  function predictionCheerFor(cal, day) {
+    let n = 0, badRun = 0;
     try { n = computeCurrentStreakFor(cal); } catch (e) { n = 0; }
+    if (n === 0) { try { badRun = computeBadStreakFor(cal); } catch (e) { badRun = 0; } }
     const next = PREDICT_MILESTONES.find(m => m > n) || (Math.floor(n / 100) + 1) * 100;
     const rest = next - n;
     let key = n === 0 ? 'zero' : n <= 2 ? 'low' : n <= 13 ? 'mid' : n <= 99 ? 'high' : 'top';
     if (n >= 1 && rest <= 3 && PREDICT_MILESTONES.indexOf(next) >= 0) key = 'near';
-    const list = PREDICT_MSGS[key];
+    let list = PREDICT_MSGS[key];
+    if (badRun > 0) list = PREDICT_BAD_MSGS[badBucketKey(badRun)];
     // stable within a day for a calendar, different from day to day
     let h = 7;
     const seed = `${current.getFullYear()}-${current.getMonth()}-${day}-${cal}`;
     for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
     const tpl = list[h % list.length];
     return tpl
+      .replace(/\{b\}/g, String(badRun))
       .replace(/\{n1\}/g, String(n + 1)).replace(/\{n\}/g, String(n))
       .replace(/\{next\}/g, String(next)).replace(/\{rest\}/g, String(rest))
       .replace(/\{unit\}/g, PREDICT_UNIT[cal] || '').replace(/\{goal\}/g, PREDICT_GOAL[cal] || '');
