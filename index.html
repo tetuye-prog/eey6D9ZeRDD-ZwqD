@@ -388,6 +388,8 @@
   }
   .weekdays div:nth-last-child(2) { color: var(--indigo-soft); }
   .weekdays div:last-child { color: var(--vermillion); }
+  .streak-jump { cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: rgba(0,0,0,.08); }
+  .streak-jump:active { background: rgba(43,43,40,0.10); }
   .weekdays div.wd-today { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
   .days {
@@ -4817,7 +4819,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const partsC = getTodayStatusParts('c');
     const partsD = getTodayStatusParts('d');
 
-    const col = (icon, value, id) => `<span class="cross-summary-col"><span class="col-icon">${icon}</span><span class="col-value"${id ? ` id="${id}"` : ''}>${value}</span></span>`;
+    const col = (icon, value, id) => `<span class="cross-summary-col${id ? ' streak-jump' : ''}"><span class="col-icon">${icon}</span><span class="col-value"${id ? ` id="${id}"` : ''}>${value}</span></span>`;
 
     const statusRowHtml = `
       <span class="cross-summary-label">本日:</span>
@@ -4835,6 +4837,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${col('🌱', `${streakD}日`, 'streakColD')}
       </div>
       <div class="cross-summary-row">${statusRowHtml}</div>`;
+
+    // 「連続日数」の各マスをタップすると、そのカレンダーへすぐ切り替える(タブまで指を伸ばさなくてよい)
+    if (!crossSummaryEl.dataset.streakJumpBound) {
+      crossSummaryEl.dataset.streakJumpBound = '1';
+      crossSummaryEl.addEventListener('click', (ev) => {
+        try {
+          const colEl = ev.target.closest && ev.target.closest('.cross-summary-col');
+          const v = colEl && colEl.querySelector('[id^="streakCol"]');
+          if (!v) return;
+          const cal = v.id.replace('streakCol', '').toLowerCase();
+          if (!ALL_CALS.includes(cal) || cal === activeCal || !isCalendarEnabled(cal)) return;
+          vibrateLight(10);
+          switchToCalendar(cal);
+        } catch (e) {}
+      });
+    }
 
     [['a', streakA, 'streakColA'], ['b', streakB, 'streakColB'], ['c', streakC, 'streakColC'], ['d', streakD, 'streakColD']].forEach(([cal, val, id]) => {
       const prev = lastKnownStreakDisplay[cal];
