@@ -8660,6 +8660,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
+    try {
+      // 4つ全部できた日は紙吹雪でお祝い(節目の日は2回)。動きを減らす設定の端末・設定オフでは出さない
+      const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce && getOptFlag(OPT_CONFETTI_KEY) && isPerfectDay(year, month, day)) {
+        playConfettiBurst();
+        if ([1, 5, 10, 25, 50, 100, 150, 200, 300, 365].includes(countPerfectDays())) setTimeout(playConfettiBurst, 900);
+      }
+    } catch (e) { /* お祝いが出なくても記録には影響しない */ }
     modalBody.querySelector('button[data-action="ok"]').addEventListener('click', () => {
       const now = new Date();
       const isToday = year === now.getFullYear() && month === now.getMonth() && day === now.getDate();
