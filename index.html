@@ -645,6 +645,9 @@
   }
   @keyframes perfect-twinkle { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
   @media (prefers-reduced-motion: reduce) { .perfect-spark { animation: none; } }
+  .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
+    padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
+  .today-progress.tp-zero { color: #6b6b66; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -8553,6 +8556,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Shown once, after the day's last confirmation (and the celebrations that
   // follow it): the four answers and memos, with the day's medal.
+  // 今日のマスの右下に「いま何個できたか(n/4)」を表示する。4つ全部できた日は✨があるので出さない
+  function todayProgressBadgeHtml(year, month, day) {
+    let n = 0;
+    ALL_CALS.forEach(cal => {
+      const entry = getMonthData(cal, year, month)[day];
+      const ans = ansOf(entry);
+      if (ans && !isPredicted(entry) && isGoodAnswer(cal, ans)) n++;
+    });
+    if (n >= ALL_CALS.length) return '';
+    return `<span class="today-progress${n === 0 ? ' tp-zero' : ''}" title="今日できたこと ${n}/${ALL_CALS.length}">${n}/${ALL_CALS.length}</span>`;
+  }
+
   // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
   function buildPerfectDayCelebrationHtml(year, month, day) {
     try {
@@ -9055,6 +9070,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${hangoverWaveHtml}
         ${weekAlcoholHtml}
         ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? '<span class="perfect-spark" title="4つ全部できた日">✨</span>' : ''; } catch (e) { return ''; } })()}
+        ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
