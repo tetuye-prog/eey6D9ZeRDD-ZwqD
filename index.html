@@ -655,6 +655,8 @@
   .evening-hint.cross-jump:active { background: rgba(90,160,110,0.28); }
   .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
   .cross-jump:active { background: rgba(43,43,40,0.10); }
+  .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
+  .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
   .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
@@ -8835,6 +8837,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: 今月ここまでの達成率(4つ合計)と、先月との比べ方。責めず、次の一歩につなげる
+  function monthRateRange(year, month, lastDay) {
+    let g = 0, n = 0;
+    ALL_CALS.forEach(cal => {
+      if (!isCalendarEnabled(cal)) return;
+      const data = getMonthData(cal, year, month);
+      for (let d = 1; d <= lastDay; d++) {
+        const a = ansOf(data[d]);
+        if (!a || isPredicted(data[d])) continue;
+        n++; if (isGoodAnswer(cal, a)) g++;
+      }
+    });
+    return { g, n };
+  }
+  function buildSummaryMonthHtml(year, month, day) {
+    try {
+      const cur = monthRateRange(year, month, day);
+      if (cur.n < 8) return '';
+      const pct = Math.round(cur.g / cur.n * 100);
+      const pm = month === 0 ? 11 : month - 1, py = month === 0 ? year - 1 : year;
+      const prev = monthRateRange(py, pm, new Date(py, pm + 1, 0).getDate());
+      let line;
+      if (prev.n >= 20) {
+        const pp = Math.round(prev.g / prev.n * 100);
+        if (pct > pp) line = `先月(${pp}%)より上向きです。この調子で、明日も「まず1つ」から。`;
+        else if (pct === pp) line = `先月(${pp}%)と同じペースです。今日の「できた」が次の月の力になります。`;
+        else line = `先月は${pp}%でした。差は、これからの「できた」を1つずつ重ねれば縮まります。`;
+      } else line = 'ここからの「できた」が、今月の数字をさらに押し上げます。';
+      return `<div class="month-rate-box">📅 今月はここまで <b>${pct}%</b>(${cur.n}回中${cur.g}回できた)<div class="month-rate-sub">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 4つ全部できた日のお祝い。通算のパーフェクトデー数と、節目(1・5・10・25・50・100…)の一言
   function buildPerfectDayCelebrationHtml(year, month, day) {
     try {
@@ -8903,6 +8937,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
+      ${buildSummaryMonthHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
