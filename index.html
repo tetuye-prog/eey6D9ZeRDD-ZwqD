@@ -648,6 +648,8 @@
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
   .today-progress.tp-zero { color: #6b6b66; }
+  .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
+  .cross-jump:active { background: rgba(43,43,40,0.10); }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -4823,12 +4825,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
     const col = (icon, value, id) => `<span class="cross-summary-col"><span class="col-icon">${icon}</span><span class="col-value"${id ? ` id="${id}"` : ''}>${value}</span></span>`;
 
+    // 「本日:」の各マスはタップで、そのカレンダーへ移って今日の記録を開く(記録までの手数を減らす)
+    const jumpCol = (cal, parts) => `<span class="cross-summary-col cross-jump" role="button" data-jump-cal="${cal}" aria-label="${cal === 'a' ? 'Calendar' : cal === 'b' ? 'Alcohol' : cal === 'c' ? 'Exercise' : 'Challenge'}の今日の記録を開く"><span class="col-icon">${parts.icon}</span><span class="col-value">${parts.short}</span></span>`;
     const statusRowHtml = `
       <span class="cross-summary-label">本日:</span>
-      ${col(partsA.icon, partsA.short)}
-      ${col(partsB.icon, partsB.short)}
-      ${col(partsC.icon, partsC.short)}
-      ${col(partsD.icon, partsD.short)}`;
+      ${jumpCol('a', partsA)}
+      ${jumpCol('b', partsB)}
+      ${jumpCol('c', partsC)}
+      ${jumpCol('d', partsD)}`;
 
     crossSummaryEl.innerHTML = `
       <div class="cross-summary-row">
@@ -4839,6 +4843,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${col('🌱', `${streakD}日`, 'streakColD')}
       </div>
       <div class="cross-summary-row">${statusRowHtml}</div>`;
+
+    if (!crossSummaryEl.dataset.jumpBound) {
+      crossSummaryEl.dataset.jumpBound = '1';
+      crossSummaryEl.addEventListener('click', (ev) => {
+        try {
+          const t = ev.target.closest && ev.target.closest('[data-jump-cal]');
+          if (!t) return;
+          const cal = t.getAttribute('data-jump-cal');
+          const now = new Date();
+          if (current.getFullYear() !== now.getFullYear() || current.getMonth() !== now.getMonth()) return;
+          if (modalOverlay.classList.contains('active')) return;
+          if (!isCalendarEnabled(cal)) return;
+          vibrateLight(15);
+          const needSwitch = cal !== activeCal;
+          if (needSwitch) switchToCalendar(cal);
+          setTimeout(() => {
+            if (modalOverlay.classList.contains('active')) return;
+            if (activeCal !== cal) return;
+            openModal(now.getDate());
+          }, needSwitch ? 350 : 0);
+        } catch (e) { /* 失敗しても画面は何も変わらない */ }
+      });
+    }
 
     [['a', streakA, 'streakColA'], ['b', streakB, 'streakColB'], ['c', streakC, 'streakColC'], ['d', streakD, 'streakColD']].forEach(([cal, val, id]) => {
       const prev = lastKnownStreakDisplay[cal];
