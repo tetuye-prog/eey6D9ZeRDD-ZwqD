@@ -388,6 +388,7 @@
   }
   .weekdays div:nth-last-child(2) { color: var(--indigo-soft); }
   .weekdays div:last-child { color: var(--vermillion); }
+  .weekdays div.wd-today { font-weight: 800; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
   .days {
     grid-auto-rows: 62px;
@@ -9044,6 +9045,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   async function render() {
+    // 今日の曜日(Mon〜Sun)の見出しに下線を引いて、今日の位置を分かりやすくする
+    try {
+      const wdEls = document.querySelectorAll('.weekdays div');
+      const idx = (new Date().getDay() + 6) % 7;
+      wdEls.forEach((el, i) => el.classList.toggle('wd-today', i === idx && current.getFullYear() === new Date().getFullYear() && current.getMonth() === new Date().getMonth()));
+    } catch (e) {}
     const year = current.getFullYear();
     const month = current.getMonth();
     const medalCounts = getMonthlyMedalCounts();
