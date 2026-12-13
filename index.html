@@ -2382,7 +2382,7 @@
   }
   .predict-cheer {
     margin: 8px 0 4px; padding: 10px 12px; border-radius: 10px; text-align: left;
-    background: rgba(46, 125, 91, 0.10); color: var(--ink); font-size: 14px; line-height: 1.5;
+    background: rgba(46, 125, 91, 0.10); color: var(--ink); font-size: 14px; line-height: 1.5; white-space: pre-line;
   }
   .predict-list .combo-row { margin-top: 10px; padding-top: 10px; }
   .predict-list .combo-row:first-of-type { margin-top: 6px; padding-top: 0; }
@@ -3168,8 +3168,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.13-388';
+const APP_VERSION = '2026.12.13-389';
 const APP_CHANGELOG = [
+  '予想の入力画面の励ましに、過去1週間・過去1か月の達成率を反映するようにしました。連続日数のメッセージの下に、「今週は7日中6日(86%)」「1か月では70%、今週は少し崩れたが一時的な波」「1か月より今週の方が上向き」など、割合とその変化に合わせた一文(約40種類)が加わります。',
   '予想の入力画面の励ましに、うまくいかない日が続いているとき用のメッセージを追加しました。続いている日数(1日、2日…7日、8〜13日、2週間、3週間、1か月、2か月、100日以上)ごとに内容が変わり、責めずに「今日1日だけ」の小さな再スタートを後押しします(合計約50種類)。',
   '朝の予想の入力画面を変更しました。4つの一覧の代わりに「🔮 今日の予想を入力する」ボタン1つを表示し、押すとカレンダーを1つずつ順に聞きます。各画面に、そのカレンダーの連続日数に合わせた励ましのひとこと(連続0日・数日・1週間以上・節目の直前など、60種類以上)が出ます。',
   'メモ候補を×で削除した数に応じて、新しい候補を自動で補充するようにしました。各カレンダー×できた/できなかったごとに、控えの候補を12個ずつ(合計96個)新しく用意し、1つ削除するたびに控えから1つ加わります。',
@@ -9558,7 +9559,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       'あと{rest}日で{next}日連続です。今日{goal}と、また近づきます。',
       '{next}日連続まであと{rest}日。もうすぐ節目です。',
       '節目の{next}日が目前です({n}日連続)。今日も続けましょう。',
-      '{n}日連続。あと{rest}日で{next}日の大台です。',
+      '{n}日連続。あと{rest}日で{next}日の節目です。',
       '今日の予想で、{next}日連続まであと{rest}日になります。',
       '節目まであとわずか。{n}日続けた今、ここが踏ん張りどころです。'
     ]
@@ -9674,6 +9675,129 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return b <= 7 ? b : b <= 13 ? '8-13' : b <= 20 ? '14-20' : b <= 29 ? '21-29' : b <= 59 ? '30-59' : b <= 99 ? '60-99' : '100+';
   }
 
+
+  // Recent-rate line: looks at the last 7 and 30 days (confirmed days only,
+  // up to yesterday) and adds a second sentence that fits the share of
+  // on-track days and its direction, on top of the streak message.
+  function recentRatesFor(cal) {
+    const now = new Date();
+    const st = { a7: 0, g7: 0, a30: 0, g30: 0 };
+    for (let i = 1; i <= 30; i++) {
+      const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+      const entry = getMonthData(cal, dt.getFullYear(), dt.getMonth())[dt.getDate()];
+      const ans = ansOf(entry);
+      if (!ans || isPredicted(entry)) continue;
+      const good = isGoodAnswer(cal, ans);
+      st.a30++; if (good) st.g30++;
+      if (i <= 7) { st.a7++; if (good) st.g7++; }
+    }
+    return st;
+  }
+  const PREDICT_RATE_MSGS = {
+    // 1 week good, 1 month good
+    up_up: [
+      'この1週間は{a7}日中{g7}日({p7}%)、1か月でも{p30}%。安定していい調子です。',
+      '1週間{p7}%・1か月{p30}%と、どちらも高い水準です。自信を持っていきましょう。',
+      '直近1か月で{g30}日できています({p30}%)。今週も{p7}%と好調です。',
+      'ここしばらく{p30}%の高い達成率です。この流れを今日も守りましょう。',
+      '1週間も1か月も安定しています。今日もいつも通りで大丈夫です。'
+    ],
+    // week good, month middling/low (improving)
+    rising: [
+      'この1か月は{p30}%でしたが、今週は{p7}%と上向いています。いい変化です。',
+      '1か月{p30}% → 今週{p7}%。確実に良くなっています。',
+      '今週は{a7}日中{g7}日できていて、1か月の平均より調子がいいです。',
+      '少しずつ上向いています(今週{p7}%)。この勢いを大切に。',
+      '先月までより今週の方がいい流れです。今日も1日分積み上げましょう。'
+    ],
+    // week low, month good (temporary dip)
+    dip: [
+      '今週は{p7}%と少し崩れましたが、この1か月は{p30}%できています。一時的な波です。',
+      '1か月で見ると{p30}%と高水準です。今週の乱れは大きな問題ではありません。',
+      '今週は調子が落ちましたが、{g30}日できてきた実績は消えません。',
+      '全体では{p30}%できています。今週だけの波と捉えて、今日から整えましょう。',
+      '1か月の土台があるので、すぐに戻せます。今日の1日を大切に。'
+    ],
+    // week high-ish alone
+    w_high: [
+      'この1週間は{a7}日中{g7}日({p7}%)できています。いい調子です。',
+      '今週は{p7}%。ここ数日の頑張りがちゃんと数字に出ています。',
+      '直近1週間の達成率は{p7}%です。この調子でいきましょう。',
+      '1週間で{g7}日できています。今日もその続きを。'
+    ],
+    w_mid: [
+      'この1週間は{a7}日中{g7}日({p7}%)。半分以上できています。もう一押しです。',
+      '直近1週間の達成率は{p7}%。あと1〜2日増えると、流れが大きく変わります。',
+      '今週は{g7}日できています。できた日を数えて、今日にもつなげましょう。',
+      '1週間{p7}%。悪くないペースです。今日はできる日にしましょう。'
+    ],
+    w_low: [
+      'この1週間は{a7}日中{g7}日({p7}%)。今日は小さな目標で、まず1日できる日を作りましょう。',
+      '今週の達成率は{p7}%です。数字より、今日の1日に集中しましょう。',
+      '直近1週間は少し苦戦しています。目標を軽くして、今日1日だけを見ましょう。',
+      '1週間で{g7}日。ゼロではありません。そこを足がかりに今日の1日を。'
+    ],
+    // both low (long difficult stretch)
+    low_low: [
+      '1か月の達成率は{p30}%と厳しめですが、記録を続けていること自体が大切です。今日は1日だけ。',
+      'ここ1か月は{g30}日できています。0ではありません。今日その1日を増やしましょう。',
+      '1か月{p30}%でも、今日1日できれば確実に前に進みます。小さな目標でいきましょう。',
+      '調子の上がらない時期です({p30}%)。目標を小さくして、続けやすい形にしましょう。'
+    ],
+    // nothing on track in the whole last month
+    zero30: [
+      'この1か月は、まだ「できた日」がありません。今日が最初の1日になります。',
+      '1か月ぶりの「できた日」を、今日作ってみましょう。小さな目標で大丈夫です。',
+      'ここ1か月は厳しい時期でした。今日1日できれば、それが大きな変化です。',
+      'これまでのことは置いておいて、今日の1日だけ。ゼロから1にしましょう。'
+    ],
+    // month only (few days this week)
+    m_high: [
+      'この1か月は{a30}日中{g30}日({p30}%)できています。いい習慣です。',
+      '直近1か月の達成率は{p30}%。しっかり身についています。'
+    ],
+    m_mid: [
+      'この1か月は{p30}%。半分以上できています。今日もプラス1日を。',
+      '1か月で{g30}日できています({p30}%)。今日も積み上げましょう。'
+    ],
+    m_low: [
+      'この1か月は{g30}日できています。今日はもう1日増やしましょう。',
+      '1か月{p30}%。ここから少しずつ上げていきましょう。'
+    ]
+  };
+  function recentRateLineFor(cal, day) {
+    let st;
+    try { st = recentRatesFor(cal); } catch (e) { return ''; }
+    const has7 = st.a7 >= 3, has30 = st.a30 >= 7;
+    if (!has7 && !has30) return '';
+    const p7 = has7 ? Math.round(st.g7 * 100 / st.a7) : 0;
+    const p30 = has30 ? Math.round(st.g30 * 100 / st.a30) : 0;
+    let key;
+    if (has7 && has30) {
+      if (p7 >= 75 && p30 >= 70) key = 'up_up';
+      else if (p7 >= 60 && p30 < 60 && p7 - p30 >= 15) key = 'rising';
+      else if (p7 < 50 && p30 >= 65) key = 'dip';
+      else if (p7 >= 75) key = 'w_high';
+      else if (p7 >= 50) key = 'w_mid';
+      else if (st.g30 === 0) key = 'zero30';
+      else if (p30 < 35) key = 'low_low';
+      else key = 'w_low';
+    } else if (has7) {
+      key = p7 >= 75 ? 'w_high' : p7 >= 50 ? 'w_mid' : 'w_low';
+    } else if (st.g30 === 0) {
+      key = 'zero30';
+    } else {
+      key = p30 >= 70 ? 'm_high' : p30 >= 45 ? 'm_mid' : 'm_low';
+    }
+    const list = PREDICT_RATE_MSGS[key];
+    let h = 11;
+    const seed = `r${current.getFullYear()}-${current.getMonth()}-${day}-${cal}`;
+    for (let i = 0; i < seed.length; i++) h = (h * 37 + seed.charCodeAt(i)) >>> 0;
+    return list[h % list.length]
+      .replace(/\{a7\}/g, String(st.a7)).replace(/\{g7\}/g, String(st.g7)).replace(/\{p7\}/g, String(p7))
+      .replace(/\{a30\}/g, String(st.a30)).replace(/\{g30\}/g, String(st.g30)).replace(/\{p30\}/g, String(p30));
+  }
+
   function predictionCheerFor(cal, day) {
     let n = 0, badRun = 0;
     try { n = computeCurrentStreakFor(cal); } catch (e) { n = 0; }
@@ -9689,11 +9813,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const seed = `${current.getFullYear()}-${current.getMonth()}-${day}-${cal}`;
     for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
     const tpl = list[h % list.length];
-    return tpl
+    const streakMsg = tpl
       .replace(/\{b\}/g, String(badRun))
       .replace(/\{n1\}/g, String(n + 1)).replace(/\{n\}/g, String(n))
       .replace(/\{next\}/g, String(next)).replace(/\{rest\}/g, String(rest))
       .replace(/\{unit\}/g, PREDICT_UNIT[cal] || '').replace(/\{goal\}/g, PREDICT_GOAL[cal] || '');
+    const rateLine = recentRateLineFor(cal, day);
+    return rateLine ? streakMsg + '\n' + rateLine : streakMsg;
   }
   let predictFlowDay = null;   // set once the person pressed the single "enter predictions" button
 
