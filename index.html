@@ -678,6 +678,16 @@
   @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
+  .summary-week-box { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(90,120,200,0.08); border: 1px solid rgba(90,120,200,0.22); text-align: left; }
+  .sw-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+  .sw-row { display: flex; justify-content: space-between; gap: 4px; }
+  .sw-col { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1; }
+  .sw-dot { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: rgba(0,0,0,.07); color: #8a8a84; }
+  .sw-dot.sw-good { background: #3f9a62; color: #fff; }
+  .sw-dot.sw-soft { background: rgba(240,170,70,.35); color: #8a5a10; }
+  .sw-dot.sw-today { box-shadow: 0 0 0 2px rgba(90,120,200,.7); }
+  .sw-wd { font-size: 11px; opacity: .75; }
+  .sw-line { font-size: 12.5px; margin-top: 6px; }
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
   .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
@@ -8907,6 +8917,33 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: 今週(月〜日)の「良い日」(4つ中3つ以上できた日)の並びと、週5日まであと何日か
+  function buildSummaryWeekHtml(year, month, day) {
+    try {
+      const base = new Date(year, month, day);
+      const mon = new Date(year, month, day - ((base.getDay() + 6) % 7));
+      const WD = ['月', '火', '水', '木', '金', '土', '日'];
+      let goodDays = 0, left = 0;
+      const dots = WD.map((w, i) => {
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        let cls = 'sw-none', mark = '';
+        if (d > base) { left++; }
+        else {
+          const r = dayGoodRate(d);
+          if (r) { if (r.g * 4 >= r.n * 3) { cls = 'sw-good'; mark = '✓'; goodDays++; } else { cls = 'sw-soft'; mark = '・'; } }
+        }
+        return `<span class="sw-col"><span class="sw-dot ${cls}${d.getTime() === base.getTime() ? ' sw-today' : ''}">${mark}</span><span class="sw-wd">${w}</span></span>`;
+      }).join('');
+      if (goodDays + left === 0 || (goodDays === 0 && left === 6)) return '';
+      const need = 5 - goodDays;
+      let line;
+      if (need <= 0) line = '今週は「良い日」が5日に届きました。この流れを、来週もそのままに。';
+      else if (need <= left) line = `週5日の「良い日」まで、あと${need}日。明日からの${left}日のうち${need}日で届きます。`;
+      else line = `今週は良い日が${goodDays}日。来週の月曜が、また新しいスタートになります。`;
+      return `<div class="summary-week-box"><div class="sw-title">📆 今週ここまで(4つ中3つ以上できた日=✓)</div><div class="sw-row">${dots}</div><div class="sw-line">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 今日のまとめ: 今月ここまでの達成率(4つ合計)と、先月との比べ方。責めず、次の一歩につなげる
   function monthRateRange(year, month, lastDay) {
     let g = 0, n = 0;
@@ -9028,6 +9065,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
+      ${buildSummaryWeekHtml(year, month, day)}
       ${buildSummaryMonthHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
