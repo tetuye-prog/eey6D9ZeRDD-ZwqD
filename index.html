@@ -3229,8 +3229,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.15-396';
+const APP_VERSION = '2026.12.15-397';
 const APP_CHANGELOG = [
+  'カレンダーを非表示にしたときの動きを全体で揃えました。非表示のカレンダーは、予想の入力・明日の予想・連続日数/本日の表示・メダルとパーフェクトデー(全部できた日)・今日のまとめ・週や月の集計・朝の画面・励ましのメッセージのすべてから外れ、残りのカレンダーの数(例: 3つ)で数えます。非表示にしても記録は消えず、表示に戻すと元どおりになります。',
   '今夜の7つの改善。①[表示] 今日のマスのn/4を達成度で色分けし、あと1つでパーフェクトデーのときは緑に光る。②[動作] マスやボタンを押した瞬間にわずかに沈む手応えを追加(動きを減らす設定の端末では無効)。③[設定] 「連続記録を守るひとこと」のオン/オフを追加。④[ポップアップ] 今日のまとめに「今週ここまで」(良い日の並びと、週5日まであと何日か)。⑤[記録] 「あなたの記録」に立て直し力(崩れた翌日にできた割合)。⑥[演出] 立て直しが通算1・5・10・25・50・100・200回に届いた日の特別バナー。⑦[後押し] 3日以上続いているカレンダーが夕方まで未記録なら、その連続を伸ばすひとことを優先して表示。',
   '設定で非表示にしているカレンダー(Calendar)の未確定の予想で、「確定未入力」のポップアップが出てしまう不具合を修正しました。非表示のカレンダーは確認の対象外にします(表示しているカレンダーの確認はこれまでどおりです)。',
   '「確定未入力」のポップアップから確定すると、別のカレンダー(Calendar)に答えが入ってしまい、Alcoholなどが未確定のまま残って何度も出る不具合を修正しました。ポップアップを開いている間は、起動時の自動切替でカレンダーが戻らないようにし、「確認する」を押したときにも対象のカレンダーへ確実に切り替えます。',
@@ -3409,13 +3410,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Calendars: a = Calendar, b = Alcohol, c = Exercise, d = New (added later —
   // days from before it existed simply have no entry for it)
+  // ALL_CALS = the calendars that are SHOWN (a calendar hidden in Settings is
+  // dropped from it, so every loop / summary / prediction / medal below
+  // automatically ignores it). EVERY_CAL always lists all four.
+  const EVERY_CAL = ['a', 'b', 'c', 'd'];
   const ALL_CALS = ['a', 'b', 'c', 'd'];
+  function refreshAllCals() {
+    try {
+      const on = EVERY_CAL.filter(isCalendarEnabled);
+      ALL_CALS.length = 0;
+      (on.length ? on : ['b', 'c', 'd']).forEach(c => ALL_CALS.push(c));
+    } catch (e) { /* keep the previous list */ }
+  }
+  refreshAllCals();
 
   // Medal for a day, by how many calendars were on track:
   // all four = gold, three = silver, one or two = bronze
   function medalTypeForGoodCount(n) {
-    if (n >= 4) return 'gold';
-    if (n === 3) return 'silver';
+    const total = ALL_CALS.length;          // 4 normally, 3 when Calendar is hidden
+    if (n >= total) return 'gold';
+    if (n === total - 1 && n >= 2) return 'silver';
     if (n >= 1) return 'bronze';
     return null;
   }
@@ -3423,6 +3437,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // only used to detect "did today's medal change" — bronze is the same
   // medal for 1 or 2 good calendars, so they share a value
   const MEDAL_POINTS = { 4: 9, 3: 6, 2: 1, 1: 1, 0: 0 };
+  function medalPointsForGoodCount(n) {
+    const m = medalTypeForGoodCount(n);
+    return m === 'gold' ? 9 : m === 'silver' ? 6 : m === 'bronze' ? 1 : 0;
+  }
 
   function getTotalPoints() {
     try { return parseInt(localStorage.getItem('yesno:total-points') || '0', 10) || 0; } catch (e) { return 0; }
@@ -4331,7 +4349,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     // If today is no longer fully confirmed (e.g. an answer was cleared back
     // to a prediction), treat today's contribution as 0 for now — it'll be
     // re-awarded once everything is confirmed again.
-    const currentPoints = allConfirmed ? (MEDAL_POINTS[goodCount] || 0) : 0;
+    const currentPoints = allConfirmed ? (medalPointsForGoodCount(goodCount)) : 0;
     if (currentPoints === prevPoints) return; // nothing changed since last award
 
     const delta = currentPoints - prevPoints;
@@ -4906,7 +4924,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const jumpCol = (cal, parts) => `<span class="cross-summary-col cross-jump" role="button" data-jump-cal="${cal}" aria-label="${cal === 'a' ? 'Calendar' : cal === 'b' ? 'Alcohol' : cal === 'c' ? 'Exercise' : 'Challenge'}の今日の記録を開く"><span class="col-icon">${parts.icon}</span><span class="col-value">${parts.short}</span></span>`;
     const statusRowHtml = `
       <span class="cross-summary-label">本日:</span>
-      ${jumpCol('a', partsA)}
+      ${ALL_CALS.includes('a') ? jumpCol('a', partsA) : ''}
       ${jumpCol('b', partsB)}
       ${jumpCol('c', partsC)}
       ${jumpCol('d', partsD)}`;
@@ -4914,7 +4932,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     crossSummaryEl.innerHTML = `
       <div class="cross-summary-row">
         <span class="cross-summary-label">連続日数:</span>
-        ${col('🐟', `${streakA}日`, 'streakColA')}
+        ${ALL_CALS.includes('a') ? col('🐟', `${streakA}日`, 'streakColA') : ''}
         ${col('🍵', `${streakB}日`, 'streakColB')}
         ${col('🏃', `${streakC}日`, 'streakColC')}
         ${col('🌱', `${streakD}日`, 'streakColD')}
@@ -8358,7 +8376,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           <input type="text" id="anniversaryMemoInput" placeholder="メモ(任意)" class="memo-text-input" autocomplete="off" value="${existingEntry ? escapeHtml(existingEntry.memo || '') : ''}" />
         </div>
         <div class="anniversary-form-row anniversary-cal-checks">
-          ${ALL_CALS.map(c => `<label><input type="checkbox" class="anniversary-cal-check" value="${c}" ${(existingEntry ? existingEntry.cals.includes(c) : true) ? 'checked' : ''} /> ${CAL_LABELS[c]}</label>`).join('')}
+          ${EVERY_CAL.map(c => `<label><input type="checkbox" class="anniversary-cal-check" value="${c}" ${(existingEntry ? existingEntry.cals.includes(c) : true) ? 'checked' : ''} /> ${CAL_LABELS[c]}</label>`).join('')}
         </div>
         <button type="button" class="quick-combo-btn" id="saveAnniversaryBtn">${isEditing ? '更新' : '保存'}</button>
       </div>`;
@@ -8591,7 +8609,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!a || isPredicted(e)) return;
       n++; if (isGoodAnswer(cal, a)) g++;
     });
-    return n >= 3 ? { g, n } : null;
+    return n >= Math.max(2, ALL_CALS.length - 1) ? { g, n } : null;
   }
   // 「あなたの記録」用: 直近8週の週ごとの達成率と、今週の途中経過。読み取り専用
   function buildWeeklyTrendHtml() {
@@ -9012,7 +9030,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (need <= 0) line = '今週は「良い日」が5日に届きました。この流れを、来週もそのままに。';
       else if (need <= left) line = `週5日の「良い日」まで、あと${need}日。明日からの${left}日のうち${need}日で届きます。`;
       else line = `今週は良い日が${goodDays}日。来週の月曜が、また新しいスタートになります。`;
-      return `<div class="summary-week-box"><div class="sw-title">📆 今週ここまで(4つ中3つ以上できた日=✓)</div><div class="sw-row">${dots}</div><div class="sw-line">${escapeHtml(line)}</div></div>`;
+      return `<div class="summary-week-box"><div class="sw-title">📆 今週ここまで(${ALL_CALS.length}つ中${Math.max(2, ALL_CALS.length - 1)}つ以上できた日=✓)</div><div class="sw-row">${dots}</div><div class="sw-line">${escapeHtml(line)}</div></div>`;
     } catch (e) { return ''; }
   }
 
@@ -9085,7 +9103,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const line = hit
         ? (n === 1 ? 'はじめてのパーフェクトデー!' : `パーフェクトデー通算${n}日の節目です!`)
         : `パーフェクトデー通算${n}日目`;
-      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> 4つ全部できた日 ・ ${line}</div>`;
+      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日 ・ ${line}</div>`;
     } catch (e) { return ''; }
   }
 
@@ -9631,7 +9649,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${anniversaryMemoOverlay}
         ${hangoverWaveHtml}
         ${weekAlcoholHtml}
-        ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? '<span class="perfect-spark" title="4つ全部できた日">✨</span>' : ''; } catch (e) { return ''; } })()}
+        ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? '<span class="perfect-spark" title="${ALL_CALS.length}つ全部できた日">✨</span>' : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
@@ -9902,7 +9920,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         return `<span class="yr-chip ${g ? 'yr-good' : 'yr-bad'}">${LABELS[cal]} <i>${g ? '✓' : '×'}</i></span>`;
       }).join('');
       if (!any) return '';
-      const msg = good === 4 ? '昨日は4つ全部できた日でした ✨' : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は4つのうち${good}つできました`);
+      const msg = good === ALL_CALS.length ? `昨日は${ALL_CALS.length}つ全部できた日でした ✨` : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は${ALL_CALS.length}つのうち${good}つできました`);
       return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div></div>`;
     } catch (e) { return ''; }
   }
@@ -9944,7 +9962,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (best) { icon = '🔥'; line = `${NAMES[best.cal]}は${best.st}日続いています。今日はこれだけ: まず${NAMES[best.cal]}を最初に決めて、流れを守りましょう。`; }
         else {
           const h = now.getHours();
-          line = h < 11 ? '今日はこれだけ: 4つのうち、いちばんやりやすい1つを午前中に決めましょう。' : '今日はこれだけ: 4つのうち、1つだけでも「できた」を作りましょう。';
+          line = h < 11 ? `今日はこれだけ: ${ALL_CALS.length}つのうち、いちばんやりやすい1つを午前中に決めましょう。` : `今日はこれだけ: ${ALL_CALS.length}つのうち、1つだけでも「できた」を作りましょう。`;
         }
       }
       logNudgeShown(todayDateStr());
@@ -9967,7 +9985,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       else {
         const x = Math.ceil((0.8 * cur.n - cur.g) / 0.2);
         line = x <= left
-          ? `今月は昨日までで${pct}%。目標の80%まで、あと${x}回「できた」を重ねれば届きます。今日の4つのうち、まず1つから。`
+          ? `今月は昨日までで${pct}%。目標の80%まで、あと${x}回「できた」を重ねれば届きます。今日の${ALL_CALS.length}つのうち、まず1つから。`
           : `今月は昨日までで${pct}%。今日の「できた」を1つ足すごとに、数字は確実に上がります。まず1つから。`;
       }
       return `<div class="next-step-box"><div class="next-step-title">🎯 今月の目標まで</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
@@ -11579,7 +11597,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // Swipe left/right on the calendar to switch between Calendar / Alcohol /
   // Exercise / New. Month navigation stays on the ‹ › buttons above.
-  const CAL_ORDER = ALL_CALS;
+  const CAL_ORDER = EVERY_CAL;
 
   function isCalendarEnabled(cal) {
     // Calendar ('a') can be turned off in Settings; Alcohol/Exercise are always enabled
@@ -11595,6 +11613,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function setCalendarEnabled(enabled) {
     try {
       localStorage.setItem('yesno:calendar-enabled', enabled ? 'true' : 'false');
+      refreshAllCals();
       scheduleCloudSync();
     } catch (e) {
       console.error('save calendar-enabled failed', e);
@@ -12594,8 +12613,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     // whichever tab the person has already switched to by the time cloud
     // sync finishes, make sure it reflects the latest data — closes a race
     // window where switching tabs before sync completes could show stale state
+    refreshAllCals();
     await startupStep('loadMonth2', () => loadMonth(current));
-    syncPromise.then(() => loadMonth(current)).catch(() => {});
+    syncPromise.then(() => { refreshAllCals(); return loadMonth(current); }).catch(() => {});
     await startupStep('unconfirmedPrompt', () => showUnconfirmedPredictionPrompt());
     await startupStep('versionCheck', () => checkAppVersionUpdate());
     await startupStep('monthReview', () => checkNewMonthReview());
