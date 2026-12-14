@@ -704,7 +704,7 @@
   .wk-note { font-size: 11.5px; opacity: .75; margin-top: 4px; line-height: 1.5; text-align: left; }
   .wk-effect { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90,160,110,0.12); font-size: 12.5px; line-height: 1.55; text-align: left; }
   .wk-note-inline { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
-  #lifetimeSection .wd-val { width: 100px; white-space: nowrap; }
+  #lifetimeSection .wd-val { width: 7.2em; white-space: nowrap; }
   .evening-hint { font-style: normal; font-size: 12px; line-height: 1.5; margin-top: 4px; padding: 5px 10px; border-radius: 10px; background: rgba(90,160,110,0.14); color: var(--ink-soft); text-align: center; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
@@ -1256,19 +1256,22 @@
     margin-bottom: 8px;
   }
   .wd-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 13px; }
-  .wd-name { width: 28px; font-weight: 700; color: var(--ink); text-align: center; }
+  .wd-name { flex: none; width: 2.3em; font-weight: 700; color: var(--ink); text-align: center; }
+  .wd-name.wd-name-long { width: 5.8em; font-size: 12px; text-align: left; white-space: nowrap; }
+  .wd-bar { min-width: 24px; }
   .wd-bar { display: block; flex: 1; height: 12px; background: rgba(43,43,40,0.08); border-radius: 6px; overflow: hidden; }
   .wd-bar-fill { display: block; height: 100%; background: var(--indigo-soft); border-radius: 6px; transform-origin: left; animation: wd-grow 0.6s ease-out both; }
   .wd-row.wd-best .wd-bar-fill { background: #d9a520; }
   .wd-row.wd-best .wd-name { color: #b07d00; }
-  .wd-val { width: 74px; text-align: right; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .wd-val { flex: none; width: 7.2em; text-align: right; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .wd-name-long ~ .wd-val { width: 7.6em; font-size: 11.5px; }
   .wd-summary { text-align: center; font-size: 13px; color: var(--ink); margin-top: 8px; }
   @keyframes wd-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   .hm-tabs { display: flex; gap: 6px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
   .hm-tab { border: 1px solid rgba(43,43,40,0.2); background: transparent; border-radius: 12px; padding: 3px 10px; font-size: 12px; color: inherit; cursor: pointer; }
   .hm-tab.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
   .hm-row { display: flex; align-items: center; gap: 4px; margin: 2px 0; }
-  .hm-mlabel { width: 22px; font-size: 10px; text-align: right; opacity: 0.7; flex: none; }
+  .hm-mlabel { width: 2.4em; font-size: 10px; white-space: nowrap; text-align: right; opacity: 0.7; flex: none; }
   .hm-cells { display: grid; grid-template-columns: repeat(31, 1fr); gap: 1.5px; flex: 1; }
   .hm-cell { aspect-ratio: 1; border-radius: 2px; background: rgba(43,43,40,0.08); animation: hm-pop 0.4s ease-out both; }
   .hm-cell.good { background: #4caf7a; }
@@ -1279,14 +1282,19 @@
   .hm-legend { display: flex; gap: 10px; justify-content: center; font-size: 11px; margin-top: 8px; opacity: 0.8; }
   .hm-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 3px; vertical-align: -1px; }
   .wk-row { display:flex; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
-  .wk-name { width:68px; font-weight:600; }
-  .wk-dots { display:flex; gap:4px; flex:1; }
-  .wk-dot { width:16px; height:16px; border-radius:50%; background:rgba(43,43,40,0.12); color:#fff; font-size:11px; line-height:16px; text-align:center; font-weight:700; }
+  .wk-name { flex:none; width:5.4em; font-weight:600; white-space:nowrap; }
+  .wk-dots { display:flex; gap:3px; flex:1; min-width:0; }
+  .wk-dot { flex:0 1 16px; min-width:9px; aspect-ratio:1/1; border-radius:50%; background:rgba(43,43,40,0.12); color:#fff; font-size:11px; display:flex; align-items:center; justify-content:center; font-weight:700; overflow:hidden; }
   .wk-dot.good { background:#4caf7a; } .wk-dot.bad { background:#f0a050; } .wk-dot.future { background:transparent; border:1px dashed rgba(43,43,40,0.25); }
   .wk-dot.today { outline:2px solid var(--indigo); outline-offset:1px; }
-  .wk-score { width:74px; text-align:right; white-space:nowrap; }
+  .wk-score { flex:none; width:4.8em; text-align:right; white-space:nowrap; }
   .wk-comment { text-align:center; font-size:13px; margin-top:8px; }
-  .hm-wd-title ~ .wd-row .wd-val { width: 96px; white-space: nowrap; }
+  /* name | dots | score columns sized to their content, so long names or a
+     larger phone font never push text onto the dots */
+  .wk-grid { display:grid; grid-template-columns:max-content minmax(0,1fr) max-content; column-gap:8px; row-gap:6px; align-items:center; font-size:13px; }
+  .wk-grid .wk-row { display:contents; }
+  .wk-grid .wk-name, .wk-grid .wk-score { width:auto; }
+  .hm-wd-title ~ .wd-row .wd-val { width: 8em; white-space: nowrap; }
   .hm-wd-title { text-align: center; font-size: 12px; font-weight: 700; margin: 14px 0 4px; color: var(--ink-soft); }
   .hm-summary { text-align: center; font-size: 13px; margin-top: 8px; }
   .sr-row { margin: 8px 0 12px; }
@@ -1948,11 +1956,14 @@
     padding: 13px 4px;
     border-bottom: 1px solid var(--line);
     font-size: 15px;
+    gap: 10px;
   }
+  .today-overview-row .cal-status { text-align: right; }
   .today-overview-row:last-of-type {
     border-bottom: none;
   }
   .today-overview-row .cal-name {
+    flex: none;
     font-weight: 600;
     color: var(--ink);
   }
@@ -3229,8 +3240,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.15-397';
+const APP_VERSION = '2026.12.15-398';
 const APP_CHANGELOG = [
+  '「あなたの記録」などで、カレンダー名や数字が横棒グラフ・丸印と重なっていたのを直しました(立て直し力・これまでの積み重ね・月ごとの達成率・今週のふりかえり・正解率など)。スマホの文字サイズを大きくしていても重ならないよう、名前と数字の幅を文字の大きさに合わせて広げています。',
   'カレンダーを非表示にしたときの動きを全体で揃えました。非表示のカレンダーは、予想の入力・明日の予想・連続日数/本日の表示・メダルとパーフェクトデー(全部できた日)・今日のまとめ・週や月の集計・朝の画面・励ましのメッセージのすべてから外れ、残りのカレンダーの数(例: 3つ)で数えます。非表示にしても記録は消えず、表示に戻すと元どおりになります。',
   '今夜の7つの改善。①[表示] 今日のマスのn/4を達成度で色分けし、あと1つでパーフェクトデーのときは緑に光る。②[動作] マスやボタンを押した瞬間にわずかに沈む手応えを追加(動きを減らす設定の端末では無効)。③[設定] 「連続記録を守るひとこと」のオン/オフを追加。④[ポップアップ] 今日のまとめに「今週ここまで」(良い日の並びと、週5日まであと何日か)。⑤[記録] 「あなたの記録」に立て直し力(崩れた翌日にできた割合)。⑥[演出] 立て直しが通算1・5・10・25・50・100・200回に届いた日の特別バナー。⑦[後押し] 3日以上続いているカレンダーが夕方まで未記録なら、その連続を伸ばすひとことを優先して表示。',
   '設定で非表示にしているカレンダー(Calendar)の未確定の予想で、「確定未入力」のポップアップが出てしまう不具合を修正しました。非表示のカレンダーは確認の対象外にします(表示しているカレンダーの確認はこれまでどおりです)。',
@@ -8551,7 +8563,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     if (sumN < 10) return '<div class="hm-summary">記録がたまると、これまでの積み重ねが見られます</div>';
     const rows = ALL_CALS.map(c => {
       const pct = tot[c].n ? Math.round(tot[c].g / tot[c].n * 100) : 0;
-      return `<div class="wd-row"><span class="wd-name">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${tot[c].g}日 (${pct}%)</span></div>`;
+      return `<div class="wd-row"><span class="wd-name wd-name-long">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${tot[c].g}日 (${pct}%)</span></div>`;
     }).join('');
     return rows + `<div class="wd-summary">これまでに「できた」日は、4つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
   }
@@ -8592,7 +8604,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     if (tries < 3) return '<div class="hm-summary">うまくいかなかった日の翌日の記録がたまると、立て直し力が見られます</div>';
     const rows = ALL_CALS.filter(c => st[c].tries > 0).map(c => {
       const pct = Math.round(st[c].ok / st[c].tries * 100);
-      return `<div class="wd-row"><span class="wd-name">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${st[c].ok}/${st[c].tries}回 (${pct}%)</span></div>`;
+      return `<div class="wd-row"><span class="wd-name wd-name-long">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${st[c].ok}/${st[c].tries}回 (${pct}%)</span></div>`;
     }).join('');
     const pctAll = Math.round(ok / tries * 100);
     const line = pctAll >= 60 ? `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。切り替えが上手です。`
@@ -8789,7 +8801,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     else if (strong) comment = NAMES[strong.cal] + 'が好調です(' + strong.good + '/' + strong.ans + '日)。残りの日もマイペースで 🌿';
     else if (someGood) comment = NAMES[someGood.cal] + 'は' + someGood.good + '日できています(' + someGood.good + '/' + someGood.ans + '日)。残りの日で取り戻しましょう 🌿';
     else comment = 'まだこれから取り戻せます。次の1日を大切に 🌱';
-    return rows + '<div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.8">🟢✓ 良い日(目標どおり) / 🟠× 崩れた日(お酒を飲んだ・運動しなかった等)<br>点線は未来の日 / ↑↓は先週の同じ曜日までとの比較</div>';
+    return '<div class="wk-grid">' + rows + '</div><div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.8">🟢✓ 良い日(目標どおり) / 🟠× 崩れた日(お酒を飲んだ・運動しなかった等)<br>点線は未来の日 / ↑↓は先週の同じ曜日までとの比較</div>';
   }
 
   function showUnifiedStatsPopup() {
