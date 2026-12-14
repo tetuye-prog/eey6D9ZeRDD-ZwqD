@@ -673,6 +673,8 @@
   .pm-bar { width: 70%; background: rgba(230,180,40,0.55); border-radius: 4px 4px 0 0; }
   .pm-bar.pm-now { background: rgba(230,160,20,0.95); }
   .pm-num { font-size: 11px; font-weight: 700; } .pm-lab { font-size: 10px; color: var(--ink-soft); }
+  .recovery-banner.recovery-milestone { border-color: rgba(220,160,30,0.85); background: linear-gradient(135deg, rgba(255,214,90,0.32), rgba(255,240,190,0.28)); box-shadow: 0 0 0 2px rgba(255,200,60,0.25); }
+  .recovery-miles { margin-top: 5px; font-weight: 700; color: #8a5a00; }
   .recovery-banner { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,200,60,0.18); border: 1px solid rgba(220,160,30,0.4); font-size: 13px; text-align: left; animation: recovery-pop .5s ease-out; }
   @keyframes recovery-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
@@ -9040,7 +9042,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (ya && !isPredicted(e) && !isGoodAnswer(cal, ya)) back.push(NAMES[cal]);
       });
       if (!back.length) return '';
-      return `<div class="recovery-banner">💪 立て直し成功! 昨日は難しかった${back.join('・')}を、今日はちゃんとできました。崩れたあとの1日目がいちばん大事です。</div>`;
+      // 通算の立て直し回数が節目(1・5・10・25・50・100・200回)に届いた日は、ひとこと添えて少し華やかに
+      let milestone = '';
+      try {
+        const st = computeRecoveryStats();
+        const total = ALL_CALS.reduce((x, c) => x + st[c].ok, 0);
+        if ([1, 5, 10, 25, 50, 100, 200].includes(total)) milestone = `<div class="recovery-miles">🎖 通算${total}回目の立て直し! 崩れても戻れる力が、ちゃんと積み上がっています。</div>`;
+      } catch (e) {}
+      return `<div class="recovery-banner${milestone ? ' recovery-milestone' : ''}">💪 立て直し成功! 昨日は難しかった${back.join('・')}を、今日はちゃんとできました。崩れたあとの1日目がいちばん大事です。${milestone}</div>`;
     } catch (e) { return ''; }
   }
 
