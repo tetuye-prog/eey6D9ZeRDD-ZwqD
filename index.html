@@ -8514,6 +8514,50 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return rows + `<div class="wd-summary">これまでに「できた」日は、4つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
   }
 
+  // 「あなたの記録」用: 立て直し力(できなかった日の翌日に、できた日になった割合)。読み取り専用
+  function computeRecoveryStats() {
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (m) months.add(m[1] + '-' + m[2]);
+    }
+    const res = {};
+    ALL_CALS.forEach(c => { res[c] = { tries: 0, ok: 0 }; });
+    const conf = (cal, dt) => {
+      const e = getMonthData(cal, dt.getFullYear(), dt.getMonth())[dt.getDate()];
+      const a = ansOf(e);
+      return a && !isPredicted(e) ? a : null;
+    };
+    months.forEach(k => {
+      const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+      const dim = new Date(y, mo + 1, 0).getDate();
+      ALL_CALS.forEach(cal => {
+        for (let d = 1; d <= dim; d++) {
+          const a = conf(cal, new Date(y, mo, d));
+          if (!a || isGoodAnswer(cal, a)) continue;
+          const b = conf(cal, new Date(y, mo, d + 1));
+          if (!b) continue;
+          res[cal].tries++; if (isGoodAnswer(cal, b)) res[cal].ok++;
+        }
+      });
+    });
+    return res;
+  }
+  function buildRecoveryPowerHtml() {
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const st = computeRecoveryStats();
+    const tries = ALL_CALS.reduce((x, c) => x + st[c].tries, 0), ok = ALL_CALS.reduce((x, c) => x + st[c].ok, 0);
+    if (tries < 3) return '<div class="hm-summary">うまくいかなかった日の翌日の記録がたまると、立て直し力が見られます</div>';
+    const rows = ALL_CALS.filter(c => st[c].tries > 0).map(c => {
+      const pct = Math.round(st[c].ok / st[c].tries * 100);
+      return `<div class="wd-row"><span class="wd-name">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${st[c].ok}/${st[c].tries}回 (${pct}%)</span></div>`;
+    }).join('');
+    const pctAll = Math.round(ok / tries * 100);
+    const line = pctAll >= 60 ? `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。切り替えが上手です。`
+      : `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。「崩れたあとの1日目」を意識すると、ここがいちばん伸びます。`;
+    return rows + `<div class="wd-summary">${line}</div>`;
+  }
+
   // 「あなたの記録」用: 1日分の「できた割合」(4つのうち確定した答えの中で良い答えの割合)。確定が3つ未満の日は null
   function dayGoodRate(date) {
     let g = 0, n = 0;
@@ -8773,6 +8817,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
         ${(() => { try { return buildStreakRecordsHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="recoverySection">
+        <div class="stats-section-title">💪 立て直し力(崩れた翌日にできた割合)</div>
+        ${(() => { try { return buildRecoveryPowerHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
