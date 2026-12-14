@@ -651,6 +651,10 @@
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
   .today-progress.tp-zero { color: #6b6b66; }
+  .today-progress.tp-mid { background: rgba(255,236,170,.95); color: #7a5a00; }
+  .today-progress.tp-near { background: #3f9a62; color: #fff; box-shadow: 0 0 0 2px rgba(63,154,98,.28); animation: tp-near-glow 2.2s ease-in-out infinite; }
+  @keyframes tp-near-glow { 0%,100% { box-shadow: 0 0 0 1px rgba(63,154,98,.2); } 50% { box-shadow: 0 0 0 4px rgba(63,154,98,.35); } }
+  @media (prefers-reduced-motion: reduce) { .today-progress.tp-near { animation: none; } }
   .cross-jump.cj-done { background: rgba(90,160,110,0.16); box-shadow: inset 0 -2px 0 rgba(60,140,90,0.55); }
   .evening-hint.cross-jump:active { background: rgba(90,160,110,0.28); }
   .cross-jump { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); border-radius: 8px; }
@@ -8846,7 +8850,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (ans && !isPredicted(entry) && isGoodAnswer(cal, ans)) n++;
     });
     if (n >= ALL_CALS.length) return '';
-    return `<span class="today-progress${n === 0 ? ' tp-zero' : ''}" title="今日できたこと ${n}/${ALL_CALS.length}">${n}/${ALL_CALS.length}</span>`;
+    const tpCls = n === 0 ? ' tp-zero' : (n >= ALL_CALS.length - 1 ? ' tp-near' : ' tp-mid');
+    const tpTip = n >= ALL_CALS.length - 1 ? `今日できたこと ${n}/${ALL_CALS.length}(あと1つでパーフェクトデー)` : `今日できたこと ${n}/${ALL_CALS.length}`;
+    return `<span class="today-progress${tpCls}" title="${tpTip}">${n}/${ALL_CALS.length}</span>`;
   }
 
   // 今日のまとめの下に出す「明日の小さな一歩」。できなかったカレンダーがあれば、責めずに具体的な一歩を1つだけ示す
