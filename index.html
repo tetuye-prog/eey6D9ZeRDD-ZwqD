@@ -3204,8 +3204,9 @@
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.15-394';
+const APP_VERSION = '2026.12.15-395';
 const APP_CHANGELOG = [
+  '設定で非表示にしているカレンダー(Calendar)の未確定の予想で、「確定未入力」のポップアップが出てしまう不具合を修正しました。非表示のカレンダーは確認の対象外にします(表示しているカレンダーの確認はこれまでどおりです)。',
   '「確定未入力」のポップアップから確定すると、別のカレンダー(Calendar)に答えが入ってしまい、Alcoholなどが未確定のまま残って何度も出る不具合を修正しました。ポップアップを開いている間は、起動時の自動切替でカレンダーが戻らないようにし、「確認する」を押したときにも対象のカレンダーへ確実に切り替えます。',
   '今夜の7つの改善。①[表示] 「本日:」欄で、今日できたカレンダーの列に淡い緑の下線。②[動作] 夕方の「今日はあと◯つ」をタップすると、その記録をすぐ開く。③[設定] 「夕方のひとこと」のオン/オフを追加。④[ポップアップ] 今日のまとめに、今月ここまでの達成率と先月との比べ方。⑤[記録] 「あなたの記録」に、パーフェクトデーの月ごとの数(直近6か月)と自己ベストの月。⑥[演出] 昨日崩れたカレンダーを今日立て直せたときの「立て直し成功」バナー。⑦[後押し] 朝の画面に、今月の達成率80%まであと何回「できた」を重ねればよいかを表示。',
   '「明日の予想」の入力を、今日の予想と同じく1つずつ聞く形にしました。Calendar → Alcohol → Exercise → Challenge の順に(1/4〜4/4)。最後に4つの結果を一覧で確認でき、「変更」でその1つだけ選び直せます。',
@@ -3519,6 +3520,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const todayMidnight = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     let earliest = null;
     for (const cal of ALL_CALS) {
+      // a calendar hidden in Settings can't be confirmed from the popup
+      // (switching to it is refused), so it must never raise the prompt
+      if (!isCalendarEnabled(cal)) continue;
       for (const monthOffset of [-1, 0]) {
         const checkMonth = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
         const y = checkMonth.getFullYear(), m = checkMonth.getMonth();
