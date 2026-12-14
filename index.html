@@ -409,6 +409,15 @@
     padding: 3px 4px;
   }
   .day-cell.empty { background: none; }
+  /* 触ったときの手応え: マスやボタンを押した瞬間にわずかに沈む(動きを減らす設定の端末では無効) */
+  .day-cell, .modal-buttons button, .cross-jump { touch-action: manipulation; }
+  @media (prefers-reduced-motion: no-preference) {
+    .day-cell:not(.empty):not(.future):not(.predicted-pulse) { transition: transform .12s ease; }
+    .day-cell:not(.empty):not(.future):not(.predicted-pulse):active { transform: scale(.93); }
+    .modal-buttons button { transition: transform .1s ease, filter .1s ease; }
+    .modal-buttons button:active { transform: scale(.96); filter: brightness(.96); }
+    .cross-jump:active { transform: scale(.96); }
+  }
   .day-cell.today {
     border-color: transparent;
     position: relative;
