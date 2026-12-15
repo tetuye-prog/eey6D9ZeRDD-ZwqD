@@ -679,6 +679,9 @@
   @keyframes recovery-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
   .month-perfect { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 10px; font-size: 0.6em; line-height: 1.6; vertical-align: middle; background: rgba(217,165,32,0.18); color: #9a6f00; font-weight: 600; letter-spacing: 0; }
+  .daily-summary-row.ds-tappable { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); touch-action: manipulation; }
+  .daily-summary-row.ds-tappable:active { transform: scale(.985); }
+  .daily-summary .ds-hint { margin: 4px 0 0; font-size: 11px; line-height: 1.4; opacity: .7; }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .summary-week-box { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(90,120,200,0.08); border: 1px solid rgba(90,120,200,0.22); text-align: left; }
@@ -8975,7 +8978,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         memoHtml = `<div class="daily-summary-memo">${escapeHtml(predMemo || confMemo)}</div>`;
       }
       const cls = !answer ? 'pending' : (good ? 'good' : 'bad');
-      return `<div class="daily-summary-row ${cls}"><div class="daily-summary-head"><span class="daily-summary-icon">${icon}</span><span class="daily-summary-cal">${LABELS[cal]}</span><span class="daily-summary-ans">${status}${label}</span></div>${memoHtml}</div>`;
+      return `<div class="daily-summary-row ${cls}" data-row-cal="${cal}"><div class="daily-summary-head"><span class="daily-summary-icon">${icon}</span><span class="daily-summary-cal">${LABELS[cal]}</span><span class="daily-summary-ans">${status}${label}</span></div>${memoHtml}</div>`;
     }).join('');
     return `<div class="daily-summary">${rows}</div>`;
   }
@@ -9190,6 +9193,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
     playStreakMilestoneCelebration(year, month, day);
+    try {
+      // 今日のまとめの各行をタップすると、そのカレンダーの今日の記録をすぐ開き直せる(押し間違いの直しが速い)
+      const nowJ = new Date();
+      if (year === nowJ.getFullYear() && month === nowJ.getMonth() && day === nowJ.getDate()) {
+        modalBody.querySelectorAll('.daily-summary-row[data-row-cal]').forEach(row => {
+          row.classList.add('ds-tappable');
+          row.addEventListener('click', () => {
+            const cal = row.getAttribute('data-row-cal');
+            if (!isCalendarEnabled(cal)) return;
+            vibrateLight(15);
+            closeModal();
+            setTimeout(() => {
+              if (modalOverlay.classList.contains('active')) return;
+              if (cal !== activeCal) switchToCalendar(cal);
+              setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === cal) openModal(day); }, cal !== activeCal ? 350 : 0);
+            }, 50);
+          });
+        });
+        const hint = document.createElement('div');
+        hint.className = 'modal-status ds-hint';
+        hint.textContent = '各カレンダーの行をタップすると、その記録を見直せます';
+        const dsEl = modalBody.querySelector('.daily-summary');
+        if (dsEl) dsEl.appendChild(hint);
+      }
+    } catch (e) { /* 見直しの操作が付かなくても記録には影響しない */ }
     try {
       // 4つ全部できた日は紙吹雪でお祝い(節目の日は2回)。動きを減らす設定の端末・設定オフでは出さない
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
