@@ -9046,6 +9046,35 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: 明日の曜日に崩れやすいカレンダーがあれば、責めずに「先に決めておく一歩」を1つ添える(直近8回の同じ曜日)
+  function buildSummaryTomorrowHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const WD = ['日', '月', '火', '水', '木', '金', '土'];
+      const tm = new Date(year, month, day + 1);
+      let weak = null;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        let n = 0, g = 0;
+        for (let w = 1; w <= 8; w++) {
+          const d = new Date(tm.getFullYear(), tm.getMonth(), tm.getDate() - 7 * w);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        }
+        if (n >= 4 && g / n < 0.6 && (!weak || g / n < weak.r)) weak = { cal, r: g / n, n, g };
+      });
+      if (!weak) return '';
+      const tips = NEXT_STEP_TIPS[weak.cal];
+      const tip = tips[(tm.getDate() + tm.getMonth()) % tips.length].replace(/^明日は、?/, '').replace(/^明日の/, '');
+      return `<div class="next-step-box tomorrow-heads-up"><div class="next-step-title">🌤 明日は${WD[tm.getDay()]}曜日</div><div class="next-step-body">${NAMES[weak.cal]}が少し難しくなりやすい曜日でした(直近${weak.n}回中${weak.g}回できた)。先に決めておくと楽になります: ${escapeHtml(tip)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 今日のまとめ: 今週(月〜日)の「良い日」(4つ中3つ以上できた日)の並びと、週5日まであと何日か
   function buildSummaryWeekHtml(year, month, day) {
     try {
@@ -9210,6 +9239,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
+      ${buildSummaryTomorrowHtml(year, month, day)}
       ${buildSummaryWeekHtml(year, month, day)}
       ${buildSummaryMonthHtml(year, month, day)}
       <div class="modal-buttons">
