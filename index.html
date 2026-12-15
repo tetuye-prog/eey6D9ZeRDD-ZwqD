@@ -9081,6 +9081,33 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 今日のまとめ: できなかったカレンダーがあるとき、過去にそのカレンダーで「できた」日に自分が書いたメモを思い出させる(直近90日)
+  function buildSummaryGoodMemoHtml(year, month, day) {
+    try {
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const missed = [];
+      ALL_CALS.forEach(cal => {
+        const e = getMonthData(cal, year, month)[day];
+        const a = ansOf(e);
+        if (a && !isPredicted(e) && !isGoodAnswer(cal, a)) missed.push(cal);
+      });
+      if (!missed.length) return '';
+      for (const cal of missed) {
+        for (let i = 1; i <= 90; i++) {
+          const d = new Date(year, month, day - i);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e) || !isGoodAnswer(cal, a)) continue;
+          const memo = (getMemo(cal, d.getFullYear(), d.getMonth(), d.getDate(), 'confirmed') || '').trim();
+          if (!memo) continue;
+          const shown = memo.length > 60 ? memo.slice(0, 60) + '…' : memo;
+          return `<div class="next-step-box good-memo-box"><div class="next-step-title">🌟 ${NAMES[cal]}が「できた」日の、あなたのメモ</div><div class="next-step-body">${d.getMonth() + 1}/${d.getDate()}「${escapeHtml(shown)}」<br>あの日の感覚を、明日の一歩に。</div></div>`;
+        }
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
+
   // 今日のまとめ: 明日の曜日に崩れやすいカレンダーがあれば、責めずに「先に決めておく一歩」を1つ添える(直近8回の同じ曜日)
   function buildSummaryTomorrowHtml(year, month, day) {
     try {
@@ -9276,6 +9303,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
+      ${buildSummaryGoodMemoHtml(year, month, day)}
       ${buildSummaryTomorrowHtml(year, month, day)}
       ${buildSummaryWeekHtml(year, month, day)}
       ${buildSummaryMonthHtml(year, month, day)}
