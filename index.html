@@ -678,6 +678,7 @@
   .recovery-banner { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,200,60,0.18); border: 1px solid rgba(220,160,30,0.4); font-size: 13px; text-align: left; animation: recovery-pop .5s ease-out; }
   @keyframes recovery-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
+  .month-perfect { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 10px; font-size: 0.6em; line-height: 1.6; vertical-align: middle; background: rgba(217,165,32,0.18); color: #9a6f00; font-weight: 600; letter-spacing: 0; }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .summary-week-box { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(90,120,200,0.08); border: 1px solid rgba(90,120,200,0.22); text-align: left; }
@@ -4107,6 +4108,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) {}
   }
 
+  // 月の見出しの横に、その月のパーフェクトデー(全部できた日)の数を小さく表示する(0日なら出さない)
+  function monthPerfectBadgeHtml(year, month) {
+    try {
+      const dim = new Date(year, month + 1, 0).getDate();
+      let n = 0;
+      for (let d = 1; d <= dim; d++) if (isPerfectDay(year, month, d)) n++;
+      return n > 0 ? `<span class="month-perfect" title="この月のパーフェクトデー ${n}日">✨${n}</span>` : '';
+    } catch (e) { return ''; }
+  }
   // 4つのカレンダーすべてで「確定した良い答え」がある日(パーフェクトデー)
   function isPerfectDay(year, month, day) {
     return ALL_CALS.every(cal => {
@@ -9681,7 +9691,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const year = current.getFullYear();
     const month = current.getMonth();
     const medalCounts = getMonthlyMedalCounts();
-    monthLabel.innerHTML = `${year}年${MONTH_NAMES_JA[month]}`;
+    monthLabel.innerHTML = `${year}年${MONTH_NAMES_JA[month]}${monthPerfectBadgeHtml(year, month)}`;
     const todayRowMedalEl = document.getElementById('todayRowMedalCounts');
     if (todayRowMedalEl) {
       todayRowMedalEl.innerHTML = `<span id="monthGoldCount" class="month-medal-count-item">🥇${medalCounts.gold}</span><span id="monthSilverCount" class="month-medal-count-item">🥈${medalCounts.silver}</span><span id="monthBronzeCount" class="month-medal-count-item">🥉${medalCounts.bronze}</span><span id="monthAllBadCount" class="month-medal-count-item">😭${medalCounts.allBad}</span>`;
