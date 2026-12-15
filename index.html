@@ -686,6 +686,7 @@
   .cmd-up { color: #2f8a52; font-weight: 600; }
   .cmd-down { color: #c0762a; font-weight: 600; }
   .cmd-flat { opacity: .6; }
+  .milestone-note { display: block; margin-top: 2px; font-size: 12px; font-weight: 400; opacity: .85; }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .summary-week-box { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(90,120,200,0.08); border: 1px solid rgba(90,120,200,0.22); text-align: left; }
@@ -8778,7 +8779,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
-    const MILES = [7, 14, 30, 50, 100, 200, 365];
+    const MILES = [3, 7, 14, 21, 30, 50, 100, 200, 365];
     const now = new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     return ALL_CALS.map(cal => {
@@ -9219,7 +9220,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   // 今日のまとめ: 今日できたカレンダーの連続日数と、次の節目までの残り日数(節目ちょうどの日は別のお祝いが出る)
-  const STREAK_MILES = [7, 14, 30, 50, 100, 200, 365];
+  const STREAK_MILES = [3, 7, 14, 21, 30, 50, 100, 200, 365];
+  // 節目ごとのひとこと(3日=習慣の芽、21日=3週間 など)
+  const STREAK_MILE_NOTE = { 3: '3日続くと、習慣の芽が出てきます。', 7: '1週間続きました。生活のリズムになってきています。', 14: '2週間。もう「いつものこと」に近づいています。', 21: '3週間。続けてきた自分を、ちゃんと認めてあげましょう。', 30: '1か月。大きな節目です。', 50: '50日。積み重ねが、確かな力になっています。', 100: '100日。ここまで来た自分を誇ってください。' };
   function todayStreakInfo(year, month, day) {
     const now = new Date();
     if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return [];
@@ -9246,7 +9249,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     try {
       const hits = todayStreakInfo(year, month, day).filter(x => x.hit);
       if (!hits.length) return '';
-      return hits.map(x => `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🏅</span> ${x.name} ${x.st}日連続! 節目を達成しました</div>`).join('');
+      return hits.map(x => `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🏅</span> ${x.name} ${x.st}日連続! 節目を達成しました${STREAK_MILE_NOTE[x.st] ? `<span class="milestone-note">${STREAK_MILE_NOTE[x.st]}</span>` : ''}</div>`).join('');
     } catch (e) { return ''; }
   }
   function playStreakMilestoneCelebration(year, month, day) {
