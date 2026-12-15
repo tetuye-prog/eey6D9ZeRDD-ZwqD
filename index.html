@@ -683,6 +683,9 @@
   .daily-summary-row.ds-tappable:active { transform: scale(.985); }
   .daily-summary .ds-hint { margin: 4px 0 0; font-size: 11px; line-height: 1.4; opacity: .7; }
   .settings-select { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 8px; border: 1px solid rgba(43,43,40,0.3); background: var(--paper, #fff); color: inherit; }
+  .cmd-up { color: #2f8a52; font-weight: 600; }
+  .cmd-down { color: #c0762a; font-weight: 600; }
+  .cmd-flat { opacity: .6; }
   .month-rate-box { margin: 6px 0 4px; padding: 8px 12px; border-radius: 12px; background: rgba(61,85,120,0.08); border: 1px solid rgba(61,85,120,0.2); font-size: 13px; text-align: left; }
   .month-rate-sub { margin-top: 2px; font-size: 12px; color: var(--ink-soft); }
   .summary-week-box { margin: 8px 0 4px; padding: 8px 10px; border-radius: 12px; background: rgba(90,120,200,0.08); border: 1px solid rgba(90,120,200,0.22); text-align: left; }
@@ -8561,6 +8564,33 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
   }
 
+  // 「あなたの記録」用: カレンダーごとの今月の達成率と、先月からの変化(↑/↓/→)。読み取り専用
+  function buildCalMonthDeltaHtml() {
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const now = new Date();
+    const py = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(), pm = now.getMonth() === 0 ? 11 : now.getMonth() - 1;
+    const rate = (cal, y, m, last) => {
+      const data = getMonthData(cal, y, m); let g = 0, n = 0;
+      for (let d = 1; d <= last; d++) { const a = ansOf(data[d]); if (!a || isPredicted(data[d])) continue; n++; if (isGoodAnswer(cal, a)) g++; }
+      return { g, n };
+    };
+    const rows = [];
+    let top = null;
+    ALL_CALS.filter(isCalendarEnabled).forEach(cal => {
+      const c = rate(cal, now.getFullYear(), now.getMonth(), now.getDate());
+      const p = rate(cal, py, pm, new Date(py, pm + 1, 0).getDate());
+      if (c.n < 5) return;
+      const cp = Math.round(c.g / c.n * 100), pp = p.n >= 10 ? Math.round(p.g / p.n * 100) : null;
+      const diff = pp === null ? null : cp - pp;
+      if (diff !== null && diff > 0 && (!top || diff > top.diff)) top = { cal, diff };
+      const mark = diff === null ? '' : (diff > 0 ? `<span class="cmd-up">↑${diff}</span>` : (diff < 0 ? `<span class="cmd-down">↓${-diff}</span>` : '<span class="cmd-flat">→</span>'));
+      rows.push(`<div class="wd-row"><span class="wd-name wd-name-long">${NAMES[cal]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${cp}%"></span></span><span class="wd-val">${cp}% ${mark}</span></div>`);
+    });
+    if (!rows.length) return '<div class="hm-summary">今月の記録がたまると、先月との比べ方が見られます</div>';
+    const line = top ? `先月からいちばん伸びたのは <b>${NAMES[top.cal]}</b>(+${top.diff}ポイント)。続けてきた工夫が数字に出ています。` : '↑は先月より上向き、↓は少し下向き。下向きでも、今日の「できた」から戻せます。';
+    return rows.join('') + `<div class="wd-summary">${line}</div>`;
+  }
+
   // 「あなたの記録」用: これまでの積み重ね(カレンダーごとの「できた日」の通算と割合)。読み取り専用
   function buildLifetimeHtml() {
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
@@ -8910,6 +8940,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="weeklyTrendSection">
         <div class="stats-section-title">📈 週ごとの達成率(直近8週)</div>
         ${(() => { try { return buildWeeklyTrendHtml() + buildNudgeEffectHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="calMonthDeltaSection">
+        <div class="stats-section-title">🔎 カレンダーごとの今月(先月との比べ方)</div>
+        ${(() => { try { return buildCalMonthDeltaHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="monthRatesSection">
         <div class="stats-section-title">📊 月ごとの達成率(4つ合計)</div>
