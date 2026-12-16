@@ -10338,10 +10338,25 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const cur = getTomorrowPrediction(cal, tomorrow);
         return `<div class="predict-done">${CAL_LABELS[cal]}: ${cur ? `${iconForAnswer(cal, cur)} <b>${cur === 'yes' ? 'Yes' : 'No'}</b> 🔮` : '未入力'} <button type="button" class="modal-clear" data-tm-edit="${i}" style="margin-left:6px;padding:2px 10px;">変更</button></div>`;
       }).join('');
+      // 予想の中身に合わせたひとこと: 全部「できる」予想ならその応援、そうでなければ「予想のままでも、まず1つだけ」の一歩を添える(責めない)
+      let recapNote = '';
+      try {
+        const preds = ALL_CALS.map(cal => ({ cal, a: getTomorrowPrediction(cal, tomorrow) })).filter(x => x.a);
+        const goods = preds.filter(x => isGoodAnswer(x.cal, x.a));
+        const notGood = preds.filter(x => !isGoodAnswer(x.cal, x.a));
+        let msg;
+        if (preds.length && !notGood.length) msg = `明日は${goods.length}つとも「できる」予想です。この予想どおりに進めるよう、明日の朝、最初の1つだけ先に決めておきましょう。`;
+        else if (notGood.length) {
+          const tip = NEXT_STEP_TIPS[notGood[0].cal][tomorrow.getDate() % NEXT_STEP_TIPS[notGood[0].cal].length];
+          msg = `予想は${goods.length}/${preds.length}つが「できる」です。予想は変えられます。${CAL_LABELS[notGood[0].cal]}については、${tip}`;
+        }
+        if (msg) recapNote = `<div class="next-step-box"><div class="next-step-title">🌙 明日に向けて</div><div class="next-step-body">${escapeHtml(msg)}</div></div>`;
+      } catch (e) { recapNote = ''; }
       modalBody.innerHTML = `
         <div class="popup-type-badge badge-predicted">予測</div>
         <div class="modal-status">🔮 明日の予想を入力しました。明日になると自動で「予測」として入ります。</div>
         <div class="predict-list">${rows}</div>
+        ${recapNote}
         <div class="modal-buttons"><button class="modal-yes answer-good" data-tm-close="1">OK</button></div>`;
       modalBody.querySelectorAll('[data-tm-edit]').forEach(b => b.addEventListener('click', () => drawStep(Number(b.getAttribute('data-tm-edit')))));
       modalBody.querySelector('[data-tm-close]').addEventListener('click', closeModal);
