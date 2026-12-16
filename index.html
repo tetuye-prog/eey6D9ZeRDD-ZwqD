@@ -9314,6 +9314,37 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return hits.map(x => `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🏅</span> ${x.name} ${x.st}日連続! 節目を達成しました${STREAK_MILE_NOTE[x.st] ? `<span class="milestone-note">${STREAK_MILE_NOTE[x.st]}</span>` : ''}</div>`).join('');
     } catch (e) { return ''; }
   }
+  // 通算の「できた」回数(表示中のカレンダーの合計・予想は除く)が節目(50・100・200…)を超えた日のお祝いバナー。今日のまとめにだけ出す
+  const TOTAL_GOOD_MILESTONES = [50, 100, 200, 300, 500, 750, 1000, 1500, 2000];
+  function buildTotalGoodMilestoneBannerHtml(year, month, day) {
+    try {
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      const months = new Set();
+      for (let i = 0; i < localStorage.length; i++) {
+        const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+        if (m) months.add(m[1] + '-' + m[2]);
+      }
+      const todayKey = year * 10000 + month * 100 + day;
+      let before = 0, today = 0;
+      months.forEach(k => {
+        const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+        ALL_CALS.forEach(cal => {
+          if (!isCalendarEnabled(cal)) return;
+          const data = getMonthData(cal, y, mo);
+          Object.keys(data).forEach(dk => {
+            const e = data[dk], a = ansOf(e);
+            if (!a || isPredicted(e) || !isGoodAnswer(cal, a)) return;
+            const key = y * 10000 + mo * 100 + (+dk);
+            if (key < todayKey) before++; else if (key === todayKey) today++;
+          });
+        });
+      });
+      const hit = TOTAL_GOOD_MILESTONES.filter(m => before < m && before + today >= m).pop();
+      if (!hit) return '';
+      return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🌟</span> 通算${hit}回「できた」を達成!<span class="milestone-note">一回一回の「できた」が、${hit}回分の積み重ねになりました。</span></div>`;
+    } catch (e) { return ''; }
+  }
   function playStreakMilestoneCelebration(year, month, day) {
     try {
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -9335,6 +9366,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
       ${buildStreakMilestoneBannerHtml(year, month, day)}
+      ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
