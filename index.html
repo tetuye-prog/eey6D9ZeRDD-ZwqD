@@ -8584,7 +8584,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const pct = o.r === null ? 0 : Math.round(o.r * 100);
       return `<div class="wd-row${o.m === bestM ? ' wd-best' : ''}"><span class="wd-name">${o.m + 1}月</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${o.r === null ? (o.ans ? '記録少なめ' : '—') : pct + '% (' + o.good + '/' + o.ans + ')'}</span></div>`;
     }).join('');
-    return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '');
+    // 今月が今年のベストに届いていないとき、あと何ポイントで並べるかを前向きに示す(現在の月の記録が10件以上あるときだけ)
+    let chase = '';
+    try {
+      const curRow = rows[rows.length - 1];
+      if (bestM >= 0 && bestM !== now.getMonth() && curRow && curRow.r !== null) {
+        const gap = Math.round((bestR - curRow.r) * 100);
+        chase = gap > 0
+          ? `<div class="wd-summary">今月は今年のベスト(${bestM + 1}月 ${Math.round(bestR * 100)}%)まで、あと<b>${gap}ポイント</b>。残りの日の「できた」で追いつけます 🌱</div>`
+          : `<div class="wd-summary">今月は今年のベストと並んでいます。このまま守りましょう 🌟</div>`;
+      } else if (bestM >= 0 && bestM === now.getMonth() && curRow && curRow.r !== null) {
+        chase = `<div class="wd-summary">今月が今年のベストです。残りの日も、この調子で積み重ねましょう 🌟</div>`;
+      }
+    } catch (e) { chase = ''; }
+    return html + (bestM >= 0 ? `<div class="wd-summary">今年いちばん調子が良いのは <b>${bestM + 1}月</b> 🌟</div>` : '') + chase;
   }
 
   // 「あなたの記録」用: カレンダーごとの今月の達成率と、先月からの変化(↑/↓/→)。読み取り専用
