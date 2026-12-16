@@ -658,6 +658,8 @@
   @keyframes perfect-twinkle { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
   @media (prefers-reduced-motion: reduce) { .perfect-spark { animation: none; } }
   /* パーフェクトデー(全部できた日)のマスに、ほんのり金色の内側の光を足して、積み重ねた日が一目で分かるように */
+.back-to-now { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4; vertical-align: middle; background: rgba(63,154,98,.14); color: #2f7a4d; border: 1px solid rgba(63,154,98,.45); }
+  .back-to-now:active { transform: scale(.94); }
   .day-cell:has(.perfect-spark) { box-shadow: inset 0 0 0 1.5px rgba(255,196,40,.55), inset 0 0 10px rgba(255,214,90,.28); }
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
@@ -9840,7 +9842,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const year = current.getFullYear();
     const month = current.getMonth();
     const medalCounts = getMonthlyMedalCounts();
-    monthLabel.innerHTML = `${year}年${MONTH_NAMES_JA[month]}${monthPerfectBadgeHtml(year, month)}`;
+    monthLabel.innerHTML = `${year}年${MONTH_NAMES_JA[month]}${monthPerfectBadgeHtml(year, month)}${(() => { try { return isCurrentRealMonth(year, month) ? '' : '<span class="back-to-now" role="button" aria-label="今月にもどる">今月へ</span>'; } catch (e) { return ''; } })()}`;
     const todayRowMedalEl = document.getElementById('todayRowMedalCounts');
     if (todayRowMedalEl) {
       todayRowMedalEl.innerHTML = `<span id="monthGoldCount" class="month-medal-count-item">🥇${medalCounts.gold}</span><span id="monthSilverCount" class="month-medal-count-item">🥈${medalCounts.silver}</span><span id="monthBronzeCount" class="month-medal-count-item">🥉${medalCounts.bronze}</span><span id="monthAllBadCount" class="month-medal-count-item">😭${medalCounts.allBad}</span>`;
@@ -11757,7 +11759,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('nextMonth').addEventListener('click', () => {
     changeMonth(1);
   });
-  document.getElementById('monthLabel').addEventListener('click', () => {
+  document.getElementById('monthLabel').addEventListener('click', (ev) => {
+    // 過去・未来の月を見ているとき、「今月へ」をタップすると今月にすぐ戻れる(今日の記録に1タップで戻る)
+    if (ev.target && ev.target.closest && ev.target.closest('.back-to-now')) {
+      vibrateLight(10);
+      current = new Date();
+      loadMonth(current);
+      return;
+    }
     const year = current.getFullYear();
     const month = current.getMonth();
     // the monthly donation-point total only tracks the current real
