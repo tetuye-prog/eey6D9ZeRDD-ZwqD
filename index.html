@@ -10205,6 +10205,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面: 「もしもプラン」。直近14日でいちばん「できた」割合が低いカレンダーに、「もし〜したくなったら → 〜する」の形で小さな行動を1つ決めておく
+  const IF_THEN_PLANS = {
+    a: ['もし「まあいいか」と思ったら → 深呼吸を1回して、10分だけ待ってみる。', 'もし気持ちが揺れたら → 水を1杯飲んでから、もう一度考える。'],
+    b: ['もし飲みたくなったら → まずノンアルの飲み物を1杯だけ先に飲む。', 'もしお酒の誘いがあったら → 「今日は様子を見る」と先に一言伝える。'],
+    c: ['もし動くのが面倒になったら → 靴を履いて、外に出るところまでだけやる。', 'もし時間がなさそうなら → 5分だけ歩く・ストレッチをする。'],
+    d: ['もし気が重くなったら → チャレンジを半分の大きさにして、1つだけやる。', 'もし後回しにしそうなら → 始める時間を今ここで1つ決める。']
+  };
+  function buildMorningIfThenHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const now = new Date();
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      let weak = null;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        let n = 0, g = 0;
+        for (let k = 1; k <= 14; k++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        }
+        if (n >= 7 && g / n < 0.75 && (!weak || g / n < weak.r)) weak = { cal, r: g / n, n, g };
+      });
+      if (!weak) return '';
+      const plans = IF_THEN_PLANS[weak.cal];
+      const line = `${NAMES[weak.cal]}は直近${weak.n}日中${weak.g}日できています。あらかじめ決めておくと動きやすくなります。${plans[now.getDate() % plans.length]}`;
+      return `<div class="next-step-box"><div class="next-step-title">🧭 今日のもしもプラン</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 朝の画面: 今月の達成率80%まであと何回「できた」が要るか(目標までの残りを見せる)。昨日までの確定分で計算
   function buildMorningGoalHtml() {
     try {
@@ -10255,6 +10287,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-status" id="dailyChoiceMsg"></div>
         ${buildYesterdayRecapHtml()}
         ${buildMorningNudgeHtml()}
+        ${buildMorningIfThenHtml()}
         ${buildMorningGoalHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
