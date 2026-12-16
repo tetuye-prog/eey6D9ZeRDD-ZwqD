@@ -3144,10 +3144,38 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     50% { transform: translate(var(--sway), 55vh) rotate(180deg); }
     100% { transform: translate(0, 120vh) rotate(360deg); opacity: 0.9; }
   }
+
+  /* ---- Challenge-mode strip (always visible while a challenge runs) ---- */
+  .challenge-strip {
+    margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(135deg, #fff4d6, #ffe1b8); border: 2px solid #e0a019;
+    box-shadow: 0 2px 10px rgba(224, 160, 25, 0.25); color: #6b4a00;
+  }
+  .challenge-strip-head { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; }
+  .challenge-strip-head .cs-flame { font-size: 20px; animation: cs-flicker 1.6s ease-in-out infinite; }
+  @keyframes cs-flicker { 0%,100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.15) rotate(3deg); } }
+  .challenge-strip-row { margin-top: 6px; font-size: 13px; }
+  .challenge-strip-row .cs-line { display: flex; justify-content: space-between; gap: 8px; }
+  .challenge-strip-row .cs-name { font-weight: 700; white-space: nowrap; }
+  .challenge-strip-row .cs-left { white-space: nowrap; }
+  .cs-bar { height: 7px; border-radius: 4px; background: rgba(107, 74, 0, 0.15); overflow: hidden; margin: 3px 0 2px; }
+  .cs-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #f0a020, #e0601a); border-radius: 4px; }
+  .cs-today { font-size: 12px; opacity: 0.9; }
+  .cs-cheer { margin-top: 6px; font-size: 12.5px; line-height: 1.5; }
+  .cs-pledged { font-size: 12px; font-weight: 700; color: #2e7d5b; }
+  .challenge-pledge-box {
+    margin: 10px 0; padding: 10px 12px; border-radius: 10px; text-align: left;
+    background: #fff4d6; border: 2px solid #e0a019; color: #6b4a00; font-size: 13.5px; line-height: 1.5;
+  }
+  .challenge-pledge-box b { font-size: 15px; }
+  .challenge-pledge-btn { margin-top: 8px; width: 100%; padding: 10px; border-radius: 10px; border: none;
+    background: #e0601a; color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .challenge-pledge-btn[disabled] { background: #2e7d5b; }
 </style>
 </head>
 <body>
 <div class="wrap">
+  <div class="challenge-strip" id="challengeStrip" style="display:none" role="button" tabindex="0"></div>
   <button type="button" class="debug-pencil-btn" id="debugModeBtn" aria-pressed="false" aria-label="セッティングモード(オフ)" title="セッティングモード">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
@@ -3255,8 +3283,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-400';
+const APP_VERSION = '2026.12.17-401';
 const APP_CHANGELOG = [
+  'チャレンジ中モードを追加しました。どれかのカレンダーでチャレンジ中は、①画面のいちばん上に「🔥チャレンジ中」の帯(何日目・ゴールまであと何日・今日の状況・進み具合に合わせた励まし・チャレンジの目的)を常に表示、②アプリのアイコン(タブ・最近使ったアプリの表示)と上部の色を「🔥チャレンジ中」用に変更、③朝の画面に「✊今日も守ると宣言する」ボタンを表示します。今日の予想が崩れる側のときは、予想を見直すよう声をかけます。',
   '今夜の7つの改善。①[表示] 全部できた日(パーフェクトデー)のマスに金色の淡い光を追加(✨のツールチップ表示も修正)。②[動作] 過去・未来の月を見ているとき、月の見出しの「今月へ」で1タップで今月に戻れる。③[設定] 「マスの✨とn/4の表示」のオン/オフを追加(この端末だけ)。④[ポップアップ] 明日の予想の確認画面に、予想の中身に合わせた「明日に向けて」のひとこと。⑤[記録] 月ごとの達成率に「今月は今年のベストまであとNポイント」を追加。⑥[お祝い] 通算の「できた」回数が50・100・200…回に届いた日に、今日のまとめでお祝い。⑦[後押し] 朝の画面に、直近14日で崩れやすいカレンダー向けの「今日のもしもプラン」(もし〜なら→〜する)を追加。',
   '今夜の7つの改善。①[表示] 月の見出しの横に、その月のパーフェクトデー(全部できた日)の数を✨Nで表示。②[動作] 今日のまとめの各カレンダーの行をタップすると、その記録をすぐ開き直せる。③[設定] 「今月の目標(達成率)」を70/80/90%から選べる(朝の画面とまとめに反映)。④[ポップアップ] 今日のまとめに、明日の曜日に崩れやすいカレンダーへの事前のやさしい一歩を追加。⑤[記録] 「あなたの記録」にカレンダーごとの今月の達成率と先月との比べ方を追加。⑥[お祝い] 連続日数の節目に3日・21日を追加し、節目ごとのひとことを表示。⑦[後押し] できなかった日のまとめに、過去に「できた」日の自分のメモを表示。',
   '「あなたの記録」などで、カレンダー名や数字が横棒グラフ・丸印と重なっていたのを直しました(立て直し力・これまでの積み重ね・月ごとの達成率・今週のふりかえり・正解率など)。スマホの文字サイズを大きくしていても重ならないよう、名前と数字の幅を文字の大きさに合わせて広げています。',
@@ -6407,7 +6436,177 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
   }
 
+
+  // ---- Challenge mode: app-wide display, app icon and daily pledge ------
+  // While any shown calendar has a challenge running, the app shows a strip
+  // at the top on every screen, switches its icon/title/colour to the
+  // "challenge" look and asks once a day for a short pledge.
+  const CS_LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+  const CHALLENGE_PLEDGE_KEY = 'yesno:challenge-pledge';     // { 'YYYY-MM-DD': true }
+  const CHALLENGE_CHEERS = {
+    start: ['最初の数日がいちばん大事です。今日を守れば、もう流れができ始めます。',
+            'スタートを切りました。今日も「守る」を選んで、1日目の勢いをつなげましょう。'],
+    early: ['いい滑り出しです。{done}日守れた自分を、今日も信じましょう。',
+            'ここで崩れなければ、習慣に変わり始めます。今日も1日分を積みましょう。'],
+    middle: ['折り返しが見えてきました({done}/{total}日)。ここが踏ん張りどころです。',
+             '半分近くまで来ました。これまでの{done}日を無駄にしないよう、今日も守りましょう。'],
+    late: ['ゴールまであと{left}日。ここまで来たら、もう達成は目の前です。',
+           '残り{left}日。今日を守れば、成功がぐっと近づきます。'],
+    last: ['今日を守れば達成です!最後の1日、確実にいきましょう。',
+           'ラスト1日。ここまでの{done}日に、今日で花を咲かせましょう。']
+  };
+  function activeChallengesAll() {
+    const out = [];
+    const cals = (typeof ALL_CALS !== 'undefined') ? ALL_CALS : ['a', 'b', 'c', 'd'];
+    cals.forEach(cal => {
+      try {
+        const status = getChallengeDaysLeft(cal);
+        const ch = getChallenge(cal);
+        if (status && ch) out.push({ cal, status, ch });
+      } catch (e) { /* ignore */ }
+    });
+    return out;
+  }
+  function challengeTodayState(cal) {
+    const t = new Date();
+    const entry = getMonthData(cal, t.getFullYear(), t.getMonth())[t.getDate()];
+    const ans = ansOf(entry);
+    if (!ans) return { key: 'open', text: '今日はまだ未入力。今日も守りましょう 💪' };
+    const good = isGoodAnswer(cal, ans);
+    if (isPredicted(entry)) return good ? { key: 'pred', text: '今日の予想: 守る 🔮 — 夜に確定しましょう' }
+                                        : { key: 'risk', text: '今日の予想が「崩れる」になっています。予想を変えて、守る1日にしませんか?' };
+    return good ? { key: 'done', text: '今日はもう守れました ✅' } : { key: 'broken', text: '今日は崩れてしまいました。明日の1日に切り替えましょう。' };
+  }
+  function challengeCheerFor(item) {
+    const { status } = item;
+    const done = status.completed, total = status.total, left = status.left;
+    const ratio = total ? done / total : 0;
+    const key = left <= 1 ? 'last' : done <= 1 ? 'start' : ratio < 0.4 ? 'early' : ratio < 0.75 ? 'middle' : 'late';
+    const list = CHALLENGE_CHEERS[key];
+    const d = new Date();
+    const tpl = list[(d.getDate() + item.cal.charCodeAt(0)) % list.length];
+    return tpl.replace(/\{done\}/g, done).replace(/\{total\}/g, total).replace(/\{left\}/g, left);
+  }
+  function challengePledgedToday() {
+    try { return !!(JSON.parse(localStorage.getItem(CHALLENGE_PLEDGE_KEY) || '{}')[todayDateStr()]); } catch (e) { return false; }
+  }
+  function markChallengePledged() {
+    try {
+      const o = JSON.parse(localStorage.getItem(CHALLENGE_PLEDGE_KEY) || '{}');
+      o[todayDateStr()] = true;
+      // keep only the last 60 days
+      const keys = Object.keys(o).sort();
+      while (keys.length > 60) delete o[keys.shift()];
+      localStorage.setItem(CHALLENGE_PLEDGE_KEY, JSON.stringify(o));
+    } catch (e) { /* ignore */ }
+  }
+
+  // icon: the normal icon with a flame badge and a gold ring, drawn on a canvas
+  let challengeIconCache = null;
+  let baseIconHrefs = null;
+  function buildChallengeIcon() {
+    return new Promise(resolve => {
+      if (challengeIconCache) return resolve(challengeIconCache);
+      const link = document.querySelector('link[rel="apple-touch-icon"]') || document.querySelector('link[rel="icon"]');
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const N = 192, c = document.createElement('canvas');
+          c.width = N; c.height = N;
+          const g = c.getContext('2d');
+          g.drawImage(img, 0, 0, N, N);
+          g.lineWidth = 14; g.strokeStyle = '#e0a019';
+          g.beginPath(); g.roundRect ? g.roundRect(7, 7, N - 14, N - 14, 36) : g.rect(7, 7, N - 14, N - 14); g.stroke();
+          g.fillStyle = '#e0601a';
+          g.beginPath(); g.arc(N - 46, N - 46, 40, 0, Math.PI * 2); g.fill();
+          g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillText('🔥', N - 46, N - 42);
+          challengeIconCache = c.toDataURL('image/png');
+        } catch (e) { challengeIconCache = null; }
+        resolve(challengeIconCache);
+      };
+      img.onerror = () => resolve(null);
+      img.src = link ? link.href : 'icon-192.png';
+    });
+  }
+  async function applyChallengeAppLook(active) {
+    try {
+      const icon = document.querySelector('link[rel="icon"]');
+      const touch = document.querySelector('link[rel="apple-touch-icon"]');
+      const theme = document.querySelector('meta[name="theme-color"]');
+      if (!baseIconHrefs) baseIconHrefs = { icon: icon && icon.href, touch: touch && touch.href, theme: theme && theme.content, title: document.title };
+      if (active.length) {
+        const url = await buildChallengeIcon();
+        if (url) { if (icon) icon.href = url; if (touch) touch.href = url; }
+        if (theme) theme.content = '#c8501a';
+        const minLeft = Math.min.apply(null, active.map(a => a.status.left));
+        document.title = `🔥 チャレンジ中(あと${minLeft}日) - ${baseIconHrefs.title}`;
+        if (navigator.setAppBadge) navigator.setAppBadge(minLeft).catch(() => {});
+      } else {
+        if (icon && baseIconHrefs.icon) icon.href = baseIconHrefs.icon;
+        if (touch && baseIconHrefs.touch) touch.href = baseIconHrefs.touch;
+        if (theme && baseIconHrefs.theme) theme.content = baseIconHrefs.theme;
+        document.title = baseIconHrefs.title;
+        if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+      }
+    } catch (e) { /* cosmetic only */ }
+  }
+
+  function updateChallengeStrip() {
+    const el = document.getElementById('challengeStrip');
+    if (!el) return;
+    let active = [];
+    try { active = activeChallengesAll(); } catch (e) { active = []; }
+    applyChallengeAppLook(active);
+    if (!active.length) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    const rows = active.map(item => {
+      const st = item.status;
+      const dayNo = Math.min(st.total, st.completed + 1);
+      const pct = Math.round(st.completed * 100 / st.total);
+      const today = challengeTodayState(item.cal);
+      return `<div class="challenge-strip-row">
+        <div class="cs-line"><span class="cs-name">${escapeHtml(CS_LABELS[item.cal] || item.cal)} ${dayNo}日目 / ${st.total}日</span><span class="cs-left">${st.left > 0 ? `ゴールまで あと${st.left}日` : '達成!'}</span></div>
+        <div class="cs-bar"><span style="width:${pct}%"></span></div>
+        <div class="cs-today">${escapeHtml(today.text)}</div>
+      </div>`;
+    }).join('');
+    const first = active.slice().sort((a, b) => a.status.left - b.status.left)[0];
+    el.innerHTML = `<div class="challenge-strip-head"><span class="cs-flame">🔥</span>チャレンジ中${challengePledgedToday() ? ' <span class="cs-pledged">✊ 今日の宣言ずみ</span>' : ''}</div>
+      ${rows}
+      <div class="cs-cheer">${escapeHtml(challengeCheerFor(first))}${first.ch.memo ? `<br>🎯 目的: ${escapeHtml(first.ch.memo)}` : ''}</div>`;
+    el.style.display = '';
+  }
+
+  // block shown on the morning screen: a one-tap daily pledge
+  function buildChallengePledgeHtml() {
+    let active = [];
+    try { active = activeChallengesAll(); } catch (e) { return ''; }
+    if (!active.length) return '';
+    const lines = active.map(item => `<div>🔥 <b>${escapeHtml(CS_LABELS[item.cal] || item.cal)}</b>: ${item.status.completed}/${item.status.total}日 (あと${item.status.left}日)</div>`).join('');
+    const first = active.slice().sort((a, b) => a.status.left - b.status.left)[0];
+    const done = challengePledgedToday();
+    return `<div class="challenge-pledge-box" id="challengePledgeBox">
+      <div><b>🔥 チャレンジ中です</b></div>
+      ${lines}
+      <div style="margin-top:4px">${escapeHtml(challengeCheerFor(first))}</div>
+      ${first.ch.memo ? `<div style="margin-top:4px">🎯 目的: ${escapeHtml(first.ch.memo)}</div>` : ''}
+      <button type="button" class="challenge-pledge-btn" id="challengePledgeBtn"${done ? ' disabled' : ''}>${done ? '✊ 今日も守ると宣言しました' : '✊ 今日も守ると宣言する'}</button>
+    </div>`;
+  }
+  function bindChallengePledge(root) {
+    const btn = (root || document).querySelector('#challengePledgeBtn');
+    if (!btn || btn.disabled) return;
+    btn.addEventListener('click', () => {
+      markChallengePledged();
+      btn.disabled = true;
+      btn.textContent = '✊ 今日も守ると宣言しました';
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+      updateChallengeStrip();
+    });
+  }
+
   function updateChallengeBanner() {
+    try { updateChallengeStrip(); } catch (e) { /* ignore */ }
     const el = document.getElementById('challengeBanner');
     if (!el) return;
     const status = getChallengeDaysLeft(activeCal);
@@ -10286,6 +10485,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="mood-splash">
         <div class="mood-splash-emoji ${pick.anim}">${pick.emoji}</div>
         <div class="modal-status" id="dailyChoiceMsg"></div>
+        ${buildChallengePledgeHtml()}
         ${buildYesterdayRecapHtml()}
         ${buildMorningNudgeHtml()}
         ${buildMorningIfThenHtml()}
@@ -10300,6 +10500,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (el) el.textContent = msg;
     });
     modalBody.querySelector('[data-action="continue"]').addEventListener('click', onContinue);
+    bindChallengePledge(modalBody);
     modalOverlay.classList.add('active');
   }
 
@@ -12471,6 +12672,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('badgesBtn').addEventListener('click', showBadges);
   document.getElementById('settingsBtn').addEventListener('click', showSettings);
   document.getElementById('challengeBanner').addEventListener('click', showChallengeMemo);
+  document.getElementById('challengeStrip').addEventListener('click', () => {
+    try {
+      const a = activeChallengesAll().sort((x, y) => x.status.left - y.status.left)[0];
+      if (!a) return;
+      if (a.cal !== activeCal) switchToCalendar(a.cal);
+      showChallengeMemo();
+    } catch (e) { /* ignore */ }
+  });
   document.getElementById('cloudSyncBtn').addEventListener('click', setupCloudSync);
   document.getElementById('forceSyncBtn').addEventListener('click', async () => {
     const btn = document.getElementById('forceSyncBtn');
