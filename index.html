@@ -3283,8 +3283,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-403';
+const APP_VERSION = '2026.12.17-404';
 const APP_CHANGELOG = [
+  '定時のひとこと通知を、クラウド同期なしで使えるようにしました。通知の文面はスマホの中の記録から作るため、記録が外に出ることはありません。全部確定済みの日は「🎉今日は全部確定済み」と音なしで届きます。',
   '通知をオンにする操作で、途中の手順(①〜⑤)を表示し、うまくいかないときは理由をポップアップで出すようにしました。止まってしまう箇所には時間切れを設けました。設定画面に「通知の状態(許可済み/ブロック中/未設定)」も表示します。',
   '定時のひとこと通知を追加しました(⚙️ Settings の「🔔 定時のひとこと通知」)。朝7:30ごろ・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、カレンダーごとの予想の内容(未入力/できる予想/崩れる予想)・連続日数・チャレンジの残り日数に合わせたメッセージが届き、アプリのアイコンに通知の点が付きます。その日の確定を入れたカレンダーには送らず、全部確定済みなら通知しません。',
   'チャレンジ中モードを追加しました。どれかのカレンダーでチャレンジ中は、①画面のいちばん上に「🔥チャレンジ中」の帯(何日目・ゴールまであと何日・今日の状況・進み具合に合わせた励まし・チャレンジの目的)を常に表示、②アプリのアイコン(タブ・最近使ったアプリの表示)と上部の色を「🔥チャレンジ中」用に変更、③朝の画面に「✊今日も守ると宣言する」ボタンを表示します。今日の予想が崩れる側のときは、予想を見直すよう声をかけます。',
@@ -7966,7 +7967,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // Bin ID + API key encrypted with the job's public key (only the job can
   // read it).
   const NOTIFY_VAPID_PUBLIC = 'BEkrSIWUTGTUOaJIgadVI7PXMpD99sG76VVZF_0MVfbF9gN-UwfV3VhW7j0kbnIOW0ZUkw0nBYsVfvLte65uKJM';
-  const NOTIFY_RSA_SPKI = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkvqioNkzAjpvBOBrX8tP8uJ6bqtz9IO1n/ecwet7mLVueY6OnwK1m6SaoBwR9BybJIYh+lW7j+c06yJ2ith4BDuJ7VLEigNLKgjltBJ0SUnkmYfV1JvtKaaW/zGx87Pl49pzWqxKiNbsjBRiGB7QkSC4Y2Q7nk2/ATJC83yeZo8MmmOLXl1xH6yrVCGjF22LoMRfjBePQ+/wrTFK+xfj1FiDFs4JOQl1e//jxHlHUkf8c5pZxqtDnz/y9ZBg6JXkpEvv6Cy9llouoKZjT3OQJd5H18t59qDa+vcshBqooimtNR8KOW3Sowf0s6k44PBQ5KY46qKw1WDtg7qeqg1ZAQIDAQAB';
   function urlB64ToUint8Array(b64) {
     const pad = '='.repeat((4 - b64.length % 4) % 4);
     const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
@@ -7979,11 +7979,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     try { return localStorage.getItem('yesno:notify-on') === '1' && !!localStorage.getItem('yesno:push-sub'); } catch (e) { return false; }
   }
   async function buildNotifySetupCode() {
-    const cfg = getCloudConfig();
-    if (!cfg) return '';
-    const key = await crypto.subtle.importKey('spki', base64ToBuf(NOTIFY_RSA_SPKI), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
-    const ct = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(JSON.stringify({ binId: cfg.binId, apiKey: cfg.apiKey })));
-    return bufToBase64(ct);
+    const raw = localStorage.getItem('yesno:push-sub');
+    if (!raw) return '';
+    return btoa(raw);
   }
   function withTimeout(p, ms, label) {
     return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label + ' が ' + Math.round(ms / 1000) + '秒たっても応答しません')), ms))]);
@@ -7998,7 +7996,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!('serviceWorker' in navigator)) return fail('この端末では通知が使えません(Service Worker 非対応)。');
       if (!('PushManager' in window)) return fail('この端末では通知が使えません(Push 非対応)。');
       if (!('Notification' in window)) return fail('この端末では通知が使えません(Notification 非対応)。');
-      if (!getCloudConfig()) return fail('通知にはクラウド同期(☁️ Setup)の設定が必要です。先に設定してください。');
       say('② 通知の許可を確認中…(許可の確認が出たら「許可」を押してください)');
       let perm = Notification.permission;
       if (perm !== 'granted') perm = await withTimeout(Promise.resolve(Notification.requestPermission()), 60000, '通知の許可');
@@ -8012,17 +8009,21 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!sub) sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(NOTIFY_VAPID_PUBLIC) }), 30000, '通知の登録');
       localStorage.setItem('yesno:push-sub', JSON.stringify(sub));
       localStorage.setItem('yesno:notify-on', '1');
-      say('⑤ クラウドに保存中…');
-      const r = await withTimeout(syncToCloud(), 20000, 'クラウドへの保存').catch(e => ({ ok: false, reason: e.message }));
-      if (r && r.ok === false) say('通知をオンにしました(クラウドへの保存はあとで自動で行います: ' + (r.reason || '') + ')。');
-      else say('✅ 通知をオンにしました。');
+      writeNotifyMirror();
+      say('✅ 通知をオンにしました。下の設定コードをClaudeに送ってください。');
       return true;
     } catch (e) {
       return fail('通知をオンにできませんでした: ' + (e && e.message ? e.message : e));
     }
   }
   async function disableNotifications() {
-    try { localStorage.setItem('yesno:notify-on', '0'); await syncToCloud(); } catch (e) { /* ignore */ }
+    try {
+      localStorage.setItem('yesno:notify-on', '0');
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = reg && await reg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe();
+      localStorage.removeItem('yesno:push-sub');
+    } catch (e) { /* ignore */ }
   }
   async function showTestNotification() {
     const reg = await navigator.serviceWorker.ready;
@@ -8037,10 +8038,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           <span class="settings-toggle-slider"></span>
         </label>
       </div>
-      <div class="modal-status">朝7:30ごろ(予想)・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、予想の内容・連続日数・チャレンジに合わせたひとことが届きます(数分〜20分ほど遅れることがあります)。その日の確定を入れたカレンダーには送りません。</div>
+      <div class="modal-status">朝7:30ごろ(予想)・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、予想の内容・連続日数・チャレンジに合わせたひとことが届きます(数分〜20分ほど遅れることがあります)。その日の確定を入れたカレンダーには触れず、全部確定済みの日は「🎉今日は全部確定済み」と音なしで届きます。</div>
       <div class="modal-status" id="notifyStatus" style="font-weight:700">通知の状態: ${('Notification' in window) ? ({granted:'許可済み',denied:'ブロック中',default:'未設定'}[Notification.permission] || Notification.permission) : '非対応'}</div>
       <div id="notifyCodeBox" style="display:none">
-        <div class="modal-status">⬇ この「通知の設定コード」をコピーして、Claudeに送ってください(最初の1回だけ)。中身は暗号化されています。</div>
+        <div class="modal-status">⬇ この「通知の設定コード」をコピーして、Claudeに送ってください(最初の1回だけ)。通知を届ける宛先の情報だけで、記録の中身は入っていません。</div>
         <textarea id="notifyCode" readonly style="width:100%;height:70px;font-size:11px"></textarea>
         <div class="modal-buttons"><button type="button" class="modal-yes" id="notifyCopyBtn">📋 コードをコピー</button></div>
       </div>
@@ -12472,7 +12473,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -12512,7 +12513,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   let cloudSyncTimer = null;
+  // ---- records mirrored for the notification service worker -------------
+  let notifyMirrorTimer = null;
+  function writeNotifyMirror() {
+    try {
+      if (localStorage.getItem('yesno:notify-on') !== '1' || !('indexedDB' in window)) return;
+      const data = {};
+      const now = new Date();
+      const keep = new Set();
+      for (let i = 0; i < 14; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        keep.add(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`);
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith('yesno:')) continue;
+        const m = k.match(/(\d{4}-\d{2})$/);
+        if ((m && keep.has(m[1]) && /^yesno:([a-d]:)?\d{4}-\d{2}$/.test(k)) || k.startsWith('yesno:challenge:') || k === 'yesno:calendar-enabled') {
+          data[k] = localStorage.getItem(k);
+        }
+      }
+      const req = indexedDB.open('yesno-notify', 1);
+      req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) {} };
+      req.onsuccess = () => {
+        try { req.result.transaction('kv', 'readwrite').objectStore('kv').put({ savedAt: Date.now(), data }, 'mirror'); } catch (e) {}
+      };
+    } catch (e) { /* best effort */ }
+  }
+  function scheduleNotifyMirror() {
+    clearTimeout(notifyMirrorTimer);
+    notifyMirrorTimer = setTimeout(writeNotifyMirror, 600);
+  }
+
   function scheduleCloudSync() {
+    scheduleNotifyMirror();
     if (!getCloudConfig()) return;
     clearTimeout(cloudSyncTimer);
     cloudSyncTimer = setTimeout(syncToCloud, 800);
@@ -12808,6 +12842,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('badgesBtn').addEventListener('click', showBadges);
   document.getElementById('settingsBtn').addEventListener('click', showSettings);
   document.getElementById('challengeBanner').addEventListener('click', showChallengeMemo);
+  setTimeout(writeNotifyMirror, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNotifyMirror(); });
   document.getElementById('challengeStrip').addEventListener('click', () => {
     try {
       const a = activeChallengesAll().sort((x, y) => x.status.left - y.status.left)[0];

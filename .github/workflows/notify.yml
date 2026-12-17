@@ -26,5 +26,4 @@ jobs:
           SLOT: ${{ github.event.inputs.slot }}
           VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
           VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
-          CRED_PRIVATE_KEY: ${{ secrets.CRED_PRIVATE_KEY }}
-          NOTIFY_CREDS: ${{ secrets.NOTIFY_CREDS }}
+          NOTIFY_SUB: ${{ secrets.NOTIFY_SUB }}

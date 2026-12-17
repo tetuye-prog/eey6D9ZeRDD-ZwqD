@@ -61,18 +61,116 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// ---- scheduled nudges (sent by the GitHub Actions "notify" workflow) ----
+// ---- scheduled nudges (the GitHub Actions "notify" workflow sends only the
+// time slot; the message is built here from the records the app mirrors into
+// IndexedDB, so nothing about the records ever leaves the phone) ----
+function readMirror() {
+  return new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.open('yesno-notify', 1); } catch (e) { return resolve(null); }
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) {} };
+    req.onerror = () => resolve(null);
+    req.onsuccess = () => {
+      try {
+        const tx = req.result.transaction('kv', 'readonly');
+        const g = tx.objectStore('kv').get('mirror');
+        g.onsuccess = () => resolve(g.result || null);
+        g.onerror = () => resolve(null);
+      } catch (e) { resolve(null); }
+    };
+  });
+}
+
+function buildNudge(slot, mirror) {
+  const TITLE = { morning: '🌅 今日の予想', noon: '☀️ お昼のひとこと', evening: '🌇 夕方のひとこと', night: '🌙 今日の確定' };
+  if (!mirror || !mirror.data) return { title: TITLE[slot] || 'Yes/No Calendar', body: 'アプリを開いて、今日の記録を確認しましょう。' };
+  const data = mirror.data;
+  const get = (k) => { try { return data[k] == null ? null : JSON.parse(data[k]); } catch (e) { return data[k]; } };
+  const now = new Date();
+  const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), H = now.getHours();
+  const NAME = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+  const GOOD = { a: 'no', b: 'no', c: 'yes', d: 'yes' };
+  const ACT = { a: '誘惑に流されない', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
+  const cals = ['a', 'b', 'c', 'd'].filter(c => c !== 'a' || data['yesno:calendar-enabled'] !== 'false');
+  const pad = (n) => String(n).padStart(2, '0');
+  const entryOf = (cal, y, m, d) => {
+    const month = get(cal === 'a' ? `yesno:${y}-${pad(m + 1)}` : `yesno:${cal}:${y}-${pad(m + 1)}`) || {};
+    return month[d] !== undefined ? month[d] : month[String(d)];
+  };
+  const ansOf = (e) => (!e ? undefined : typeof e === 'string' ? e : e.a);
+  const isPred = (e) => !!(e && typeof e === 'object' && e.p);
+  const streak = (cal) => {
+    let n = 0;
+    for (let i = 1; i < 400; i++) {
+      const dt = new Date(Y, M, D - i);
+      const e = entryOf(cal, dt.getFullYear(), dt.getMonth(), dt.getDate());
+      if (!ansOf(e) || isPred(e) || ansOf(e) !== GOOD[cal]) break;
+      n++;
+    }
+    return n;
+  };
+  const challenge = (cal) => {
+    const c = get(`yesno:challenge:${cal}`);
+    if (!c || c.cleared || !c.totalDays) return null;
+    const done = c.completedDays || 0;
+    return { done, left: Math.max(0, c.totalDays - done), total: c.totalDays };
+  };
+  const items = [];
+  for (const cal of cals) {
+    const e = entryOf(cal, Y, M, D);
+    const a = ansOf(e);
+    if (a && !isPred(e)) continue;
+    items.push({ cal, state: !a ? 'none' : a === GOOD[cal] ? 'good' : 'bad', n: streak(cal), ch: challenge(cal) });
+  }
+  if (!items.length) return { title: '🎉 今日は全部確定済み', body: 'おつかれさまでした。明日もこの調子で。', quiet: true };
+  const pick = (arr) => arr[(D + H + items.length) % arr.length];
+  const T = (nm, act, n) => ({
+    morning: {
+      none: [`${nm}: 今日の予想がまだです。「${act}」予想で一日を始めましょう`, `${nm}: まず予想を1つ。決めるだけで行動が変わります`],
+      good: [`${nm}: 予想は◎。${n ? `連続${n}日、` : ''}いいスタートです`, `${nm}: 「${act}」予想、その気持ちのまま1日を`],
+      bad: [`${nm}: 予想は崩れる側。今日できる小さな工夫を1つだけ決めませんか`, `${nm}: まだ朝です。予想を「${act}」に変えてもOK`]
+    },
+    noon: {
+      none: [`${nm}: 午後の前に、今日の予想を入れておきましょう`],
+      good: [`${nm}: 午前は順調ですか?予想どおり午後も守りましょう`, `${nm}: 半分まで来ました。この調子で`],
+      bad: [`${nm}: 予想は崩れる側。でもまだ半日あります。守る側に変えられます`, `${nm}: 午後のどこかで「${act}」時間を5分だけ作りましょう`]
+    },
+    evening: {
+      none: [`${nm}: 夕方です。今日の予想・確定のどちらかを入れましょう`],
+      good: [`${nm}: ここからが本番の時間帯。予想どおり守り切りましょう`, `${nm}: 夜まであと少し。${n ? `連続${n + 1}日目が見えています` : '今日を「できた日」に'}`],
+      bad: [`${nm}: 夕方からでも間に合います。今日は「${act}」で締めませんか`, `${nm}: 予想より良い結果にする最後のチャンスです`]
+    },
+    night: {
+      none: [`${nm}: 今日の結果を確定しましょう`],
+      good: [`${nm}: 予想どおりなら確定を入れて${n ? `連続${n + 1}日` : '今日を記録'}に`, `${nm}: 守れた日はすぐ確定。気持ちよく一日を終えましょう`],
+      bad: [`${nm}: 今日の確定を入れて、明日の作戦を1つ決めましょう`, `${nm}: 結果はどうでしたか?確定を入れて、明日は新しい1日に`]
+    }
+  });
+  const order = { bad: 0, none: 1, good: 2 };
+  items.sort((x, y) => (y.ch ? 1 : 0) - (x.ch ? 1 : 0) || order[x.state] - order[y.state]);
+  const s = TITLE[slot] ? slot : (H < 10 ? 'morning' : H < 15 ? 'noon' : H < 20 ? 'evening' : 'night');
+  const body = items.slice(0, 3).map(it => {
+    let line = pick(T(NAME[it.cal], ACT[it.cal], it.n)[s][it.state]);
+    if (it.ch) line += ` 🔥チャレンジ${Math.min(it.ch.total, it.ch.done + 1)}日目・あと${it.ch.left}日`;
+    return line;
+  }).join('\n');
+  return { title: (items.some(i => i.ch) ? '🔥チャレンジ中 ' : '') + TITLE[s], body };
+}
+
 self.addEventListener('push', (event) => {
   let d = {};
-  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
-  const title = d.title || 'Yes/No Calendar';
-  event.waitUntil(self.registration.showNotification(title, {
-    body: d.body || '',
-    tag: d.tag || 'yesno-nudge',
-    renotify: true,
-    icon: './icon-192.png',
-    badge: './icon-192.png',
-    data: { url: './' }
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
+  event.waitUntil(readMirror().then((mirror) => {
+    const n = d.title ? d : buildNudge(d.slot, mirror);
+    return self.registration.showNotification(n.title, {
+      body: n.body || '',
+      tag: 'yesno-nudge',
+      renotify: !n.quiet,
+      silent: !!n.quiet,
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { url: './' }
+    });
   }));
 });
 
