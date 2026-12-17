@@ -3299,6 +3299,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 <script>
 const APP_VERSION = '2026.12.18-409';
 const APP_CHANGELOG = [
+  '前日に「明日の予想」を入れていても、朝の通知が「今日の予想がまだです」と出てしまう不具合を直しました。通知の文面を作るときに、前日に入れた明日の予想も今日の予想として扱います。',
   '今夜の7つの改善。①[表示] メモを書いた日のマスに小さな点を表示。②[動作] 確定のあと、今日まだ記録していないカレンダーがあれば「次は◯◯ ›」を出し、1タップでそのカレンダーの今日の記録を開く。③[設定] 朝の「詳しい提案」(今月の目標・もしもプラン・先週の同じ曜日)のオン/オフを追加(この端末だけ)。④[ポップアップ] 朝の「昨日のふりかえり」に昨日のメモを表示。今日のまとめの「できなかった」行の記号を⚠️から🌱に。⑤[記録] 「あなたの記録」に平日(月〜金)と土日の達成率の比べ方を追加。⑥[お祝い] 連続日数が自己ベストを超えた日に、今日のまとめでお祝い。⑦[後押し] 朝の画面に「先週の同じ曜日」の結果と、今日の小さな目標を表示。',
   '通知の上部アイコンを魚🐟の形に変えました。チャレンジ中の通知は、魚に小さな炎が付いた形になります。',
   '通知が届いたときに画面上部(ステータスバー)に出る小さなアイコンを、ただの四角から「✓付きのカレンダー」の形に変えました。チャレンジ中の通知では「炎」の形になります。',
@@ -12766,7 +12767,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const k = localStorage.key(i);
         if (!k || !k.startsWith('yesno:')) continue;
         const m = k.match(/(\d{4}-\d{2})$/);
-        if ((m && keep.has(m[1]) && /^yesno:([a-d]:)?\d{4}-\d{2}$/.test(k)) || k.startsWith('yesno:challenge:') || k === 'yesno:calendar-enabled') {
+        if ((m && keep.has(m[1]) && /^yesno:([a-d]:)?\d{4}-\d{2}$/.test(k)) || k.startsWith('yesno:challenge:') || k.startsWith('yesno:tomorrow-pred:') || k === 'yesno:calendar-enabled') {
           data[k] = localStorage.getItem(k);
         }
       }

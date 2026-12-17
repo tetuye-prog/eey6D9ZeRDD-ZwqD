@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// badges: fish (v408)
+// badges: fish (v408) / tomorrow-pred aware (v409)
 // ---- scheduled nudges (the GitHub Actions "notify" workflow sends only the
 // time slot; the message is built here from the records the app mirrors into
 // IndexedDB, so nothing about the records ever leaves the phone) ----
@@ -127,9 +127,16 @@ function buildNudge(slot, mirror) {
     const done = c.completedDays || 0;
     return { done, left: Math.max(0, c.totalDays - done), total: c.totalDays };
   };
+  // a prediction entered the day before ("明日の予想") is stored under its
+  // own key until the app is opened on that day: treat it as today's prediction
+  const todayKey = `${Y}-${pad(M + 1)}-${pad(D)}`;
   const items = [];
   for (const cal of cals) {
-    const e = entryOf(cal, Y, M, D);
+    let e = entryOf(cal, Y, M, D);
+    if (!ansOf(e)) {
+      const tp = data[`yesno:tomorrow-pred:${cal}:${todayKey}`];
+      if (tp === 'yes' || tp === 'no') e = { a: tp, p: true };
+    }
     const a = ansOf(e);
     if (a && !isPred(e)) continue;
     items.push({ cal, state: !a ? 'none' : a === GOOD[cal] ? 'good' : 'bad', n: streak(cal), ch: challenge(cal) });
