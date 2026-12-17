@@ -663,6 +663,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .back-to-now { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4; vertical-align: middle; background: rgba(63,154,98,.14); color: #2f7a4d; border: 1px solid rgba(63,154,98,.45); }
   .back-to-now:active { transform: scale(.94); }
   .day-cell:has(.perfect-spark) { box-shadow: inset 0 0 0 1.5px rgba(255,196,40,.55), inset 0 0 10px rgba(255,214,90,.28); }
+  /* メモを書いた日のマスに小さな点。書き残した日が見えると、振り返りの手がかりになり、書く習慣にもつながる */
+  .memo-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: rgba(61,85,120,.55); pointer-events: none; z-index: 1; }
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
   .today-progress.tp-zero { color: #6b6b66; }
@@ -10274,6 +10276,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${weekAlcoholHtml}
         ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? `<span class="perfect-spark" title="${ALL_CALS.length}つ全部できた日">✨</span>` : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
+        ${(() => { try { return (!isFuture && ((getMemo(cal, year, month, day, 'confirmed') || '').trim() || (getMemo(cal, year, month, day, 'predicted') || '').trim())) ? '<span class="memo-dot" title="メモあり"></span>' : ''; } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
