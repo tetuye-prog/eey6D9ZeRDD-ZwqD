@@ -10792,6 +10792,30 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面: 先週の同じ曜日の結果を見せて、「今日は同じか、1つ上」という小さな目標を示す(責めずに、できた側を先に)
+  function buildMorningLastWeekHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY) || !getOptFlag(OPT_MORNING_PLAN_KEY)) return '';
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+      const WD = ['日', '月', '火', '水', '木', '金', '土'][d.getDay()];
+      let g = 0, n = 0;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        n++; if (isGoodAnswer(cal, a)) g++;
+      });
+      if (n < 3) return '';
+      let line;
+      if (g === n) line = `先週の${WD}曜日は${n}つ全部できた日でした ✨ 今日も同じ流れで、まず1つ目を早めに決めましょう。`;
+      else if (g === 0) line = `先週の${WD}曜日は難しい日でした。今日は先週より1つ上を目指して、いちばんやりやすい1つだけ、先に決めてみましょう。`;
+      else line = `先週の${WD}曜日は${n}つ中${g}つできました。今日は同じか、あと1つ上を目指して。まず1つ目を朝のうちに。`;
+      return `<div class="next-step-box"><div class="next-step-title">📅 先週の同じ曜日</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -10822,6 +10846,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${buildMorningNudgeHtml()}
         ${buildMorningIfThenHtml()}
         ${buildMorningGoalHtml()}
+        ${buildMorningLastWeekHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
