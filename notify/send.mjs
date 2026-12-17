@@ -4,7 +4,9 @@
 import webpush from 'web-push';
 
 const env = process.env;
-for (const k of ['VAPID_PUBLIC', 'VAPID_PRIVATE', 'NOTIFY_SUB']) {
+// public key (not secret): the same one the app subscribes with
+if (!env.VAPID_PUBLIC) env.VAPID_PUBLIC = 'BEkrSIWUTGTUOaJIgadVI7PXMpD99sG76VVZF_0MVfbF9gN-UwfV3VhW7j0kbnIOW0ZUkw0nBYsVfvLte65uKJM';
+for (const k of ['VAPID_PRIVATE', 'NOTIFY_SUB']) {
   if (!env[k]) { console.log(`skip: secret ${k} is not set yet`); process.exit(0); }
 }
 const H = new Date(Date.now() + 9 * 3600 * 1000).getUTCHours();   // hour in Japan
