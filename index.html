@@ -730,6 +730,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
   .yr-title { font-size: 12px; opacity: .75; margin-bottom: 5px; }
   .yr-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .yr-memo { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(43,43,40,0.15); font-size: 12.5px; line-height: 1.5; }
   .yr-chip { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: rgba(43,43,40,0.08); }
   .yr-chip i { font-style: normal; font-weight: 700; }
   .yr-chip.yr-good { background: rgba(76,175,122,.22); }
@@ -9500,7 +9501,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const good = !!answer && isGoodAnswer(cal, answer);
       const icon = answer ? iconForAnswer(cal, answer) : '⏳';
       const label = answer ? (answer === 'yes' ? 'Yes' : 'No') : 'Not yet';
-      const status = !answer ? '' : (predicted ? '🔮 ' : (good ? '✅ ' : '⚠️ '));
+      const status = !answer ? '' : (predicted ? '🔮 ' : (good ? '✅ ' : '🌱 '));
       const predMemo = (getMemo(cal, year, month, day, 'predicted') || '').trim();
       const confMemo = (getMemo(cal, year, month, day, 'confirmed') || '').trim();
       let memoHtml = '';
@@ -10604,8 +10605,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         return `<span class="yr-chip ${g ? 'yr-good' : 'yr-bad'}">${LABELS[cal]} <i>${g ? '✓' : '×'}</i></span>`;
       }).join('');
       if (!any) return '';
+      // 昨日書いた自分のメモを1つ見せる(できたカレンダーを優先)。できた日の気持ちよさを、今日の朝に思い出せる
+      let memoLine = '';
+      try {
+        const cand = [];
+        ALL_CALS.forEach(cal => {
+          const entry = getMonthData(cal, yy, ym)[yd];
+          const ans = ansOf(entry);
+          if (!ans || isPredicted(entry)) return;
+          const memo = (getMemo(cal, yy, ym, yd, 'confirmed') || '').trim();
+          if (memo) cand.push({ cal, memo, g: isGoodAnswer(cal, ans) });
+        });
+        cand.sort((x, y2) => (y2.g ? 1 : 0) - (x.g ? 1 : 0));
+        if (cand.length) {
+          const c0 = cand[0];
+          const shown = c0.memo.length > 50 ? c0.memo.slice(0, 50) + '…' : c0.memo;
+          memoLine = `<div class="yr-memo">📝 昨日の${LABELS[c0.cal]}のメモ「${escapeHtml(shown)}」<br>${c0.g ? 'この感じを、今日ももう一度。' : '今日はここから、また1つずつ。'}</div>`;
+        }
+      } catch (e) {}
       const msg = good === ALL_CALS.length ? `昨日は${ALL_CALS.length}つ全部できた日でした ✨` : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は${ALL_CALS.length}つのうち${good}つできました`);
-      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div></div>`;
+      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div>${memoLine}</div>`;
     } catch (e) { return ''; }
   }
 
