@@ -9824,10 +9824,43 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🌟</span> 通算${hit}回「できた」を達成!<span class="milestone-note">一回一回の「できた」が、${hit}回分の積み重ねになりました。</span></div>`;
     } catch (e) { return ''; }
   }
+  // 今日より前までの、そのカレンダーの最長連続日数(確定した「良い答え」の連続)。自己ベスト更新の判定用。読み取り専用
+  function bestStreakBeforeDay(cal, year, month, day) {
+    const re = cal === 'a' ? /^yesno:(\d{4})-(\d{2})$/ : new RegExp('^yesno:' + cal + ':(\\d{4})-(\\d{2})$');
+    let earliest = null;
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = re.exec(localStorage.key(i) || '');
+      if (m) { const v = +m[1] * 12 + (+m[2] - 1); if (earliest === null || v < earliest) earliest = v; }
+    }
+    if (earliest === null) return 0;
+    const end = new Date(year, month, day);
+    let d = new Date(Math.floor(earliest / 12), earliest % 12, 1);
+    let run = 0, best = 0;
+    while (d < end) {
+      const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+      const a = ansOf(e);
+      if (a && !isPredicted(e) && isGoodAnswer(cal, a)) { run++; if (run > best) best = run; } else run = 0;
+      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+    }
+    return best;
+  }
+  // 今日のまとめ: 連続日数が、これまでの自己ベストを超えた日のお祝い(連続5日以上・以前に3日以上の記録があるときだけ)
+  function buildBestStreakBannerHtml(year, month, day) {
+    try {
+      const hits = todayStreakInfo(year, month, day).filter(x => {
+        if (x.st < 5) return false;
+        const old = bestStreakBeforeDay(x.cal, year, month, day);
+        x.old = old;
+        return old >= 3 && x.st > old;
+      });
+      if (!hits.length) return '';
+      return hits.map(x => `<div class="perfect-banner perfect-milestone best-streak-banner"><span class="perfect-banner-icon">🏆</span> ${x.name} 自己ベスト更新! 連続${x.st}日<span class="milestone-note">これまでの最長は${x.old}日でした。昨日までの自分を、今日の1回で超えました。</span></div>`).join('');
+    } catch (e) { return ''; }
+  }
   function playStreakMilestoneCelebration(year, month, day) {
     try {
       const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (todayStreakInfo(year, month, day).some(x => x.hit)) {
+      if (todayStreakInfo(year, month, day).some(x => x.hit) || buildBestStreakBannerHtml(year, month, day)) {
         vibrateLight([40, 60, 40, 60, 120]);
         if (!reduce) playConfettiBurst();
       }
@@ -9845,6 +9878,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
       ${buildStreakMilestoneBannerHtml(year, month, day)}
+      ${buildBestStreakBannerHtml(year, month, day)}
       ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
