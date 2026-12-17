@@ -3145,6 +3145,11 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     100% { transform: translate(0, 120vh) rotate(360deg); opacity: 0.9; }
   }
 
+  .nudge-banner { position: relative; margin: 0 0 10px; padding: 10px 34px 10px 12px; border-radius: 12px;
+    background: #eaf2fb; border: 1px solid #9cbbe0; color: #1f3a5c; font-size: 13.5px; line-height: 1.5; white-space: pre-line; }
+  .nudge-banner .nb-title { font-weight: 800; margin-bottom: 2px; }
+  .nudge-banner .nb-time { font-size: 11px; opacity: 0.7; margin-left: 6px; font-weight: 400; }
+  .nudge-banner .nb-close { position: absolute; top: 4px; right: 6px; border: none; background: none; font-size: 20px; color: #1f3a5c; cursor: pointer; }
   /* ---- Challenge-mode strip (always visible while a challenge runs) ---- */
   .challenge-strip {
     margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer;
@@ -3176,6 +3181,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 <body>
 <div class="wrap">
   <div class="challenge-strip" id="challengeStrip" style="display:none" role="button" tabindex="0"></div>
+  <div class="nudge-banner" id="nudgeBanner" style="display:none"></div>
   <button type="button" class="debug-pencil-btn" id="debugModeBtn" aria-pressed="false" aria-label="セッティングモード(オフ)" title="セッティングモード">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
@@ -3283,8 +3289,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-404';
+const APP_VERSION = '2026.12.17-405';
 const APP_CHANGELOG = [
+  '届いた定時のひとこと通知を、アプリを開いたときに画面の上にも表示するようにしました(×で閉じられます)。アプリを開くと、通知とアイコンの数字は自動で消えます。',
   '定時のひとこと通知を、クラウド同期なしで使えるようにしました。通知の文面はスマホの中の記録から作るため、記録が外に出ることはありません。全部確定済みの日は「🎉今日は全部確定済み」と音なしで届きます。',
   '通知をオンにする操作で、途中の手順(①〜⑤)を表示し、うまくいかないときは理由をポップアップで出すようにしました。止まってしまう箇所には時間切れを設けました。設定画面に「通知の状態(許可済み/ブロック中/未設定)」も表示します。',
   '定時のひとこと通知を追加しました(⚙️ Settings の「🔔 定時のひとこと通知」)。朝7:30ごろ・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、カレンダーごとの予想の内容(未入力/できる予想/崩れる予想)・連続日数・チャレンジの残り日数に合わせたメッセージが届き、アプリのアイコンに通知の点が付きます。その日の確定を入れたカレンダーには送らず、全部確定済みなら通知しません。',
@@ -7960,6 +7967,47 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   applyCellMarksOpt();
 
+
+  // ---- show the latest nudge inside the app, and clear the icon badge ----
+  const NUDGE_SEEN_KEY = 'yesno:nudge-seen-at';
+  function readIdb(key) {
+    return new Promise(resolve => {
+      try {
+        const req = indexedDB.open('yesno-notify', 1);
+        req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) {} };
+        req.onerror = () => resolve(null);
+        req.onsuccess = () => {
+          try {
+            const g = req.result.transaction('kv', 'readonly').objectStore('kv').get(key);
+            g.onsuccess = () => resolve(g.result || null); g.onerror = () => resolve(null);
+          } catch (e) { resolve(null); }
+        };
+      } catch (e) { resolve(null); }
+    });
+  }
+  async function showLatestNudge() {
+    const el = document.getElementById('nudgeBanner');
+    if (!el) return;
+    try {
+      // opening the app clears the notifications (and the number on the icon)
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && reg.getNotifications) (await reg.getNotifications()).forEach(n => n.close());
+      }
+      if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {});
+    } catch (e) { /* ignore */ }
+    const n = await readIdb('lastNudge');
+    const seen = Number(localStorage.getItem(NUDGE_SEEN_KEY) || 0);
+    const fresh = n && n.at && (Date.now() - n.at) < 8 * 3600 * 1000 && new Date(n.at).toDateString() === new Date().toDateString();
+    if (!fresh || n.at <= seen) { el.style.display = 'none'; return; }
+    const t = new Date(n.at);
+    el.innerHTML = `<div class="nb-title">🔔 ${escapeHtml(n.title)}<span class="nb-time">${t.getHours()}:${String(t.getMinutes()).padStart(2, '0')}</span></div>${escapeHtml(n.body)}<button type="button" class="nb-close" aria-label="閉じる">×</button>`;
+    el.style.display = '';
+    el.querySelector('.nb-close').addEventListener('click', () => {
+      try { localStorage.setItem(NUDGE_SEEN_KEY, String(n.at)); } catch (e) {}
+      el.style.display = 'none';
+    });
+  }
   // ---- Scheduled nudge notifications ------------------------------------
   // The phone subscribes to Web Push here; the subscription travels with the
   // (encrypted) cloud sync, and a GitHub Actions job sends the morning /
@@ -12843,7 +12891,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('settingsBtn').addEventListener('click', showSettings);
   document.getElementById('challengeBanner').addEventListener('click', showChallengeMemo);
   setTimeout(writeNotifyMirror, 1500);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNotifyMirror(); });
+  setTimeout(showLatestNudge, 800);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNotifyMirror(); else showLatestNudge(); });
   document.getElementById('challengeStrip').addEventListener('click', () => {
     try {
       const a = activeChallengesAll().sort((x, y) => x.status.left - y.status.left)[0];

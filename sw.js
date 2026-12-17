@@ -81,6 +81,17 @@ function readMirror() {
   });
 }
 
+// keep the latest message so the app can show it when it is opened
+function saveLastNudge(n) {
+  try {
+    const req = indexedDB.open('yesno-notify', 1);
+    req.onupgradeneeded = () => { try { req.result.createObjectStore('kv'); } catch (e) {} };
+    req.onsuccess = () => {
+      try { req.result.transaction('kv', 'readwrite').objectStore('kv').put({ title: n.title, body: n.body || '', at: Date.now() }, 'lastNudge'); } catch (e) {}
+    };
+  } catch (e) { /* ignore */ }
+}
+
 function buildNudge(slot, mirror) {
   const TITLE = { morning: '🌅 今日の予想', noon: '☀️ お昼のひとこと', evening: '🌇 夕方のひとこと', night: '🌙 今日の確定' };
   if (!mirror || !mirror.data) return { title: TITLE[slot] || 'Yes/No Calendar', body: 'アプリを開いて、今日の記録を確認しましょう。' };
@@ -162,6 +173,7 @@ self.addEventListener('push', (event) => {
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
   event.waitUntil(readMirror().then((mirror) => {
     const n = d.title ? d : buildNudge(d.slot, mirror);
+    saveLastNudge(n);
     return self.registration.showNotification(n.title, {
       body: n.body || '',
       tag: 'yesno-nudge',
