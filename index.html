@@ -725,6 +725,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .wk-note { font-size: 11.5px; opacity: .75; margin-top: 4px; line-height: 1.5; text-align: left; }
   .wk-effect { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90,160,110,0.12); font-size: 12.5px; line-height: 1.55; text-align: left; }
   .wk-note-inline { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
+  #weekdayWeekendSection .wd-val { width: 7.6em; white-space: nowrap; }
   #lifetimeSection .wd-val { width: 7.2em; white-space: nowrap; }
   .evening-hint { font-style: normal; font-size: 12px; line-height: 1.5; margin-top: 4px; padding: 5px 10px; border-radius: 10px; background: rgba(90,160,110,0.14); color: var(--ink-soft); text-align: center; }
   .yr-box { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: rgba(43,43,40,0.06); text-align: left; }
@@ -9346,6 +9347,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return '<div class="wk-grid">' + rows + '</div><div class="wk-comment">' + comment + '</div><div class="wk-comment" style="font-size:11px;opacity:.8">🟢✓ 良い日(目標どおり) / 🟠× 崩れた日(お酒を飲んだ・運動しなかった等)<br>点線は未来の日 / ↑↓は先週の同じ曜日までとの比較</div>';
   }
 
+  // 「あなたの記録」用: 直近8週の「平日(月〜金)」と「土日」の達成率の比べ方。崩れやすい側に、責めずに一歩を添える。読み取り専用
+  function buildWeekdayWeekendHtml() {
+    const now = new Date();
+    const t = { wd: { g: 0, n: 0 }, we: { g: 0, n: 0 } };
+    for (let k = 1; k <= 56; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      const bucket = (d.getDay() === 0 || d.getDay() === 6) ? t.we : t.wd;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        bucket.n++; if (isGoodAnswer(cal, a)) bucket.g++;
+      });
+    }
+    if (t.wd.n < 20 || t.we.n < 8) return '<div class="hm-summary">記録がたまると、平日と土日の比べ方が見られます(直近8週・土日は8回分から)</div>';
+    const rw = Math.round(t.wd.g / t.wd.n * 100), re = Math.round(t.we.g / t.we.n * 100);
+    const row = (name, o, r, best) => `<div class="wd-row${best ? ' wd-best' : ''}"><span class="wd-name">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${r}%"></span></span><span class="wd-val">${r}% (${o.g}/${o.n})</span></div>`;
+    let note;
+    if (re <= rw - 10) note = `土日は平日より${rw - re}ポイント低めです。金曜のうちに「土日の最初の1つ」を決めておくと、流れを作りやすくなります。`;
+    else if (re >= rw + 10) note = `土日の方が${re - rw}ポイント高めです。休みの日の良い流れを、平日の朝にも少し分けてあげましょう。`;
+    else note = '平日と土日で、ほぼ同じペースです。曜日に左右されない安定した流れができています。';
+    return `${row('平日', t.wd, rw, rw >= re)}${row('土日', t.we, re, re > rw)}<div class="wk-note">${note}</div>`;
+  }
+
   function showUnifiedStatsPopup() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -9417,6 +9443,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="recoverySection">
         <div class="stats-section-title">💪 立て直し力(崩れた翌日にできた割合)</div>
         ${(() => { try { return buildRecoveryPowerHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="weekdayWeekendSection">
+        <div class="stats-section-title">🗓 平日(月〜金)と土日の比べ方(直近8週)</div>
+        ${(() => { try { return buildWeekdayWeekendHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
