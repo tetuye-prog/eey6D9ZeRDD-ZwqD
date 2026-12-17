@@ -664,6 +664,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .back-to-now:active { transform: scale(.94); }
   .day-cell:has(.perfect-spark) { box-shadow: inset 0 0 0 1.5px rgba(255,196,40,.55), inset 0 0 10px rgba(255,214,90,.28); }
   /* メモを書いた日のマスに小さな点。書き残した日が見えると、振り返りの手がかりになり、書く習慣にもつながる */
+  .next-cal-chip { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 40; padding: 9px 16px; border-radius: 999px; border: 0; font: inherit; font-size: 14px; font-weight: 700; color: #fff; background: #3f9a62; box-shadow: 0 4px 14px rgba(0,0,0,.25); animation: next-chip-in .25s ease-out; -webkit-tap-highlight-color: transparent; }
+  .next-cal-chip:active { transform: translateX(-50%) scale(.95); }
+  @keyframes next-chip-in { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .next-cal-chip { animation: none; } }
   .memo-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: rgba(61,85,120,.55); pointer-events: none; z-index: 1; }
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
@@ -7598,6 +7602,49 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     updateCalendarMood();
     setupMemoSection(day);
     checkAndAwardDailyPoints();
+    try { if (value !== null && monthData[day]) showNextCalChip(Number(day)); } catch (e) {}
+  }
+
+  // 確定のあと、今日まだ記録していないカレンダーがあれば「次は◯◯ ›」を小さく出す。タップでそのカレンダーの今日の記録をすぐ開く(記録が速く楽になる)
+  let nextCalChipTimer = null;
+  function showNextCalChip(day) {
+    const now = new Date();
+    if (day !== now.getDate() || current.getFullYear() !== now.getFullYear() || current.getMonth() !== now.getMonth()) return;
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const order = ['a', 'b', 'c', 'd'];
+    const left = order.filter(cal => {
+      if (cal === activeCal || !isCalendarEnabled(cal)) return false;
+      const e = getMonthData(cal, now.getFullYear(), now.getMonth())[day];
+      const a = ansOf(e);
+      return !a || (isPredicted(e) && now.getHours() >= 18);
+    });
+    const old = document.getElementById('nextCalChip');
+    if (old) old.remove();
+    if (nextCalChipTimer) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; }
+    if (!left.length) return;
+    // 並び順で、いまのカレンダーの次にあたるものを選ぶ
+    const idx = order.indexOf(activeCal);
+    const next = left.find(c => order.indexOf(c) > idx) || left[0];
+    let tries = 0;
+    nextCalChipTimer = setInterval(() => {
+      tries++;
+      if (tries > 24) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; return; }
+      if (modalOverlay.classList.contains('active')) return; // ポップアップが閉じてから出す
+      clearInterval(nextCalChipTimer); nextCalChipTimer = null;
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.id = 'nextCalChip'; chip.className = 'next-cal-chip';
+      chip.textContent = `次は ${NAMES[next]} ›(あと${left.length}つ)`;
+      chip.addEventListener('click', () => {
+        chip.remove();
+        if (modalOverlay.classList.contains('active') || !isCalendarEnabled(next)) return;
+        vibrateLight(15);
+        const needSwitch = next !== activeCal;
+        if (needSwitch) switchToCalendar(next);
+        setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === next) openModal(day); }, needSwitch ? 350 : 0);
+      });
+      document.body.appendChild(chip);
+      setTimeout(() => { try { chip.remove(); } catch (e) {} }, 6000);
+    }, 500);
   }
 
   function setAnswerForCal(cal, day, value, isEditingToday) {
