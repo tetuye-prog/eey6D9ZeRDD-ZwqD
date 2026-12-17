@@ -165,7 +165,7 @@ function buildNudge(slot, mirror) {
     if (it.ch) line += ` 🔥チャレンジ${Math.min(it.ch.total, it.ch.done + 1)}日目・あと${it.ch.left}日`;
     return line;
   }).join('\n');
-  return { title: (items.some(i => i.ch) ? '🔥チャレンジ中 ' : '') + TITLE[s], body };
+  return { title: (items.some(i => i.ch) ? '🔥チャレンジ中 ' : '') + TITLE[s], body, challenge: items.some(i => i.ch) };
 }
 
 self.addEventListener('push', (event) => {
@@ -180,7 +180,8 @@ self.addEventListener('push', (event) => {
       renotify: !n.quiet,
       silent: !!n.quiet,
       icon: './icon-192.png',
-      badge: './icon-192.png',
+      // status-bar icon: Android uses only the shape (white on transparent)
+      badge: n.challenge ? './badge-flame-96.png' : './badge-96.png',
       data: { url: './' }
     });
   }));

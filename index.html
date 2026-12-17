@@ -3289,8 +3289,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-406';
+const APP_VERSION = '2026.12.17-407';
 const APP_CHANGELOG = [
+  '通知が届いたときに画面上部(ステータスバー)に出る小さなアイコンを、ただの四角から「✓付きのカレンダー」の形に変えました。チャレンジ中の通知では「炎」の形になります。',
   '横スワイプでカレンダーを切り替えにくいことがあったのを直しました。チャレンジ中の帯で画面が縦に長くなり、指が少し斜めに動くと縦スクロール扱いになってスワイプが無視されていました。斜め気味のスワイプでも横の動きがはっきりしていれば切り替わり、グリッドの外(帯や見出しの上)からでもスワイプできます。チャレンジ中の帯も少しコンパクトにしました。',
   '届いた定時のひとこと通知を、アプリを開いたときに画面の上にも表示するようにしました(×で閉じられます)。アプリを開くと、通知とアイコンの数字は自動で消えます。',
   '定時のひとこと通知を、クラウド同期なしで使えるようにしました。通知の文面はスマホの中の記録から作るため、記録が外に出ることはありません。全部確定済みの日は「🎉今日は全部確定済み」と音なしで届きます。',
@@ -8076,7 +8077,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   async function showTestNotification() {
     const reg = await navigator.serviceWorker.ready;
-    return reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'yesno-test' });
+    return reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'badge-96.png', tag: 'yesno-test' });
   }
   function notifySettingsHtml() {
     return `
@@ -8132,7 +8133,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           if (p !== 'granted') throw new Error('通知が許可されていません(状態: ' + p + ')。スマホの設定でこのアプリの通知をオンにしてください。');
         }
         const reg = await withTimeout(navigator.serviceWorker.ready, 15000, 'Service Worker の起動');
-        await reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'yesno-test' });
+        await reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'badge-96.png', tag: 'yesno-test' });
         st.textContent = '✅ テスト通知を出しました(画面上部の通知を確認してください)。';
       } catch (e) {
         const m = 'テスト通知に失敗しました: ' + (e && e.message ? e.message : e);
