@@ -60,3 +60,27 @@ self.addEventListener('fetch', (event) => {
     ]).catch(() => fromCache())
   );
 });
+
+// ---- scheduled nudges (sent by the GitHub Actions "notify" workflow) ----
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { body: event.data ? event.data.text() : '' }; }
+  const title = d.title || 'Yes/No Calendar';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: d.body || '',
+    tag: d.tag || 'yesno-nudge',
+    renotify: true,
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    data: { url: './' }
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) { if ('focus' in c) return c.focus(); }
+    if (self.clients.openWindow) return self.clients.openWindow('./');
+  })());
+});

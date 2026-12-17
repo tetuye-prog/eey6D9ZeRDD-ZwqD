@@ -1,0 +1,30 @@
+name: notify
+on:
+  schedule:
+    - cron: '25 22 * * *'   # 07:25 JST  morning (prediction)
+    - cron: '25 3 * * *'    # 12:25 JST  noon
+    - cron: '55 8 * * *'    # 17:55 JST  evening
+    - cron: '25 12 * * *'   # 21:25 JST  night (confirm)
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: 'morning / noon / evening / night (empty = by time)'
+        required: false
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm install --no-audit --no-fund
+        working-directory: notify
+      - run: node send.mjs
+        working-directory: notify
+        env:
+          SLOT: ${{ github.event.inputs.slot }}
+          VAPID_PUBLIC: ${{ secrets.VAPID_PUBLIC }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
+          CRED_PRIVATE_KEY: ${{ secrets.CRED_PRIVATE_KEY }}
+          NOTIFY_CREDS: ${{ secrets.NOTIFY_CREDS }}

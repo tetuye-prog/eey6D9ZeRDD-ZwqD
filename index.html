@@ -3283,8 +3283,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-401';
+const APP_VERSION = '2026.12.17-402';
 const APP_CHANGELOG = [
+  '定時のひとこと通知を追加しました(⚙️ Settings の「🔔 定時のひとこと通知」)。朝7:30ごろ・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、カレンダーごとの予想の内容(未入力/できる予想/崩れる予想)・連続日数・チャレンジの残り日数に合わせたメッセージが届き、アプリのアイコンに通知の点が付きます。その日の確定を入れたカレンダーには送らず、全部確定済みなら通知しません。',
   'チャレンジ中モードを追加しました。どれかのカレンダーでチャレンジ中は、①画面のいちばん上に「🔥チャレンジ中」の帯(何日目・ゴールまであと何日・今日の状況・進み具合に合わせた励まし・チャレンジの目的)を常に表示、②アプリのアイコン(タブ・最近使ったアプリの表示)と上部の色を「🔥チャレンジ中」用に変更、③朝の画面に「✊今日も守ると宣言する」ボタンを表示します。今日の予想が崩れる側のときは、予想を見直すよう声をかけます。',
   '今夜の7つの改善。①[表示] 全部できた日(パーフェクトデー)のマスに金色の淡い光を追加(✨のツールチップ表示も修正)。②[動作] 過去・未来の月を見ているとき、月の見出しの「今月へ」で1タップで今月に戻れる。③[設定] 「マスの✨とn/4の表示」のオン/オフを追加(この端末だけ)。④[ポップアップ] 明日の予想の確認画面に、予想の中身に合わせた「明日に向けて」のひとこと。⑤[記録] 月ごとの達成率に「今月は今年のベストまであとNポイント」を追加。⑥[お祝い] 通算の「できた」回数が50・100・200…回に届いた日に、今日のまとめでお祝い。⑦[後押し] 朝の画面に、直近14日で崩れやすいカレンダー向けの「今日のもしもプラン」(もし〜なら→〜する)を追加。',
   '今夜の7つの改善。①[表示] 月の見出しの横に、その月のパーフェクトデー(全部できた日)の数を✨Nで表示。②[動作] 今日のまとめの各カレンダーの行をタップすると、その記録をすぐ開き直せる。③[設定] 「今月の目標(達成率)」を70/80/90%から選べる(朝の画面とまとめに反映)。④[ポップアップ] 今日のまとめに、明日の曜日に崩れやすいカレンダーへの事前のやさしい一歩を追加。⑤[記録] 「あなたの記録」にカレンダーごとの今月の達成率と先月との比べ方を追加。⑥[お祝い] 連続日数の節目に3日・21日を追加し、節目ごとのひとことを表示。⑦[後押し] できなかった日のまとめに、過去に「できた」日の自分のメモを表示。',
@@ -7956,6 +7957,113 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     try { document.documentElement.classList.toggle('no-cell-marks', !getOptFlag(OPT_CELLMARKS_KEY)); } catch (e) {}
   }
   applyCellMarksOpt();
+
+  // ---- Scheduled nudge notifications ------------------------------------
+  // The phone subscribes to Web Push here; the subscription travels with the
+  // (encrypted) cloud sync, and a GitHub Actions job sends the morning /
+  // noon / evening / night message. The setup code below carries the cloud
+  // Bin ID + API key encrypted with the job's public key (only the job can
+  // read it).
+  const NOTIFY_VAPID_PUBLIC = 'BEkrSIWUTGTUOaJIgadVI7PXMpD99sG76VVZF_0MVfbF9gN-UwfV3VhW7j0kbnIOW0ZUkw0nBYsVfvLte65uKJM';
+  const NOTIFY_RSA_SPKI = 'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkvqioNkzAjpvBOBrX8tP8uJ6bqtz9IO1n/ecwet7mLVueY6OnwK1m6SaoBwR9BybJIYh+lW7j+c06yJ2ith4BDuJ7VLEigNLKgjltBJ0SUnkmYfV1JvtKaaW/zGx87Pl49pzWqxKiNbsjBRiGB7QkSC4Y2Q7nk2/ATJC83yeZo8MmmOLXl1xH6yrVCGjF22LoMRfjBePQ+/wrTFK+xfj1FiDFs4JOQl1e//jxHlHUkf8c5pZxqtDnz/y9ZBg6JXkpEvv6Cy9llouoKZjT3OQJd5H18t59qDa+vcshBqooimtNR8KOW3Sowf0s6k44PBQ5KY46qKw1WDtg7qeqg1ZAQIDAQAB';
+  function urlB64ToUint8Array(b64) {
+    const pad = '='.repeat((4 - b64.length % 4) % 4);
+    const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, ch => ch.charCodeAt(0));
+  }
+  function notifySupported() {
+    return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  }
+  function notifyIsOn() {
+    try { return localStorage.getItem('yesno:notify-on') === '1' && !!localStorage.getItem('yesno:push-sub'); } catch (e) { return false; }
+  }
+  async function buildNotifySetupCode() {
+    const cfg = getCloudConfig();
+    if (!cfg) return '';
+    const key = await crypto.subtle.importKey('spki', base64ToBuf(NOTIFY_RSA_SPKI), { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['encrypt']);
+    const ct = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(JSON.stringify({ binId: cfg.binId, apiKey: cfg.apiKey })));
+    return bufToBase64(ct);
+  }
+  async function enableNotifications(statusEl) {
+    const say = (t) => { if (statusEl) statusEl.textContent = t; };
+    if (!notifySupported()) { say('この端末・ブラウザでは通知が使えません。'); return false; }
+    if (!getCloudConfig()) { say('通知にはクラウド同期(☁️ Setup)の設定が必要です。先に設定してください。'); return false; }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { say('通知が許可されませんでした。スマホの設定でこのアプリの通知を許可してください。'); return false; }
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(NOTIFY_VAPID_PUBLIC) });
+      localStorage.setItem('yesno:push-sub', JSON.stringify(sub));
+      localStorage.setItem('yesno:notify-on', '1');
+      await syncToCloud();
+      say('通知をオンにしました。');
+      return true;
+    } catch (e) {
+      say('通知の登録に失敗しました: ' + (e && e.message ? e.message : e));
+      return false;
+    }
+  }
+  async function disableNotifications() {
+    try { localStorage.setItem('yesno:notify-on', '0'); await syncToCloud(); } catch (e) { /* ignore */ }
+  }
+  async function showTestNotification() {
+    const reg = await navigator.serviceWorker.ready;
+    return reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'yesno-test' });
+  }
+  function notifySettingsHtml() {
+    return `
+      <div class="settings-row">
+        <span class="settings-label">🔔 定時のひとこと通知</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="notifyToggle" ${notifyIsOn() ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">朝7:30ごろ(予想)・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、予想の内容・連続日数・チャレンジに合わせたひとことが届きます(数分〜20分ほど遅れることがあります)。その日の確定を入れたカレンダーには送りません。</div>
+      <div class="modal-status" id="notifyStatus"></div>
+      <div id="notifyCodeBox" style="display:none">
+        <div class="modal-status">⬇ この「通知の設定コード」をコピーして、Claudeに送ってください(最初の1回だけ)。中身は暗号化されています。</div>
+        <textarea id="notifyCode" readonly style="width:100%;height:70px;font-size:11px"></textarea>
+        <div class="modal-buttons"><button type="button" class="modal-yes" id="notifyCopyBtn">📋 コードをコピー</button></div>
+      </div>
+      <div class="modal-buttons"><button type="button" class="modal-no" id="notifyTestBtn">🔔 テスト通知を出す</button></div>`;
+  }
+  function bindNotifySettings() {
+    const tg = document.getElementById('notifyToggle');
+    if (!tg) return;
+    const st = document.getElementById('notifyStatus');
+    const showCode = async () => {
+      const code = await buildNotifySetupCode();
+      if (!code) return;
+      document.getElementById('notifyCode').value = code;
+      document.getElementById('notifyCodeBox').style.display = '';
+    };
+    if (notifyIsOn()) showCode();
+    tg.addEventListener('change', async () => {
+      if (tg.checked) {
+        const ok = await enableNotifications(st);
+        if (!ok) { tg.checked = false; return; }
+        showCode();
+      } else {
+        await disableNotifications();
+        st.textContent = '通知をオフにしました。';
+        document.getElementById('notifyCodeBox').style.display = 'none';
+      }
+    });
+    document.getElementById('notifyCopyBtn').addEventListener('click', async () => {
+      const ta = document.getElementById('notifyCode');
+      try { await navigator.clipboard.writeText(ta.value); st.textContent = 'コピーしました。Claudeに貼り付けて送ってください。'; }
+      catch (e) { ta.select(); document.execCommand('copy'); st.textContent = 'コピーしました。'; }
+    });
+    document.getElementById('notifyTestBtn').addEventListener('click', async () => {
+      try {
+        if (Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { st.textContent = '通知が許可されていません。'; return; } }
+        await showTestNotification(); st.textContent = 'テスト通知を出しました。';
+      } catch (e) { st.textContent = 'テスト通知に失敗しました: ' + (e && e.message ? e.message : e); }
+    });
+  }
+
   function showSettings() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -7966,7 +8074,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const debugOn = isDebugModeEnabled();
     const bgOn = isBgDecorEnabled();
     const syncOn = isSyncFeatureEnabled();
-    modalBody.innerHTML = `
+    modalBody.innerHTML = `${notifySettingsHtml()}
       <div class="settings-row">
         <span class="settings-label">サーバー連携</span>
         <label class="settings-toggle">
@@ -8116,6 +8224,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       });
     }
 
+    bindNotifySettings();
     document.getElementById('calendarEnabledToggle').addEventListener('change', (e) => {
       const isEnabled = e.target.checked;
       setCalendarEnabled(isEnabled);
