@@ -3283,8 +3283,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.17-402';
+const APP_VERSION = '2026.12.17-403';
 const APP_CHANGELOG = [
+  '通知をオンにする操作で、途中の手順(①〜⑤)を表示し、うまくいかないときは理由をポップアップで出すようにしました。止まってしまう箇所には時間切れを設けました。設定画面に「通知の状態(許可済み/ブロック中/未設定)」も表示します。',
   '定時のひとこと通知を追加しました(⚙️ Settings の「🔔 定時のひとこと通知」)。朝7:30ごろ・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、カレンダーごとの予想の内容(未入力/できる予想/崩れる予想)・連続日数・チャレンジの残り日数に合わせたメッセージが届き、アプリのアイコンに通知の点が付きます。その日の確定を入れたカレンダーには送らず、全部確定済みなら通知しません。',
   'チャレンジ中モードを追加しました。どれかのカレンダーでチャレンジ中は、①画面のいちばん上に「🔥チャレンジ中」の帯(何日目・ゴールまであと何日・今日の状況・進み具合に合わせた励まし・チャレンジの目的)を常に表示、②アプリのアイコン(タブ・最近使ったアプリの表示)と上部の色を「🔥チャレンジ中」用に変更、③朝の画面に「✊今日も守ると宣言する」ボタンを表示します。今日の予想が崩れる側のときは、予想を見直すよう声をかけます。',
   '今夜の7つの改善。①[表示] 全部できた日(パーフェクトデー)のマスに金色の淡い光を追加(✨のツールチップ表示も修正)。②[動作] 過去・未来の月を見ているとき、月の見出しの「今月へ」で1タップで今月に戻れる。③[設定] 「マスの✨とn/4の表示」のオン/オフを追加(この端末だけ)。④[ポップアップ] 明日の予想の確認画面に、予想の中身に合わせた「明日に向けて」のひとこと。⑤[記録] 月ごとの達成率に「今月は今年のベストまであとNポイント」を追加。⑥[お祝い] 通算の「できた」回数が50・100・200…回に届いた日に、今日のまとめでお祝い。⑦[後押し] 朝の画面に、直近14日で崩れやすいカレンダー向けの「今日のもしもプラン」(もし〜なら→〜する)を追加。',
@@ -7984,24 +7985,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const ct = await crypto.subtle.encrypt({ name: 'RSA-OAEP' }, key, new TextEncoder().encode(JSON.stringify({ binId: cfg.binId, apiKey: cfg.apiKey })));
     return bufToBase64(ct);
   }
+  function withTimeout(p, ms, label) {
+    return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error(label + ' が ' + Math.round(ms / 1000) + '秒たっても応答しません')), ms))]);
+  }
   async function enableNotifications(statusEl) {
-    const say = (t) => { if (statusEl) statusEl.textContent = t; };
-    if (!notifySupported()) { say('この端末・ブラウザでは通知が使えません。'); return false; }
-    if (!getCloudConfig()) { say('通知にはクラウド同期(☁️ Setup)の設定が必要です。先に設定してください。'); return false; }
-    const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { say('通知が許可されませんでした。スマホの設定でこのアプリの通知を許可してください。'); return false; }
+    // every step reports itself, and any failure is also shown as an alert
+    // so it can't go unnoticed
+    const say = (t) => { if (statusEl) { statusEl.textContent = t; statusEl.style.color = ''; } };
+    const fail = (t) => { if (statusEl) { statusEl.textContent = '⚠️ ' + t; statusEl.style.color = '#b3261e'; } try { alert(t); } catch (e) {} return false; };
     try {
-      const reg = await navigator.serviceWorker.ready;
+      say('① 対応状況を確認中…');
+      if (!('serviceWorker' in navigator)) return fail('この端末では通知が使えません(Service Worker 非対応)。');
+      if (!('PushManager' in window)) return fail('この端末では通知が使えません(Push 非対応)。');
+      if (!('Notification' in window)) return fail('この端末では通知が使えません(Notification 非対応)。');
+      if (!getCloudConfig()) return fail('通知にはクラウド同期(☁️ Setup)の設定が必要です。先に設定してください。');
+      say('② 通知の許可を確認中…(許可の確認が出たら「許可」を押してください)');
+      let perm = Notification.permission;
+      if (perm !== 'granted') perm = await withTimeout(Promise.resolve(Notification.requestPermission()), 60000, '通知の許可');
+      if (perm !== 'granted') return fail('通知が許可されていません(状態: ' + perm + ')。スマホの「設定」→「アプリ」→ このアプリまたはChrome →「通知」をオンにしてから、もう一度お試しください。');
+      say('③ 通知の受け取り口を準備中…');
+      let reg = await navigator.serviceWorker.getRegistration();
+      if (!reg) reg = await withTimeout(navigator.serviceWorker.register('sw.js'), 15000, 'Service Worker の登録');
+      reg = await withTimeout(navigator.serviceWorker.ready, 15000, 'Service Worker の起動');
+      say('④ 通知を登録中…');
       let sub = await reg.pushManager.getSubscription();
-      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(NOTIFY_VAPID_PUBLIC) });
+      if (!sub) sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(NOTIFY_VAPID_PUBLIC) }), 30000, '通知の登録');
       localStorage.setItem('yesno:push-sub', JSON.stringify(sub));
       localStorage.setItem('yesno:notify-on', '1');
-      await syncToCloud();
-      say('通知をオンにしました。');
+      say('⑤ クラウドに保存中…');
+      const r = await withTimeout(syncToCloud(), 20000, 'クラウドへの保存').catch(e => ({ ok: false, reason: e.message }));
+      if (r && r.ok === false) say('通知をオンにしました(クラウドへの保存はあとで自動で行います: ' + (r.reason || '') + ')。');
+      else say('✅ 通知をオンにしました。');
       return true;
     } catch (e) {
-      say('通知の登録に失敗しました: ' + (e && e.message ? e.message : e));
-      return false;
+      return fail('通知をオンにできませんでした: ' + (e && e.message ? e.message : e));
     }
   }
   async function disableNotifications() {
@@ -8021,7 +8038,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">朝7:30ごろ(予想)・昼12:30ごろ・夕方18:00ごろ・夜21:30ごろに、予想の内容・連続日数・チャレンジに合わせたひとことが届きます(数分〜20分ほど遅れることがあります)。その日の確定を入れたカレンダーには送りません。</div>
-      <div class="modal-status" id="notifyStatus"></div>
+      <div class="modal-status" id="notifyStatus" style="font-weight:700">通知の状態: ${('Notification' in window) ? ({granted:'許可済み',denied:'ブロック中',default:'未設定'}[Notification.permission] || Notification.permission) : '非対応'}</div>
       <div id="notifyCodeBox" style="display:none">
         <div class="modal-status">⬇ この「通知の設定コード」をコピーして、Claudeに送ってください(最初の1回だけ)。中身は暗号化されています。</div>
         <textarea id="notifyCode" readonly style="width:100%;height:70px;font-size:11px"></textarea>
@@ -8058,9 +8075,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
     document.getElementById('notifyTestBtn').addEventListener('click', async () => {
       try {
-        if (Notification.permission !== 'granted') { const p = await Notification.requestPermission(); if (p !== 'granted') { st.textContent = '通知が許可されていません。'; return; } }
-        await showTestNotification(); st.textContent = 'テスト通知を出しました。';
-      } catch (e) { st.textContent = 'テスト通知に失敗しました: ' + (e && e.message ? e.message : e); }
+        st.textContent = 'テスト通知を準備中…';
+        if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('この端末では通知が使えません');
+        if (Notification.permission !== 'granted') {
+          const p = await withTimeout(Promise.resolve(Notification.requestPermission()), 60000, '通知の許可');
+          if (p !== 'granted') throw new Error('通知が許可されていません(状態: ' + p + ')。スマホの設定でこのアプリの通知をオンにしてください。');
+        }
+        const reg = await withTimeout(navigator.serviceWorker.ready, 15000, 'Service Worker の起動');
+        await reg.showNotification('🔔 テスト通知', { body: '通知はこのように届きます。朝・昼・夕方・夜にひとこと届きます。', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'yesno-test' });
+        st.textContent = '✅ テスト通知を出しました(画面上部の通知を確認してください)。';
+      } catch (e) {
+        const m = 'テスト通知に失敗しました: ' + (e && e.message ? e.message : e);
+        st.textContent = '⚠️ ' + m; st.style.color = '#b3261e'; try { alert(m); } catch (e2) {}
+      }
     });
   }
 
