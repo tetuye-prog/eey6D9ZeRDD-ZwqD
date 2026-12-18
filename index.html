@@ -9925,6 +9925,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🌟</span> 通算${hit}回「できた」を達成!<span class="milestone-note">一回一回の「できた」が、${hit}回分の積み重ねになりました。</span></div>`;
     } catch (e) { return ''; }
   }
+  // 今日のまとめ: 今日の確定で、今週(月〜日)の「良い日」(4つ中3つ以上)が5日に届いた日・7日そろった日に、小さなお祝いを出す
+  function buildWeekGoalBannerHtml(year, month, day) {
+    try {
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      const base = new Date(year, month, day);
+      const mon = new Date(year, month, day - ((base.getDay() + 6) % 7));
+      let before = 0, incl = 0, todayGood = false;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+        if (d > base) break;
+        const r = dayGoodRate(d);
+        const good = !!r && r.g * 4 >= r.n * 3;
+        if (d.getTime() === base.getTime()) todayGood = good;
+        else if (good) before++;
+        if (good) incl++;
+      }
+      if (!todayGood) return '';
+      let msg = null;
+      if (incl === 7) msg = ['🏅', '今週は7日すべて「良い日」!', '月曜から日曜まで、毎日良い選択を重ねた1週間です。この積み重ねが、いちばんの自信になります。'];
+      else if (before < 5 && incl >= 5) msg = ['🎯', '今週の「良い日」が5日に届きました!', '週5日の目標を達成です。残りの日は、気楽に。もう1日重ねると、さらに流れが強くなります。'];
+      if (!msg) return '';
+      return `<div class="perfect-banner perfect-milestone week-goal-banner"><span class="perfect-banner-icon">${msg[0]}</span> ${msg[1]}<span class="milestone-note">${msg[2]}</span></div>`;
+    } catch (e) { return ''; }
+  }
   // 今日より前までの、そのカレンダーの最長連続日数(確定した「良い答え」の連続)。自己ベスト更新の判定用。読み取り専用
   function bestStreakBeforeDay(cal, year, month, day) {
     const re = cal === 'a' ? /^yesno:(\d{4})-(\d{2})$/ : new RegExp('^yesno:' + cal + ':(\\d{4})-(\\d{2})$');
@@ -9981,6 +10006,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildStreakMilestoneBannerHtml(year, month, day)}
       ${buildBestStreakBannerHtml(year, month, day)}
       ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
+      ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${buildSummaryVsYesterdayHtml(year, month, day)}
@@ -10024,6 +10050,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!reduce && getOptFlag(OPT_CONFETTI_KEY) && isPerfectDay(year, month, day)) {
         playConfettiBurst();
         if ([1, 5, 10, 25, 50, 100, 150, 200, 300, 365].includes(countPerfectDays())) setTimeout(playConfettiBurst, 900);
+      } else if (!reduce && getOptFlag(OPT_CONFETTI_KEY) && modalBody.querySelector('.week-goal-banner')) {
+        playConfettiBurst();
       }
     } catch (e) { /* お祝いが出なくても記録には影響しない */ }
     modalBody.querySelector('button[data-action="ok"]').addEventListener('click', () => {
