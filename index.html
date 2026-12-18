@@ -9596,6 +9596,30 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return `<span class="today-progress${tpCls}" title="${tpTip}">${n}/${ALL_CALS.length}</span>`;
   }
 
+  // 今日のまとめ: 昨日の「できた数」との比べ方を1行で。増えた日は一緒に喜び、減った日は責めずに「波は自然」と伝え、明日の目安を示す
+  function buildSummaryVsYesterdayHtml(year, month, day) {
+    try {
+      const count = (d) => {
+        let g = 0, n = 0;
+        ALL_CALS.forEach(cal => {
+          if (!isCalendarEnabled(cal)) return;
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) return;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        });
+        return { g, n };
+      };
+      const t = count(new Date(year, month, day)), y = count(new Date(year, month, day - 1));
+      if (t.n < 2 || y.n < 2) return '';
+      let icon, line;
+      if (t.g > y.g) { icon = '📈'; line = `昨日は${y.g}つ、今日は${t.g}つ。${t.g - y.g}つ増えました。この上向きの流れを、明日も1つ目から。`; }
+      else if (t.g === y.g) { icon = '🟰'; line = t.g === 0 ? `昨日も今日も、少し難しい日でした。明日は「いちばんやりやすい1つ」だけ決めて、小さく再スタートしましょう。` : (t.g === t.n ? `昨日に続いて、今日も${t.g}つ全部できました。この安定が、いちばんの力です。明日も同じ形で。` : `昨日と同じ${t.g}つ。同じペースを保てているのは、続ける力です。明日は+1つを目指してみても。`); }
+      else { icon = '🌊'; line = `昨日は${y.g}つ、今日は${t.g}つ。波があるのは自然なことです。昨日の${y.g}つできた流れは、ちゃんとあなたの中にあります。明日は、まず1つ目から。`; }
+      return `<div class="next-step-box vs-yesterday-box"><div class="next-step-body">${icon} ${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   // 今日のまとめの下に出す「明日の小さな一歩」。できなかったカレンダーがあれば、責めずに具体的な一歩を1つだけ示す
   const NEXT_STEP_TIPS = {
     a: ['明日の朝いちばんに、今日いちばん崩れやすかった場面を1つ思い出して、先に「こうする」と決めておきましょう。', '明日は、きっかけになりやすい時間帯の前に、深呼吸を1回入れてみましょう。'],
@@ -9916,6 +9940,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
+      ${buildSummaryVsYesterdayHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
       ${buildSummaryGoodMemoHtml(year, month, day)}
       ${buildSummaryTomorrowHtml(year, month, day)}
