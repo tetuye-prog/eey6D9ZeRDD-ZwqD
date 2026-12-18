@@ -690,6 +690,14 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .recovery-banner { margin: 6px 0; padding: 8px 12px; border-radius: 12px; background: rgba(255,200,60,0.18); border: 1px solid rgba(220,160,30,0.4); font-size: 13px; text-align: left; animation: recovery-pop .5s ease-out; }
   @keyframes recovery-pop { 0% { transform: scale(.94); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .recovery-banner { animation: none; } }
+  .month-bar { margin: -2px 16px 8px; padding: 2px 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .month-bar .mb-text { display: flex; justify-content: space-between; font-size: 11.5px; opacity: .8; margin-bottom: 3px; }
+  .month-bar .mb-track { position: relative; height: 6px; border-radius: 4px; background: rgba(128,128,128,.22); overflow: visible; }
+  .month-bar .mb-fill { display: block; height: 100%; border-radius: 4px; background: #e3a93b; transition: width .5s ease; }
+  .month-bar.mb-reached .mb-fill { background: #4caf7a; }
+  .month-bar .mb-goal { position: absolute; top: -3px; width: 2px; height: 12px; border-radius: 1px; background: currentColor; opacity: .55; }
+  .month-bar:active { opacity: .7; }
+  @media (prefers-reduced-motion: reduce) { .month-bar .mb-fill { transition: none; } }
   .month-perfect { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 10px; font-size: 0.6em; line-height: 1.6; vertical-align: middle; background: rgba(217,165,32,0.18); color: #9a6f00; font-weight: 600; letter-spacing: 0; }
   .daily-summary-row.ds-tappable { cursor: pointer; -webkit-tap-highlight-color: rgba(0,0,0,.08); touch-action: manipulation; }
   .daily-summary-row.ds-tappable:active { transform: scale(.985); }
@@ -3212,6 +3220,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     <div class="month-label" id="monthLabel">—</div>
     <button id="nextMonth">›</button>
   </div>
+  <div class="month-bar" id="monthBar" role="button" tabindex="0" style="display:none;"></div>
 
   <div class="memo-bubble" id="memoBubble" style="display:none;"></div>
 
@@ -4171,6 +4180,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_GUARD_KEY = 'yesno:opt-streak-guard';
   // 朝の画面の「詳しい提案」(今月の目標まで・もしもプラン・先週の同じ曜日)のオン/オフ。端末内のみ・クラウド同期の対象外
   const OPT_MORNING_PLAN_KEY = 'yesno:opt-morning-plan';
+  // 月の見出しの下の「今月の進み具合バー」のオン/オフ。端末内のみ・クラウド同期の対象外
+  const OPT_MONTHBAR_KEY = 'yesno:opt-month-bar';
   // 今月の目標(達成率%)。70/80/90から選ぶ。端末内のみ・クラウド同期の対象外
   const OPT_GOAL_KEY = 'yesno:opt-goal-pct';
   function getGoalPct() {
@@ -10410,6 +10421,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return html;
   }
 
+
+  // 月の見出しの下に、その月の「できた」割合(4つ合計)と目標までの進み具合を細いバーで表示する。タップで「あなたの記録」へ
+  function updateMonthBar() {
+    const el = document.getElementById('monthBar');
+    if (!el) return;
+    try {
+      if (!getOptFlag(OPT_MONTHBAR_KEY)) { el.style.display = 'none'; return; }
+      const y = current.getFullYear(), m = current.getMonth();
+      const now = new Date();
+      const isNow = y === now.getFullYear() && m === now.getMonth();
+      const last = isNow ? now.getDate() : new Date(y, m + 1, 0).getDate();
+      const r = monthRateRange(y, m, last);
+      if (r.n < 4) { el.style.display = 'none'; return; }
+      const pct = Math.round(r.g / r.n * 100), goal = getGoalPct();
+      const reached = pct >= goal;
+      el.classList.toggle('mb-reached', reached);
+      const msg = reached ? `目標に届いています ✓` : `目標まであと${goal - pct}ポイント`;
+      el.innerHTML = `<div class="mb-text"><span>${isNow ? '今月' : (m + 1) + '月'}の「できた」 ${pct}%(${r.g}/${r.n})</span><span>${msg}</span></div><div class="mb-track"><span class="mb-fill" style="width:${Math.min(100, pct)}%"></span><span class="mb-goal" style="left:${goal}%"></span></div>`;
+      el.setAttribute('aria-label', `${isNow ? '今月' : (m + 1) + '月'}の達成率${pct}パーセント、目標${goal}パーセント。タップで記録を開く`);
+      el.style.display = '';
+    } catch (e) { el.style.display = 'none'; }
+  }
+
   async function render() {
     // 今日の曜日(Mon〜Sun)の見出しに下線を引いて、今日の位置を分かりやすくする
     try {
@@ -10428,6 +10462,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
     const html = buildMonthCellsHTML(activeCal, year, month, monthData, true);
     daysGrid.innerHTML = html;
+    updateMonthBar();
 
     daysGrid.querySelectorAll('[data-open-modal]').forEach(cell => {
       cell.addEventListener('click', (e) => {
@@ -12711,7 +12746,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
