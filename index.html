@@ -10978,6 +10978,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面: 同じ曜日の直近8回で、いちばん「できた」割合が高いカレンダーを「今日の得意」として示し、そこから始める後押しをする(強みから入る)
+  function buildMorningStrengthHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY) || !getOptFlag(OPT_MORNING_PLAN_KEY)) return '';
+      const now = new Date();
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const WD = ['日', '月', '火', '水', '木', '金', '土'][now.getDay()];
+      let best = null;
+      // 「今日の小さな一歩」が連続中のカレンダーを取り上げているときは、同じカレンダーの重ね言いを避ける
+      let streakCal = null, streakMax = 2;
+      ALL_CALS.forEach(cal => { const st = computeCurrentStreakFor(cal); if (st > streakMax) { streakMax = st; streakCal = cal; } });
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal) || cal === streakCal) return;
+        const t = getMonthData(cal, now.getFullYear(), now.getMonth())[now.getDate()];
+        const ta = ansOf(t);
+        if (ta && !isPredicted(t)) return; // 今日すでに確定しているものは対象外
+        let n = 0, g = 0;
+        for (let w = 1; w <= 8; w++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7 * w);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        }
+        if (n >= 4 && g / n >= 0.75 && (!best || g / n > best.r || (g / n === best.r && n > best.n))) best = { cal, r: g / n, n, g };
+      });
+      if (!best) return '';
+      const line = `${WD}曜日は、${NAMES[best.cal]}が得意な曜日です(直近${best.n}回中${best.g}回できた)。今日は${NAMES[best.cal]}を最初に決めて「1つできた」を先に作ると、ほかのカレンダーも流れに乗りやすくなります。`;
+      return `<div class="next-step-box morning-strength-box"><div class="next-step-title">💪 今日の得意から</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -11009,6 +11041,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${buildMorningIfThenHtml()}
         ${buildMorningGoalHtml()}
         ${buildMorningLastWeekHtml()}
+        ${buildMorningStrengthHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
