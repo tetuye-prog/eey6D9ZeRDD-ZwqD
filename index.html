@@ -4182,6 +4182,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_MORNING_PLAN_KEY = 'yesno:opt-morning-plan';
   // 月の見出しの下の「今月の進み具合バー」のオン/オフ。端末内のみ・クラウド同期の対象外
   const OPT_MONTHBAR_KEY = 'yesno:opt-month-bar';
+  // 確定のあとに出る「次は◯◯ ›」チップのオン/オフ。端末内のみ・クラウド同期の対象外
+  const OPT_NEXTCHIP_KEY = 'yesno:opt-next-chip';
   // 今月の目標(達成率%)。70/80/90から選ぶ。端末内のみ・クラウド同期の対象外
   const OPT_GOAL_KEY = 'yesno:opt-goal-pct';
   function getGoalPct() {
@@ -7625,6 +7627,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // 確定のあと、今日まだ記録していないカレンダーがあれば「次は◯◯ ›」を小さく出す。タップでそのカレンダーの今日の記録をすぐ開く(記録が速く楽になる)
   let nextCalChipTimer = null;
   function showNextCalChip(day) {
+    if (!getOptFlag(OPT_NEXTCHIP_KEY)) return;
     const now = new Date();
     if (day !== now.getDate() || current.getFullYear() !== now.getFullYear() || current.getMonth() !== now.getMonth()) return;
     const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
@@ -8316,6 +8319,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">朝の画面の「🎯 今月の目標まで」「🧭 今日のもしもプラン」「📅 先週の同じ曜日」をまとめて出し入れできます。朝の画面を短くしたいときはオフに(「今日の小さな一歩」は別の設定のままです)。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">月の進み具合バー</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMonthBarToggle" ${getOptFlag(OPT_MONTHBAR_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">確定後の「次は◯◯ ›」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optNextChipToggle" ${getOptFlag(OPT_NEXTCHIP_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">今日の記録を確定したあと、まだ記録していないカレンダーを1タップで開くボタンです。画面をすっきりさせたいときはオフに。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">マスの✨とn/4の表示</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
@@ -8349,6 +8368,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optEveningToggle').addEventListener('change', (e) => { setOptFlag(OPT_EVENING_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (x) {} });
     document.getElementById('optGuardToggle').addEventListener('change', (e) => { setOptFlag(OPT_GUARD_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (err) {} });
     document.getElementById('optCellMarksToggle').addEventListener('change', (e) => { setOptFlag(OPT_CELLMARKS_KEY, e.target.checked); applyCellMarksOpt(); });
+    document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
+    document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
     document.getElementById('optConfettiToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
