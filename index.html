@@ -10443,6 +10443,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       el.style.display = '';
     } catch (e) { el.style.display = 'none'; }
   }
+  // 進み具合バーをタップ(またはEnter)すると、「あなたの記録」を開いて「月ごとの達成率」まで自動で移動する
+  (function bindMonthBar() {
+    const el = document.getElementById('monthBar');
+    if (!el) return;
+    const open = () => { try { vibrateLight(15); showUnifiedStatsPopup(); setTimeout(() => { const t = document.getElementById('monthRatesSection'); if (t) t.scrollIntoView({ block: 'start' }); }, 80); } catch (e) {} };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  })();
 
   async function render() {
     // 今日の曜日(Mon〜Sun)の見出しに下線を引いて、今日の位置を分かりやすくする
