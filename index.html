@@ -9406,6 +9406,45 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return `${row('平日', t.wd, rw, rw >= re)}${row('土日', t.we, re, re > rw)}<div class="wk-note">${note}</div>`;
   }
 
+  // 「あなたの記録」用: Exerciseが「できた日」と「できなかった日」で、ほかのカレンダーの「できた」割合がどう違うか(直近90日・確定済みのみ)
+  function buildExerciseLinkHtml() {
+    if (!isCalendarEnabled('c')) return '';
+    const NAMES = { a: 'Calendar', b: 'Alcohol', d: 'Challenge' };
+    const now = new Date();
+    const stat = { a: { y: [0, 0], n: [0, 0] }, b: { y: [0, 0], n: [0, 0] }, d: { y: [0, 0], n: [0, 0] } };
+    const days = { y: 0, n: 0 };
+    for (let k = 1; k <= 90; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      const ce = getMonthData('c', d.getFullYear(), d.getMonth())[d.getDate()];
+      const ca = ansOf(ce);
+      if (!ca || isPredicted(ce)) continue;
+      const grp = isGoodAnswer('c', ca) ? 'y' : 'n';
+      days[grp]++;
+      Object.keys(stat).forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        stat[cal][grp][1]++; if (isGoodAnswer(cal, a)) stat[cal][grp][0]++;
+      });
+    }
+    if (days.y < 5 || days.n < 5) return '<div class="hm-summary">記録がたまると、運動した日のほかの記録が見られます(直近90日・運動した日/しなかった日が5日ずつ以上)</div>';
+    const rows = [];
+    let bestGap = null;
+    Object.keys(stat).forEach(cal => {
+      const o = stat[cal];
+      if (!isCalendarEnabled(cal) || o.y[1] < 5 || o.n[1] < 5) return;
+      const ry = Math.round(o.y[0] / o.y[1] * 100), rn = Math.round(o.n[0] / o.n[1] * 100);
+      if (!bestGap || ry - rn > bestGap.gap) bestGap = { cal, gap: ry - rn };
+      rows.push(`<div class="wd-row"><span class="wd-name" style="min-width:5.5em;flex:0 0 auto">${NAMES[cal]}</span><span class="wd-val" style="flex:1;text-align:left;width:auto">運動した日 <b>${ry}%</b> ・ しなかった日 ${rn}%</span></div>`);
+    });
+    if (!rows.length) return '';
+    const note = bestGap && bestGap.gap >= 10
+      ? `運動した日は、${NAMES[bestGap.cal]}の「できた」が${bestGap.gap}ポイント多めでした。体を動かした日は、ほかの良い選択もしやすいようです。今日も5分の運動から、流れを作ってみませんか。(たまたまの可能性もあるので、続けて見ていきましょう)`
+      : '運動した日としなかった日で、ほかの記録に大きな差はありません。運動は運動で、積み重ねるだけで十分です。(続けて見ていきましょう)';
+    return `${rows.join('')}<div class="wk-note">${note}</div>`;
+  }
+
   function showUnifiedStatsPopup() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -9481,6 +9520,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="weekdayWeekendSection">
         <div class="stats-section-title">🗓 平日(月〜金)と土日の比べ方(直近8週)</div>
         ${(() => { try { return buildWeekdayWeekendHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="exerciseLinkSection">
+        <div class="stats-section-title">🏃 運動した日の、ほかの記録(直近90日)</div>
+        ${(() => { try { return buildExerciseLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
