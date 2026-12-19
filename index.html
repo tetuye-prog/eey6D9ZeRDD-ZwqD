@@ -11276,12 +11276,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     resetModalCloseButton();
     modalQuestion.textContent = '🔮 明日の予想';
     modalDate.textContent = '';
+    // 明日の予想の入力済み数と、明日の曜日に合わせたやさしいひとこと(予想を先に決めておくと、明日の朝の一歩が軽くなる)
+    let askDone = 0, askTotal = 0, askLine = '';
+    try {
+      const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+      ALL_CALS.forEach(cal => { askTotal++; if (getTomorrowPrediction(cal, tmr)) askDone++; });
+      const wdn = ['日', '月', '火', '水', '木', '金', '土'][tmr.getDay()];
+      if (askDone === 0) askLine = `明日は${wdn}曜日。先に「こうしたい」を決めておくと、明日の朝の最初の一歩が軽くなります。1つだけでも大丈夫です。`;
+      else askLine = `明日の予想は${askTotal}つのうち${askDone}つ入力済み。残りも決めておくと、明日の朝がもっと楽になります。`;
+    } catch (e) {}
     modalBody.innerHTML = `
       <div class="popup-type-badge badge-predicted">予測</div>
       <div class="modal-status">明日の予想を入力しますか？</div>
+      ${askLine ? `<div class="modal-status tm-ask-line">🌤 ${escapeHtml(askLine)}</div>` : ''}
       <div class="modal-buttons">
-        <button class="modal-yes answer-good" data-tm-open="1">はい(入力する)</button>
-        <button class="modal-clear" data-tm-no="1">いいえ</button>
+        <button class="modal-yes answer-good" data-tm-open="1">${askDone > 0 ? '続きを入力する' : 'はい(入力する)'}</button>
+        <button class="modal-clear" data-tm-no="1">${askDone > 0 ? 'あとで' : 'いいえ'}</button>
       </div>`;
     modalBody.querySelector('[data-tm-open]').addEventListener('click', showTomorrowPredictionScreen);
     modalBody.querySelector('[data-tm-no]').addEventListener('click', closeModal);
