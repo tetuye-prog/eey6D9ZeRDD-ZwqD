@@ -673,6 +673,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   body.no-week-ribbon .week-ribbon { display: none; }
   .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
   @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
+  .pledge-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .pledge-chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(90,160,110,.55); background: rgba(255,255,255,.6); color: #2f6b45; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pledge-chip.selected { background: #3f9a62; border-color: #3f9a62; color: #fff; }
+  .pledge-kept { background: rgba(255,200,60,.18); border-color: rgba(230,170,30,.5); }
   .nudge-tappable { cursor: pointer; }
   .nudge-go { margin-top: 6px; font-size: 12px; font-weight: 700; color: #2f7d4f; text-align: right; }
   .memo-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: rgba(61,85,120,.55); pointer-events: none; z-index: 1; }
@@ -4192,6 +4196,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_MONTHBAR_KEY = 'yesno:opt-month-bar';
   // 確定のあとに出る「次は◯◯ ›」チップのオン/オフ。端末内のみ・クラウド同期の対象外
   const OPT_NEXTCHIP_KEY = 'yesno:opt-next-chip';
+  // 朝の「今日の約束」(1つ選ぶ)のオン/オフ(初期はオン)と、選んだ約束(日付とカレンダー)。端末内のみ・クラウド同期の対象外
+  const OPT_PLEDGE_KEY = 'yesno:opt-pledge';
+  const TODAY_PLEDGE_KEY = 'yesno:today-pledge';
+  function getTodayPledge(dateStr) {
+    try { const o = JSON.parse(localStorage.getItem(TODAY_PLEDGE_KEY) || 'null'); return (o && o.date === dateStr && EVERY_CAL.includes(o.cal)) ? o.cal : null; } catch (e) { return null; }
+  }
+  function setTodayPledge(dateStr, cal) {
+    try { localStorage.setItem(TODAY_PLEDGE_KEY, JSON.stringify({ date: dateStr, cal })); } catch (e) {}
+  }
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
@@ -8344,6 +8357,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">朝の「今日の約束」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optPledgeToggle" ${getOptFlag(OPT_PLEDGE_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">朝の画面で、今日いちばん大事にしたいカレンダーを1つ選べます。選ぶと、夜の「今日のまとめ」で約束を振り返れます。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">今週のマスの帯</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optWeekRibbonToggle" ${getOptFlag(OPT_WEEKRIBBON_KEY) ? 'checked' : ''} />
@@ -8403,6 +8424,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optCellMarksToggle').addEventListener('change', (e) => { setOptFlag(OPT_CELLMARKS_KEY, e.target.checked); applyCellMarksOpt(); });
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
+    document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
@@ -10026,6 +10048,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="perfect-banner perfect-milestone month-goal-banner"><span class="perfect-banner-icon">🎯</span> 今月の目標${GP}%に届きました!(いま${pct}%)<span class="milestone-note">昨日までは目標の少し手前でした。今日の「できた」が、今月の流れを押し上げました。明日も、まず1つ目から。</span></div>`;
     } catch (e) { return ''; }
   }
+  // 今日のまとめ: 朝に選んだ「今日の約束」のカレンダーが、今日どうなったか。責めず、できなくても約束した一歩を認める
+  function buildSummaryPledgeHtml(year, month, day) {
+    try {
+      const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cal = getTodayPledge(ds);
+      if (!cal || !isCalendarEnabled(cal)) return '';
+      const e = getMonthData(cal, year, month)[day];
+      const ans = ansOf(e);
+      if (!ans || isPredicted(e)) return '';
+      const nm = PLEDGE_NAMES[cal];
+      if (isGoodAnswer(cal, ans)) return `<div class="next-step-box pledge-box pledge-kept"><div class="next-step-title">✋ 朝の約束、守れました</div><div class="next-step-body">今朝選んだ${nm}は「できた」。決めたことを、そのとおりにやり切った1日です。この感覚を、明日の朝も思い出して。</div></div>`;
+      return `<div class="next-step-box pledge-box"><div class="next-step-title">✋ 朝の約束</div><div class="next-step-body">${nm}は今日は難しい日でした。でも、朝に「大事にしたい」と選べたこと自体が一歩です。明日の朝、同じ約束をもう一度選んでみましょう。</div></div>`;
+    } catch (e) { return ''; }
+  }
   function bestStreakBeforeDay(cal, year, month, day) {
     const re = cal === 'a' ? /^yesno:(\d{4})-(\d{2})$/ : new RegExp('^yesno:' + cal + ':(\\d{4})-(\\d{2})$');
     let earliest = null;
@@ -10085,6 +10121,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
+      ${buildSummaryPledgeHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryVsYesterdayHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
@@ -10943,6 +10980,39 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function logNudgeShown(dateStr) {
     try { const o = getNudgeLog(); if (o[dateStr]) return; o[dateStr] = 1; localStorage.setItem(NUDGE_LOG_KEY, JSON.stringify(o)); } catch (e) {}
   }
+  // 朝の画面: 「今日の約束」。今日いちばん大事にしたいカレンダーを1つ選ぶ(夜のまとめで「約束を守れたか」を一緒に振り返る)
+  const PLEDGE_NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+  function buildMorningPledgeHtml() {
+    try {
+      if (!getOptFlag(OPT_PLEDGE_KEY)) return '';
+      const now = new Date();
+      const todayStr = todayDateStr();
+      const open = ALL_CALS.filter(cal => {
+        if (!isCalendarEnabled(cal)) return false;
+        const e = getMonthData(cal, now.getFullYear(), now.getMonth())[now.getDate()];
+        return !ansOf(e) || isPredicted(e);
+      });
+      if (!open.length) return '';
+      const cur = getTodayPledge(todayStr);
+      const chips = open.map(cal => `<button type="button" class="pledge-chip${cal === cur ? ' selected' : ''}" data-pledge-cal="${cal}">${PLEDGE_NAMES[cal]}</button>`).join('');
+      const msg = cur ? `✋ 今日の約束: <b>${PLEDGE_NAMES[cur]}</b>。夜に一緒に振り返りましょう。` : '今日いちばん大事にしたいカレンダーを、1つだけ選んでみませんか。';
+      return `<div class="next-step-box pledge-box" id="pledgeBox"><div class="next-step-title">✋ 今日の約束</div><div class="next-step-body" id="pledgeMsg">${msg}</div><div class="pledge-chips">${chips}</div></div>`;
+    } catch (e) { return ''; }
+  }
+  function bindMorningPledge(root) {
+    try {
+      root.querySelectorAll('[data-pledge-cal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const cal = btn.getAttribute('data-pledge-cal');
+          setTodayPledge(todayDateStr(), cal);
+          vibrateLight(15);
+          root.querySelectorAll('[data-pledge-cal]').forEach(b => b.classList.toggle('selected', b === btn));
+          const m = root.querySelector('#pledgeMsg');
+          if (m) m.innerHTML = `✋ 今日の約束: <b>${PLEDGE_NAMES[cal]}</b>。夜に一緒に振り返りましょう。`;
+        });
+      });
+    } catch (e) { /* 約束が選べなくても朝の画面は使える */ }
+  }
   function buildMorningNudgeHtml() {
     try {
       if (!getOptFlag(OPT_NUDGE_KEY)) return '';
@@ -11128,6 +11198,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${buildChallengePledgeHtml()}
         ${buildYesterdayRecapHtml()}
         ${buildMorningNudgeHtml()}
+        ${buildMorningPledgeHtml()}
         ${buildMorningIfThenHtml()}
         ${buildMorningGoalHtml()}
         ${buildMorningLastWeekHtml()}
@@ -11143,6 +11214,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
     modalBody.querySelector('[data-action="continue"]').addEventListener('click', onContinue);
     bindChallengePledge(modalBody);
+    bindMorningPledge(modalBody);
     try {
       const nb = modalBody.querySelector('[data-nudge-cal]');
       if (nb) {
@@ -13021,7 +13093,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
