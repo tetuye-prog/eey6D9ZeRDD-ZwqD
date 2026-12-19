@@ -670,6 +670,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   @media (prefers-reduced-motion: reduce) { .next-cal-chip { animation: none; } }
   /* 今週(月〜日)のマスの上辺に細い帯を出して、「今週ここまで」の行が一目で分かるようにする */
   .week-ribbon { position: absolute; left: 3px; right: 3px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: rgba(60,130,230,.8); pointer-events: none; z-index: 1; }
+  body.no-week-ribbon .week-ribbon { display: none; }
   .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
   @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
   .nudge-tappable { cursor: pointer; }
@@ -4191,6 +4192,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_MONTHBAR_KEY = 'yesno:opt-month-bar';
   // 確定のあとに出る「次は◯◯ ›」チップのオン/オフ。端末内のみ・クラウド同期の対象外
   const OPT_NEXTCHIP_KEY = 'yesno:opt-next-chip';
+  // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
+  // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
+  const OPT_SUMMARY_COMPACT_KEY = 'yesno:opt-summary-compact';
+  function isSummaryCompact() { try { return localStorage.getItem(OPT_SUMMARY_COMPACT_KEY) === '1'; } catch (e) { return false; } }
   // 今月の目標(達成率%)。70/80/90から選ぶ。端末内のみ・クラウド同期の対象外
   const OPT_GOAL_KEY = 'yesno:opt-goal-pct';
   function getGoalPct() {
@@ -8041,10 +8047,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // マスの✨・金色の光・n/4 の表示のオン/オフ。画面をすっきりさせたい人向け。端末内のみ・クラウド同期の対象外
   const OPT_CELLMARKS_KEY = 'yesno:opt-cell-marks';
+  function applyWeekRibbonOpt() {
+    document.body.classList.toggle('no-week-ribbon', !getOptFlag(OPT_WEEKRIBBON_KEY));
+  }
   function applyCellMarksOpt() {
     try { document.documentElement.classList.toggle('no-cell-marks', !getOptFlag(OPT_CELLMARKS_KEY)); } catch (e) {}
   }
   applyCellMarksOpt();
+  applyWeekRibbonOpt();
 
 
   // ---- show the latest nudge inside the app, and clear the icon badge ----
@@ -8334,6 +8344,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">今週のマスの帯</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optWeekRibbonToggle" ${getOptFlag(OPT_WEEKRIBBON_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">今週(月〜日)のマスの上辺に細い青い帯を出して、「今週ここまで」の行を見つけやすくします。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">今日のまとめを短くする</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSummaryCompactToggle" ${isSummaryCompact() ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オンにすると、確定のあとの「今日のまとめ」から「昨日との比べ方」「できたときのメモ」「今週」「今月」を省き、各カレンダーの結果と「明日の小さな一歩」だけにします。夜に手早く閉じたい日に。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">確定後の「次は◯◯ ›」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optNextChipToggle" ${getOptFlag(OPT_NEXTCHIP_KEY) ? 'checked' : ''} />
@@ -8377,6 +8403,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optCellMarksToggle').addEventListener('change', (e) => { setOptFlag(OPT_CELLMARKS_KEY, e.target.checked); applyCellMarksOpt(); });
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
+    document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
+    document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
     document.getElementById('optConfettiToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
@@ -10006,6 +10034,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const medal = medalIconForDay(year, month, day) || (isAllBadForDay(year, month, day) ? '😭' : '🎉');
     modalQuestion.textContent = '📋 今日のまとめ';
     modalDate.textContent = '';
+    const summaryCompact = isSummaryCompact();
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
@@ -10016,12 +10045,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
-      ${buildSummaryVsYesterdayHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryVsYesterdayHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
-      ${buildSummaryGoodMemoHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryGoodMemoHtml(year, month, day)}
       ${buildSummaryTomorrowHtml(year, month, day)}
-      ${buildSummaryWeekHtml(year, month, day)}
-      ${buildSummaryMonthHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-action="ok">OK</button>
       </div>`;
@@ -12941,7 +12970,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
