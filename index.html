@@ -9442,6 +9442,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   // 「あなたの記録」用: Exerciseが「できた日」と「できなかった日」で、ほかのカレンダーの「できた」割合がどう違うか(直近90日・確定済みのみ)
+  // 「あなたの記録」: 確定のメモを書いた日と書かなかった日で、「できた」割合を比べる(直近90日・カレンダー全体)。メモを書く習慣のきっかけにする
+  function buildMemoLinkHtml() {
+    const now = new Date();
+    const w = [0, 0], n = [0, 0]; // [できた数, 確定数]
+    for (let k = 0; k <= 90; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      ALL_CALS.forEach(cal => {
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        const hasMemo = !!(getMemo(cal, d.getFullYear(), d.getMonth(), d.getDate(), 'confirmed') || '').trim();
+        const g = hasMemo ? w : n;
+        g[1]++; if (isGoodAnswer(cal, a)) g[0]++;
+      });
+    }
+    if (w[1] < 5 || n[1] < 5) return '<div class="hm-summary">確定のときにひとことメモを書くと、ここで「メモを書いた日」と「書かなかった日」を比べられます(直近90日・どちらも5件以上)</div>';
+    const rw = Math.round(w[0] / w[1] * 100), rn = Math.round(n[0] / n[1] * 100);
+    const row = `<div class="wd-row"><span class="wd-name" style="min-width:5.5em;flex:0 0 auto">全体</span><span class="wd-val" style="flex:1;text-align:left;width:auto">メモあり <b>${rw}%</b>(${w[1]}件) ・ メモなし ${rn}%(${n[1]}件)</span></div>`;
+    const note = rw - rn >= 10
+      ? `メモを書いた日は、「できた」が${rw - rn}ポイント多めでした。ひとこと書くと、できた理由が残って次につながるのかもしれません。今日も1行だけ、書いてみませんか。(たまたまの可能性もあるので、続けて見ていきましょう)`
+      : '今のところ、メモの有る無しで大きな差はありません。メモは「できた日の気持ちよさ」を残すためのもの。1行だけでも続けてみましょう。';
+    return `${row}<div class="wk-note">${note}</div>`;
+  }
   function buildExerciseLinkHtml() {
     if (!isCalendarEnabled('c')) return '';
     const NAMES = { a: 'Calendar', b: 'Alcohol', d: 'Challenge' };
@@ -9559,6 +9582,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="exerciseLinkSection">
         <div class="stats-section-title">🏃 運動した日の、ほかの記録(直近90日)</div>
         ${(() => { try { return buildExerciseLinkHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="memoLinkSection">
+        <div class="stats-section-title">📝 メモを書いた日の、できた割合(直近90日)</div>
+        ${(() => { try { return buildMemoLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
