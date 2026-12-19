@@ -668,6 +668,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .next-cal-chip:active { transform: translateX(-50%) scale(.95); }
   @keyframes next-chip-in { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%); } }
   @media (prefers-reduced-motion: reduce) { .next-cal-chip { animation: none; } }
+  /* 今週(月〜日)のマスの上辺に細い帯を出して、「今週ここまで」の行が一目で分かるようにする */
+  .week-ribbon { position: absolute; left: 3px; right: 3px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: rgba(60,130,230,.8); pointer-events: none; z-index: 1; }
+  .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
+  @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
   .memo-dot { position: absolute; left: 50%; bottom: 3px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: rgba(61,85,120,.55); pointer-events: none; z-index: 1; }
   .today-progress { position: absolute; right: 2px; bottom: 1px; z-index: 1; pointer-events: none; font-size: 9px; line-height: 1; font-weight: 700;
     padding: 1px 4px; border-radius: 8px; background: rgba(255,255,255,.85); color: #2b6a3f; letter-spacing: .2px; }
@@ -10343,6 +10347,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       html += '<div class="day-cell empty"></div>';
     }
 
+    // 今週(月曜はじまり)の範囲。今月を見ているときだけ、該当のマスに上辺の帯を付ける
+    const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
+    const wkEnd = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + 6, 23, 59, 59);
     let noCount = 0;
     for (let day = 1; day <= daysInMonth; day++) {
       const cellDate = new Date(year, month, day);
@@ -10531,6 +10538,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${(() => { try { return (!isFuture && isPerfectDay(year, month, day)) ? `<span class="perfect-spark" title="${ALL_CALS.length}つ全部できた日">✨</span>` : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return (!isFuture && ((getMemo(cal, year, month, day, 'confirmed') || '').trim() || (getMemo(cal, year, month, day, 'predicted') || '').trim())) ? '<span class="memo-dot" title="メモあり"></span>' : ''; } catch (e) { return ''; } })()}
+        ${(cellDate >= wkStart && cellDate <= wkEnd) ? `<span class="week-ribbon${isToday ? ' wr-today' : ''}" title="今週"></span>` : ''}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
