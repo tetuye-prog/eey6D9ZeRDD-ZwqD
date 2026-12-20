@@ -11305,6 +11305,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面(金・土曜): 直近8週で、土日の「できた」割合が平日より10ポイント以上低いカレンダーがあれば、週末の前にやさしく知らせ、最初の一歩を1つ決める後押しをする
+  function buildMorningWeekendHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY) || !getOptFlag(OPT_MORNING_PLAN_KEY)) return '';
+      const now = new Date();
+      const dow = now.getDay();
+      if (dow !== 5 && dow !== 6) return '';
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      let worst = null;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const t = { wd: [0, 0], we: [0, 0] };
+        for (let k = 1; k <= 56; k++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          const b = (d.getDay() === 0 || d.getDay() === 6) ? t.we : t.wd;
+          b[1]++; if (isGoodAnswer(cal, a)) b[0]++;
+        }
+        if (t.wd[1] < 15 || t.we[1] < 6) return;
+        const gap = Math.round(t.wd[0] / t.wd[1] * 100) - Math.round(t.we[0] / t.we[1] * 100);
+        if (gap >= 10 && (!worst || gap > worst.gap)) worst = { cal, gap };
+      });
+      if (!worst) return '';
+      const tips = NEXT_STEP_TIPS[worst.cal];
+      const lead = dow === 5 ? '週末に向けて' : '土日のあいだに';
+      const line = `直近8週では、${NAMES[worst.cal]}は土日が平日より${worst.gap}ポイント低めでした。${dow === 5 ? '今夜のうちに' : '今日のうちに'}「土日の最初の1つ」を決めておくと流れを作りやすくなります。${tips[now.getDate() % tips.length]}`;
+      return `<div class="next-step-box weekend-box"><div class="next-step-title">🗓 ${lead}</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -11339,6 +11371,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${buildMorningGoalHtml()}
         ${buildMorningLastWeekHtml()}
         ${buildMorningStrengthHtml()}
+        ${buildMorningWeekendHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
