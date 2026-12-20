@@ -9531,6 +9531,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       : '今のところ、メモの有る無しで大きな差はありません。メモは「できた日の気持ちよさ」を残すためのもの。1行だけでも続けてみましょう。';
     return `${row}<div class="wk-note">${note}</div>`;
   }
+  // 「あなたの記録」: 前もって予想を入れた日と、入れなかった日で、「できた」割合を比べる(直近90日・確定済みのみ)。予想を入れる習慣のきっかけにする
+  function buildPredictLinkHtml() {
+    const now = new Date();
+    const w = [0, 0], n = [0, 0]; // [できた数, 確定数]
+    for (let k = 0; k <= 90; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        const g = (e.op !== undefined) ? w : n;
+        g[1]++; if (isGoodAnswer(cal, a)) g[0]++;
+      });
+    }
+    if (w[1] < 5 || n[1] < 5) return '<div class="hm-summary">朝や前の晩に予想を入れると、ここで「予想した日」と「予想しなかった日」を比べられます(直近90日・どちらも5件以上)</div>';
+    const rw = Math.round(w[0] / w[1] * 100), rn = Math.round(n[0] / n[1] * 100);
+    const row = `<div class="wd-row"><span class="wd-name" style="min-width:5.5em;flex:0 0 auto">全体</span><span class="wd-val" style="flex:1;text-align:left;width:auto">予想あり <b>${rw}%</b>(${w[1]}件) ・ 予想なし ${rn}%(${n[1]}件)</span></div>`;
+    const note = rw - rn >= 10
+      ? `予想を入れた日は、「できた」が${rw - rn}ポイント多めでした。先に決めておくと動きやすいのかもしれません。今日も1つだけ、予想を入れてみませんか。(たまたまの可能性もあるので、続けて見ていきましょう)`
+      : '今のところ、予想の有る無しで大きな差はありません。予想は「今日の自分に先に声をかける」ためのもの。気軽に続けてみましょう。';
+    return `${row}<div class="wk-note">${note}</div>`;
+  }
   function buildExerciseLinkHtml() {
     if (!isCalendarEnabled('c')) return '';
     const NAMES = { a: 'Calendar', b: 'Alcohol', d: 'Challenge' };
@@ -9652,6 +9675,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="memoLinkSection">
         <div class="stats-section-title">📝 メモを書いた日の、できた割合(直近90日)</div>
         ${(() => { try { return buildMemoLinkHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="predictLinkSection">
+        <div class="stats-section-title">🔮 予想を入れた日の、できた割合(直近90日)</div>
+        ${(() => { try { return buildPredictLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
