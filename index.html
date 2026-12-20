@@ -3190,6 +3190,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     100% { transform: translate(0, 120vh) rotate(360deg); opacity: 0.9; }
   }
 
+  .update-ready-banner { display: block; width: 100%; margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid #2e7d5b;
+    background: #e8f4ee; color: #1d5a3f; font-size: 14px; font-weight: 700; cursor: pointer; }
   .nudge-banner { position: relative; margin: 0 0 10px; padding: 10px 34px 10px 12px; border-radius: 12px;
     background: #eaf2fb; border: 1px solid #9cbbe0; color: #1f3a5c; font-size: 13.5px; line-height: 1.5; white-space: pre-line; }
   .nudge-banner .nb-title { font-weight: 800; margin-bottom: 2px; }
@@ -3227,6 +3229,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 <div class="wrap">
   <div class="challenge-strip" id="challengeStrip" style="display:none" role="button" tabindex="0"></div>
   <div class="nudge-banner" id="nudgeBanner" style="display:none"></div>
+  <button type="button" class="update-ready-banner" id="updateReadyBanner" style="display:none">🔄 新しいバージョンがあります。タップして更新</button>
   <button type="button" class="debug-pencil-btn" id="debugModeBtn" aria-pressed="false" aria-label="セッティングモード(オフ)" title="セッティングモード">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
@@ -3335,8 +3338,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-420';
+const APP_VERSION = '2026.12.21-421';
 const APP_CHANGELOG = [
+  '朝いちばんに起動したとき、最初の画面で止まることがあるのを改善しました。これまでは起動のたびに約1.4MBのアプリ本体をネットから取り直していたため、通信が遅いと最初の画面のまま待たされていました。今後は保存してあるアプリですぐに起動し、新しい版は裏で取得します。新しい版が届いたら、画面の上に「🔄 新しいバージョンがあります」と出るので、タップすると更新されます。',
   '上の表題を1行で表示するようにしました(長いときは文字を少し小さくして収めます)。左上の鉛筆(修正モード)は ⚙️ Settings の「✏️ 修正モード」に移し、オンの間だけ赤い鉛筆が左上に出ます。',
   'My Mind の表題を否定形にして、Yes/No の意味に合わせました。予想のとき「I won\'t check in my mind」、確定のとき「I didn\'t check in my mind」。No＝心の中で確認できた良い日🐟、Yes＝確認できずに行動した日(💬の数＝確認せずに行動した回数)に戻し、v418 で入れ替えた記録も元に戻しました。',
   'My Mind(I checked in my mind)の Yes/No を入れ替えました。Yes＝心の中で確認できた良い日🐟、No＝確認できずに行動した日(💬の数＝確認せずに行動した回数)。これまでの記録は自動で入れ替えたので、良い日・悪い日・連続日数・メダルはそのままです。',
@@ -13691,6 +13695,17 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('challengeBanner').addEventListener('click', showChallengeMemo);
   setTimeout(writeNotifyMirror, 1500);
   setTimeout(showLatestNudge, 800);
+  // the app now opens from the saved copy; when a newer version has just
+  // been downloaded in the background, offer a one-tap update
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('message', (ev) => {
+      if (!ev.data || ev.data.type !== 'app-updated') return;
+      const b = document.getElementById('updateReadyBanner');
+      if (!b) return;
+      b.style.display = '';
+      b.onclick = () => location.reload();
+    });
+  }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') writeNotifyMirror(); else showLatestNudge(); });
   document.getElementById('challengeStrip').addEventListener('click', () => {
     try {

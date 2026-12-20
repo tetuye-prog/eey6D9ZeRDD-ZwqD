@@ -1,13 +1,12 @@
 // Yes/No Calendar - service worker
-// Strategy: network-first (so the app shows the latest version when online,
-// matching the in-app update-check logic), but if the network is slow or
-// hanging, fall back to the saved copy after a few seconds so the app still
-// starts. Only good (200 OK) same-origin responses are saved, so an error
-// page can never replace the saved app.
+// Strategy (v421): open instantly from the saved copy, refresh it in the
+// background. The app file is large (~1.4 MB), so waiting for the network on
+// every launch could leave the start screen hanging on a slow morning
+// connection. When the background refresh finds a newer version it is saved
+// and the open page is told, so it can offer a one-tap update.
 
 const CACHE_NAME = 'yesno-calendar-shell-v2';
-const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
-const NETWORK_TIMEOUT_MS = 3000;
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './badge-96.png', './badge-flame-96.png'];
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -26,42 +25,60 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+async function savedCopy(request, isPage) {
+  const cache = await caches.open(CACHE_NAME);
+  let hit = await cache.match(request, { ignoreSearch: true });
+  if (!hit && isPage) hit = (await cache.match('./', { ignoreSearch: true })) || (await cache.match('./index.html', { ignoreSearch: true }));
+  return hit || null;
+}
 
-  const url = new URL(event.request.url);
-  // Only handle same-origin requests for the app shell itself. Everything
-  // else (holiday API, jsonbin cloud sync, Google Fonts, etc.) goes straight
-  // to the network so we never serve stale third-party data.
-  if (url.origin !== self.location.origin) return;
-
-  const fromCache = () =>
-    caches.match(event.request).then((cached) => cached || caches.match('./index.html') || caches.match('./'));
-
-  // the real network request; keeps running (and refreshes the saved copy)
-  // even if we've already answered from the cache
-  const networkPromise = fetch(event.request).then((response) => {
-    if (response && response.ok && response.type === 'basic') {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+async function refresh(request, isPage, previous) {
+  try {
+    const response = await fetch(request, { cache: 'no-cache' });
+    if (!response || !response.ok || response.type !== 'basic') return response;
+    const cache = await caches.open(CACHE_NAME);
+    const copy = response.clone();
+    await cache.put(request, copy.clone());
+    if (isPage) {
+      await cache.put('./', copy.clone()).catch(() => {});
+      await cache.put('./index.html', copy).catch(() => {});
+      const tag = (r) => r && (r.headers.get('etag') || r.headers.get('last-modified') || '');
+      if (previous && tag(previous) && tag(previous) !== tag(response)) {
+        const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        clients.forEach((c) => c.postMessage({ type: 'app-updated' }));
+      }
     }
     return response;
-  });
-  event.waitUntil(networkPromise.catch(() => {}));
+  } catch (e) {
+    return null;
+  }
+}
 
-  const timeoutPromise = new Promise((resolve) => {
-    setTimeout(() => resolve(null), NETWORK_TIMEOUT_MS);
-  }).then(() => fromCache()).then((cached) => cached || new Promise(() => {}));
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  // other sites (holiday API, fonts, cloud sync...) go straight to the network
+  if (url.origin !== self.location.origin) return;
+  const isPage = event.request.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname);
 
-  event.respondWith(
-    Promise.race([
-      networkPromise.then((response) => (response && response.ok ? response : fromCache().then((c) => c || response))),
-      timeoutPromise
-    ]).catch(() => fromCache())
-  );
+  event.respondWith((async () => {
+    const cached = await savedCopy(event.request, isPage);
+    if (cached) {
+      // answer at once; update the saved copy in the background
+      event.waitUntil(refresh(event.request, isPage, cached));
+      return cached;
+    }
+    // nothing saved yet (first launch / storage cleared): use the network
+    const fresh = await refresh(event.request, isPage, null);
+    if (fresh) return fresh;
+    if (!isPage) return Response.error();
+    return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:sans-serif;padding:24px;text-align:center">'
+      + '<p>通信できないため、アプリを読み込めませんでした。</p><p><button onclick="location.reload()" style="font-size:16px;padding:10px 18px">もう一度読み込む</button></p></body>',
+      { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+  })());
 });
 
-// badges: round fish (v415) / My Mind no=good again (v419) / tomorrow-pred aware (v409)
+// v421 cache-first start / badges: round fish (v415) / My Mind no=good again (v419) / tomorrow-pred aware (v409)
 // ---- scheduled nudges (the GitHub Actions "notify" workflow sends only the
 // time slot; the message is built here from the records the app mirrors into
 // IndexedDB, so nothing about the records ever leaves the phone) ----
