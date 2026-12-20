@@ -673,6 +673,19 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   body.no-week-ribbon .week-ribbon { display: none; }
   .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
   @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
+  /* 連続の鎖: 「できた」日が横に続いているとき、マスとマスのあいだに細い緑の線をつないで、つながりを守りたくなる見た目にする */
+  /* 朝のふりかえりの「＋」(昨日つけ忘れたカレンダー)は、タップで昨日の記録をすぐ開く */
+  .yr-chip.yr-tap { font-family: inherit; font-size: 12px; cursor: pointer; border: 1.5px dashed rgba(60,130,230,.6); background: rgba(60,130,230,.08); color: inherit; }
+  .yr-chip.yr-tap:active { transform: scale(.95); }
+  .yr-hint { margin-top: 4px; font-size: 11px; opacity: .75; }
+  .encourage-box { text-align: left; padding: 4px 2px; }
+  .encourage-lead { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .encourage-fact { font-size: 13px; opacity: .85; margin-bottom: 6px; }
+  .encourage-step { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(76,175,122,.16); }
+  .season-box { background: rgba(255,214,90,.16); border-color: rgba(230,170,30,.45); }
+  .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
+  html.no-chain .chain-link { display: none; }
+  @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
   .pledge-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .pledge-chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(90,160,110,.55); background: rgba(255,255,255,.6); color: #2f6b45; font-size: 13px; font-weight: 700; cursor: pointer; }
   .pledge-chip.selected { background: #3f9a62; border-color: #3f9a62; color: #fff; }
@@ -3317,8 +3330,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.20-412';
+const APP_VERSION = '2026.12.20-413';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 「できた」日が横に続くマスのあいだに緑の線(連続の鎖)をつなぎました。②[動作] 朝のふりかえりで、昨日つけ忘れたカレンダーを「＋」タップでその場で記録できます。③[設定] 「連続の鎖」と朝の「季節のひとこと」のオン/オフを追加(端末内のみ)。④[ポップアップ] 「できなかった」を記録した直後のひとことを、日本語で「責めない→今月できた日数→今できる小さな一歩」の形に変更。⑤[記録] 「あなたの記録」に、予想を入れた日と入れなかった日の「できた」割合の比べ方を追加。⑥[演出] 朝の画面に、冬至・クリスマス・大晦日・元日など季節の節目の「季節のひとこと」を追加。⑦[後押し] 金・土曜の朝に、土日が崩れやすいカレンダーがあれば「週末に向けて」の最初の一歩を提案。',
   'カレンダーの上の「今月の進み具合バー」(今月の「できた」割合と目標までのポイント)を、初期設定で非表示にしました。見たいときは ⚙️ Settings の「月の進み具合バー」をオンにすると表示されます。',
   '今夜の7つの改善。①[表示] 今週(月〜日)のマスの上辺に細い帯を表示し、「今週ここまで」が一目で分かるように。②[動作] 朝の「今日の小さな一歩」をタップすると、そのカレンダーの今日の記録へ直行。③[設定] 「今日のまとめを短くする」「今週のマスの帯」「朝の今日の約束」のオン/オフを追加(この端末だけ)。④[ポップアップ] 明日の予想の確認に、入力済みの数と明日の曜日のやさしいひとことを追加。⑤[記録] 「あなたの記録」に「メモを書いた日の、できた割合」を追加(直近90日)。⑥[お祝い] 今月の目標(達成率)に初めて届いた日に、今日のまとめでお祝いと紙吹雪。⑦[後押し] 朝の画面に「今日の約束」(大事にしたいカレンダーを1つ選ぶ)を追加し、夜のまとめで責めずに振り返り。',
   '今夜の7つの改善。①[表示] 月の見出しの下に「今月の進み具合バー」(今月の「できた」割合と目標の位置)を追加。②[動作] そのバーをタップすると「あなたの記録」の月ごとの達成率へ直行。③[設定] 「月の進み具合バー」と「確定後の次は◯◯ ›」のオン/オフを追加(この端末だけ)。④[ポップアップ] 今日のまとめに、昨日とのできた数の比べ方を1行追加(増えた日は一緒に喜び、減った日は責めず、明日は「まず1つ目から」)。⑤[記録] 「あなたの記録」に「運動した日の、ほかの記録」(直近90日)を追加。⑥[お祝い] 今週の「良い日」が5日に届いた日・7日そろった日に、まとめでお祝いバナーと紙吹雪。⑦[後押し] 朝の画面に、同じ曜日で得意なカレンダーから始めるひとこと「💪 今日の得意から」を追加(「朝の詳しい提案」設定でオン/オフ)。',
@@ -4211,6 +4225,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function setTodayPledge(dateStr, cal) {
     try { localStorage.setItem(TODAY_PLEDGE_KEY, JSON.stringify({ date: dateStr, cal })); } catch (e) {}
   }
+  // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  // 朝の画面の「季節のひとこと」(冬至・年末年始など)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
@@ -8066,6 +8084,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // マスの✨・金色の光・n/4 の表示のオン/オフ。画面をすっきりさせたい人向け。端末内のみ・クラウド同期の対象外
   const OPT_CELLMARKS_KEY = 'yesno:opt-cell-marks';
+  function applyChainOpt() {
+    try { document.documentElement.classList.toggle('no-chain', !getOptFlag(OPT_CHAIN_KEY)); } catch (e) {}
+  }
   function applyWeekRibbonOpt() {
     document.body.classList.toggle('no-week-ribbon', !getOptFlag(OPT_WEEKRIBBON_KEY));
   }
@@ -8074,6 +8095,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   applyCellMarksOpt();
   applyWeekRibbonOpt();
+  applyChainOpt();
 
 
   // ---- show the latest nudge inside the app, and clear the icon badge ----
@@ -8379,6 +8401,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">今週(月〜日)のマスの上辺に細い青い帯を出して、「今週ここまで」の行を見つけやすくします。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">連続の鎖(マスの線)</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optChainToggle" ${getOptFlag(OPT_CHAIN_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">「できた」日が横に続いているとき、マスとマスのあいだに緑の線をつなぎます。切らさずに続けたくなる見た目です。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「季節のひとこと」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">今日のまとめを短くする</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optSummaryCompactToggle" ${isSummaryCompact() ? 'checked' : ''} />
@@ -8431,6 +8469,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
+    document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
+    document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
@@ -9493,6 +9533,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       : '今のところ、メモの有る無しで大きな差はありません。メモは「できた日の気持ちよさ」を残すためのもの。1行だけでも続けてみましょう。';
     return `${row}<div class="wk-note">${note}</div>`;
   }
+  // 「あなたの記録」: 前もって予想を入れた日と、入れなかった日で、「できた」割合を比べる(直近90日・確定済みのみ)。予想を入れる習慣のきっかけにする
+  function buildPredictLinkHtml() {
+    const now = new Date();
+    const w = [0, 0], n = [0, 0]; // [できた数, 確定数]
+    for (let k = 0; k <= 90; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        const g = (e.op !== undefined) ? w : n;
+        g[1]++; if (isGoodAnswer(cal, a)) g[0]++;
+      });
+    }
+    if (w[1] < 5 || n[1] < 5) return '<div class="hm-summary">朝や前の晩に予想を入れると、ここで「予想した日」と「予想しなかった日」を比べられます(直近90日・どちらも5件以上)</div>';
+    const rw = Math.round(w[0] / w[1] * 100), rn = Math.round(n[0] / n[1] * 100);
+    const row = `<div class="wd-row"><span class="wd-name" style="min-width:5.5em;flex:0 0 auto">全体</span><span class="wd-val" style="flex:1;text-align:left;width:auto">予想あり <b>${rw}%</b>(${w[1]}件) ・ 予想なし ${rn}%(${n[1]}件)</span></div>`;
+    const note = rw - rn >= 10
+      ? `予想を入れた日は、「できた」が${rw - rn}ポイント多めでした。先に決めておくと動きやすいのかもしれません。今日も1つだけ、予想を入れてみませんか。(たまたまの可能性もあるので、続けて見ていきましょう)`
+      : '今のところ、予想の有る無しで大きな差はありません。予想は「今日の自分に先に声をかける」ためのもの。気軽に続けてみましょう。';
+    return `${row}<div class="wk-note">${note}</div>`;
+  }
   function buildExerciseLinkHtml() {
     if (!isCalendarEnabled('c')) return '';
     const NAMES = { a: 'Calendar', b: 'Alcohol', d: 'Challenge' };
@@ -9614,6 +9677,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="memoLinkSection">
         <div class="stats-section-title">📝 メモを書いた日の、できた割合(直近90日)</div>
         ${(() => { try { return buildMemoLinkHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="predictLinkSection">
+        <div class="stats-section-title">🔮 予想を入れた日の、できた割合(直近90日)</div>
+        ${(() => { try { return buildPredictLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
@@ -10416,6 +10483,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return { gridHTML, labelHTML };
   }
 
+  // 連続の鎖: この日も翌日も「できた(確定済み)」で、同じ週の行にあるときだけ、右側に線をつなぐ
+  function chainNextHtml(cal, data, day, daysInMonth, firstDay, isFuture, entry) {
+    if (isFuture || day >= daysInMonth || (firstDay + day - 1) % 7 === 6) return '';
+    const a = ansOf(entry), n = data[day + 1], na = ansOf(n);
+    if (!a || isPredicted(entry) || !na || isPredicted(n)) return '';
+    return (isGoodAnswer(cal, a) && isGoodAnswer(cal, na)) ? '<span class="chain-link"></span>' : '';
+  }
+
   function buildMonthCellsHTML(cal, year, month, data, consumeAnimFlags) {
     const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // 0 = Monday, 6 = Sunday
     const daysInMonth = new Date(year, month+1, 0).getDate();
@@ -10654,6 +10729,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return (!isFuture && ((getMemo(cal, year, month, day, 'confirmed') || '').trim() || (getMemo(cal, year, month, day, 'predicted') || '').trim())) ? '<span class="memo-dot" title="メモあり"></span>' : ''; } catch (e) { return ''; } })()}
         ${(cellDate >= wkStart && cellDate <= wkEnd) ? `<span class="week-ribbon${isToday ? ' wr-today' : ''}" title="今週"></span>` : ''}
+        ${(() => { try { return chainNextHtml(cal, data, day, daysInMonth, firstDay, isFuture, entry); } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
@@ -10773,25 +10849,44 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return fallbackEncouragement(streak);
   }
 
+  // 「できなかった」を記録した直後のひとこと。責めず、今月できた日数(事実)と、残りの時間でできる小さな一歩を1つ示す
+  const TONIGHT_TIPS = {
+    a: ['今は、深呼吸を3回して、水を一杯飲んでみましょう。', '今は、次に同じ場面が来たらどうするかを、1つだけ決めておきましょう。'],
+    b: ['今夜は、次の1杯をノンアルの飲み物に替えてみましょう。', '今夜は、水を1杯はさんでから、次を決めましょう。'],
+    c: ['今は、立ち上がって2分だけ体を伸ばしてみましょう。', '今は、明日の運動の服を出しておくだけでOKです。'],
+    d: ['今は、チャレンジを一番小さい形にして、1分だけやってみましょう。', '今は、明日やる時間を1つ決めておきましょう。']
+  };
+  function buildEncouragementParts() {
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const cal = activeCal;
+    const now = new Date();
+    let good = 0;
+    try {
+      const md = getMonthData(cal, now.getFullYear(), now.getMonth());
+      Object.keys(md).forEach(k => { const e = md[k]; const a = ansOf(e); if (a && !isPredicted(e) && isGoodAnswer(cal, a)) good++; });
+    } catch (e) {}
+    const tips = TONIGHT_TIPS[cal] || TONIGHT_TIPS.a;
+    const tip = tips[now.getDate() % tips.length];
+    const lines = ['正直に記録できたこと自体が、次につながります。'];
+    if (good > 0) lines.push(`今月、${NAMES[cal]}は${good}日できています。`);
+    lines.push(tip);
+    return lines;
+  }
+
   async function showEncouragement(onDone) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
     resetModalCloseButton();
-    const isCalB = activeCal === 'b';
-    modalQuestion.textContent = isCalB ? '少々お待ちください…' : 'One moment…';
+    modalQuestion.textContent = '記録しました';
     modalDate.textContent = '';
-    modalBody.innerHTML = `<div class="modal-status">${isCalB ? '励ましの言葉を考えています…' : 'Thinking of something encouraging…'}</div>`;
-
-    const streak = await computeCurrentStreak();
-    const message = await getEncouragement(streak, questionEl.textContent.trim());
-
-    if (isCalB) {
-      modalQuestion.textContent = 'Yesと記録しました';
-    } else {
-      modalQuestion.textContent = streak >= 2 ? `${streak}-day streak` : 'Logged as No';
-    }
+    let lines;
+    try { lines = buildEncouragementParts(); } catch (e) { lines = [fallbackEncouragement(0)]; }
     modalBody.innerHTML = `
-      <div class="modal-status" style="font-style:italic;">${escapeHtml(message)}</div>
+      <div class="encourage-box">
+        <div class="encourage-lead">🌱 ${escapeHtml(lines[0])}</div>
+        ${lines.slice(1, -1).map(l => `<div class="encourage-fact">${escapeHtml(l)}</div>`).join('')}
+        ${lines.length > 1 ? `<div class="encourage-step">👉 ${escapeHtml(lines[lines.length - 1])}</div>` : ''}
+      </div>
       <div class="modal-buttons">
         <button class="modal-clear" data-action="ok">OK</button>
       </div>`;
@@ -10944,11 +11039,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const y = new Date(); y.setDate(y.getDate() - 1);
       const yy = y.getFullYear(), ym = y.getMonth(), yd = y.getDate();
-      let any = false, good = 0;
+      let any = false, good = 0, missingTap = 0;
       const chips = ALL_CALS.map(cal => {
         const entry = getMonthData(cal, yy, ym)[yd];
         const ans = ansOf(entry);
-        if (!ans || isPredicted(entry)) return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        if (!ans || isPredicted(entry)) {
+          // 昨日が今月のうちなら、未記録のカレンダーをタップして、その場で昨日の記録を入れられる(つけ忘れを朝のうちに直せる)
+          const tappable = isCalendarEnabled(cal) && y.getFullYear() === new Date().getFullYear() && y.getMonth() === new Date().getMonth();
+          if (tappable) { missingTap++; return `<button type="button" class="yr-chip yr-none yr-tap" data-yr-cal="${cal}" data-yr-day="${yd}">${LABELS[cal]} <i>＋</i></button>`; }
+          return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        }
         any = true;
         const g = isGoodAnswer(cal, ans);
         if (g) good++;
@@ -10974,7 +11074,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         }
       } catch (e) {}
       const msg = good === ALL_CALS.length ? `昨日は${ALL_CALS.length}つ全部できた日でした ✨` : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は${ALL_CALS.length}つのうち${good}つできました`);
-      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div>${memoLine}</div>`;
+      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div>${missingTap ? '<div class="yr-hint">「＋」をタップすると、昨日の記録をいま入れられます</div>' : ''}<div class="yr-msg">${msg}</div>${memoLine}</div>`;
     } catch (e) { return ''; }
   }
 
@@ -11176,6 +11276,68 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面の「季節のひとこと」: 季節の節目の日に、その日らしいひとことと、小さな一歩を1つ出す(設定でオフにできる)
+  const SEASON_EVENTS = {
+    '1-1': ['🎍', '元日', '新しい年の最初の日です。今年の「続けたいこと」を1つだけ、声に出してみましょう。'],
+    '1-7': ['🌿', '七草の日', '胃腸をいたわる日と言われます。今日は、いつもより少しゆっくり食べることから始めてみましょう。'],
+    '2-3': ['👹', '節分', '季節の変わり目。今日は「やめたいこと」を1つ、小さく決めて外に出してみましょう。'],
+    '2-14': ['🍫', 'バレンタインデー', '自分をいたわる日にもできます。今日の「できた」を1つ、自分にごほうびとして数えましょう。'],
+    '3-3': ['🎎', 'ひな祭り', '春の入り口。今日は5分だけ外の空気を吸う予定を入れてみましょう。'],
+    '3-21': ['🌸', '春分のころ', '昼と夜が同じ長さになるころ。生活のリズムを整える最初の一歩を、1つだけ選びましょう。'],
+    '5-5': ['🎏', 'こどもの日', '連休の終わりごろです。今日は、明日からの流れに戻る小さな準備を1つだけしましょう。'],
+    '7-7': ['🎋', '七夕', '願いごとを1つ。それに近づく今日の小さな行動も、1つ決めてみましょう。'],
+    '9-22': ['🌕', '秋分のころ', '過ごしやすい季節です。今日は、いつもより少し長く歩く時間を作ってみましょう。'],
+    '10-31': ['🎃', 'ハロウィン', '予定が増えやすい日。楽しむ前に、今日の「最初の1つ」を先に決めておきましょう。'],
+    '11-23': ['🍂', '勤労感謝の日', '今日は自分の頑張りにも感謝を。ここまでの「できた」を1つ思い出してみましょう。'],
+    '12-21': ['🌙', '冬至のころ', '1年でいちばん夜が長いころ。温かい飲み物でゆっくり過ごす時間を、今日のどこかに入れましょう。'],
+    '12-22': ['🌙', '冬至', '1年でいちばん夜が長い日。温かい飲み物でゆっくり過ごす時間を、今日のどこかに入れましょう。'],
+    '12-24': ['🎄', 'クリスマスイブ', '予定が増えやすい夜です。今日の「最初の1つ」を朝のうちに決めておくと、楽しみながら流れを守れます。'],
+    '12-25': ['🎁', 'クリスマス', 'ごちそうの日。ひと呼吸おいて「ゆっくり味わう」を、今日の1つの約束にしてみましょう。'],
+    '12-28': ['🧹', '年末のしめくくり', '今年の「できた」を1つ思い出してみましょう。来年に持っていきたい習慣はどれですか。'],
+    '12-31': ['🔔', '大晦日', '今年もおつかれさまでした。今年いちばんの「できた」を1つ、メモに残してみましょう。']
+  };
+  function buildMorningSeasonHtml() {
+    try {
+      if (!getOptFlag(OPT_SEASON_KEY)) return '';
+      const now = new Date();
+      const ev = SEASON_EVENTS[`${now.getMonth() + 1}-${now.getDate()}`];
+      if (!ev) return '';
+      return `<div class="next-step-box season-box"><div class="next-step-title">${ev[0]} ${ev[1]}</div><div class="next-step-body">${escapeHtml(ev[2])}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
+  // 朝の画面(金・土曜): 直近8週で、土日の「できた」割合が平日より10ポイント以上低いカレンダーがあれば、週末の前にやさしく知らせ、最初の一歩を1つ決める後押しをする
+  function buildMorningWeekendHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY) || !getOptFlag(OPT_MORNING_PLAN_KEY)) return '';
+      const now = new Date();
+      const dow = now.getDay();
+      if (dow !== 5 && dow !== 6) return '';
+      const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      let worst = null;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const t = { wd: [0, 0], we: [0, 0] };
+        for (let k = 1; k <= 56; k++) {
+          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          const b = (d.getDay() === 0 || d.getDay() === 6) ? t.we : t.wd;
+          b[1]++; if (isGoodAnswer(cal, a)) b[0]++;
+        }
+        if (t.wd[1] < 15 || t.we[1] < 6) return;
+        const gap = Math.round(t.wd[0] / t.wd[1] * 100) - Math.round(t.we[0] / t.we[1] * 100);
+        if (gap >= 10 && (!worst || gap > worst.gap)) worst = { cal, gap };
+      });
+      if (!worst) return '';
+      const tips = NEXT_STEP_TIPS[worst.cal];
+      const lead = dow === 5 ? '週末に向けて' : '土日のあいだに';
+      const line = `直近8週では、${NAMES[worst.cal]}は土日が平日より${worst.gap}ポイント低めでした。${dow === 5 ? '今夜のうちに' : '今日のうちに'}「土日の最初の1つ」を決めておくと流れを作りやすくなります。${tips[now.getDate() % tips.length]}`;
+      return `<div class="next-step-box weekend-box"><div class="next-step-title">🗓 ${lead}</div><div class="next-step-body">${escapeHtml(line)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -11203,12 +11365,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-status" id="dailyChoiceMsg"></div>
         ${buildChallengePledgeHtml()}
         ${buildYesterdayRecapHtml()}
+        ${buildMorningSeasonHtml()}
         ${buildMorningNudgeHtml()}
         ${buildMorningPledgeHtml()}
         ${buildMorningIfThenHtml()}
         ${buildMorningGoalHtml()}
         ${buildMorningLastWeekHtml()}
         ${buildMorningStrengthHtml()}
+        ${buildMorningWeekendHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
@@ -11238,6 +11402,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         nb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       }
     } catch (e) { /* 一歩から記録へ進む操作が付かなくても朝の画面は使える */ }
+    try {
+      modalBody.querySelectorAll('.yr-tap').forEach(btn => btn.addEventListener('click', () => {
+        const cal = btn.getAttribute('data-yr-cal'), d = Number(btn.getAttribute('data-yr-day'));
+        vibrateLight(15);
+        closeModal();
+        setTimeout(() => {
+          if (modalOverlay.classList.contains('active')) return;
+          if (cal !== activeCal) switchToCalendar(cal);
+          setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === cal) openModal(d); }, cal !== activeCal ? 350 : 0);
+        }, 50);
+      }));
+    } catch (e) { /* 昨日の記録を開く操作が付かなくても朝の画面は使える */ }
     modalOverlay.classList.add('active');
   }
 
@@ -13099,7 +13275,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
