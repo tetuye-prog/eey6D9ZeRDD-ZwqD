@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// badges: fish (v408) / tomorrow-pred aware (v409)
+// badges: round fish (v415) / tomorrow-pred aware (v409)
 // ---- scheduled nudges (the GitHub Actions "notify" workflow sends only the
 // time slot; the message is built here from the records the app mirrors into
 // IndexedDB, so nothing about the records ever leaves the phone) ----

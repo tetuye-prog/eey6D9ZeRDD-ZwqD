@@ -3330,8 +3330,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-414';
+const APP_VERSION = '2026.12.21-415';
 const APP_CHANGELOG = [
+  '「あなたの記録」の「📝 メモを書いた日の、できた割合」を削除しました(確定のときはメモが必須のため、比べる意味がないため)。通知の上部アイコンの魚を、小さくても見やすい丸っこい形にしました。',
   '1つ目のカレンダーの名前を「Calendar」から「My Mind」に変更しました(統計・ふりかえり・チャレンジ・通知・設定などの表示すべて)。記録はそのまま引き継がれます。',
   'Calendar の表題を「I checked in my mind」(行動の前に心の中で確認する、が目標)に変更しました。Yes/No の意味はこれまでどおり(No＝確認できた良い日🐟、Yes＝確認できずに行動した日)で、💬の数は「確認せずに行動した回数」として表示します。励ましや通知の文面もこの目標に合わせました。',
   '今夜の7つの改善。①[表示] 「できた」日が横に続くマスのあいだに緑の線(連続の鎖)をつなぎました。②[動作] 朝のふりかえりで、昨日つけ忘れたカレンダーを「＋」タップでその場で記録できます。③[設定] 「連続の鎖」と朝の「季節のひとこと」のオン/オフを追加(端末内のみ)。④[ポップアップ] 「できなかった」を記録した直後のひとことを、日本語で「責めない→今月できた日数→今できる小さな一歩」の形に変更。⑤[記録] 「あなたの記録」に、予想を入れた日と入れなかった日の「できた」割合の比べ方を追加。⑥[演出] 朝の画面に、冬至・クリスマス・大晦日・元日など季節の節目の「季節のひとこと」を追加。⑦[後押し] 金・土曜の朝に、土日が崩れやすいカレンダーがあれば「週末に向けて」の最初の一歩を提案。',
@@ -9675,10 +9676,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="exerciseLinkSection">
         <div class="stats-section-title">🏃 運動した日の、ほかの記録(直近90日)</div>
         ${(() => { try { return buildExerciseLinkHtml(); } catch (e) { return ''; } })()}
-      </div>
-      <div class="stats-section" id="memoLinkSection">
-        <div class="stats-section-title">📝 メモを書いた日の、できた割合(直近90日)</div>
-        ${(() => { try { return buildMemoLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="predictLinkSection">
         <div class="stats-section-title">🔮 予想を入れた日の、できた割合(直近90日)</div>
