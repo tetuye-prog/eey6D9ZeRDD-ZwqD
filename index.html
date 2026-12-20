@@ -678,6 +678,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .yr-chip.yr-tap { font-family: inherit; font-size: 12px; cursor: pointer; border: 1.5px dashed rgba(60,130,230,.6); background: rgba(60,130,230,.08); color: inherit; }
   .yr-chip.yr-tap:active { transform: scale(.95); }
   .yr-hint { margin-top: 4px; font-size: 11px; opacity: .75; }
+  .encourage-box { text-align: left; padding: 4px 2px; }
+  .encourage-lead { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
+  .encourage-fact { font-size: 13px; opacity: .85; margin-bottom: 6px; }
+  .encourage-step { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(76,175,122,.16); }
   .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
   html.no-chain .chain-link { display: none; }
   @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
@@ -10816,25 +10820,44 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return fallbackEncouragement(streak);
   }
 
+  // 「できなかった」を記録した直後のひとこと。責めず、今月できた日数(事実)と、残りの時間でできる小さな一歩を1つ示す
+  const TONIGHT_TIPS = {
+    a: ['今は、深呼吸を3回して、水を一杯飲んでみましょう。', '今は、次に同じ場面が来たらどうするかを、1つだけ決めておきましょう。'],
+    b: ['今夜は、次の1杯をノンアルの飲み物に替えてみましょう。', '今夜は、水を1杯はさんでから、次を決めましょう。'],
+    c: ['今は、立ち上がって2分だけ体を伸ばしてみましょう。', '今は、明日の運動の服を出しておくだけでOKです。'],
+    d: ['今は、チャレンジを一番小さい形にして、1分だけやってみましょう。', '今は、明日やる時間を1つ決めておきましょう。']
+  };
+  function buildEncouragementParts() {
+    const NAMES = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const cal = activeCal;
+    const now = new Date();
+    let good = 0;
+    try {
+      const md = getMonthData(cal, now.getFullYear(), now.getMonth());
+      Object.keys(md).forEach(k => { const e = md[k]; const a = ansOf(e); if (a && !isPredicted(e) && isGoodAnswer(cal, a)) good++; });
+    } catch (e) {}
+    const tips = TONIGHT_TIPS[cal] || TONIGHT_TIPS.a;
+    const tip = tips[now.getDate() % tips.length];
+    const lines = ['正直に記録できたこと自体が、次につながります。'];
+    if (good > 0) lines.push(`今月、${NAMES[cal]}は${good}日できています。`);
+    lines.push(tip);
+    return lines;
+  }
+
   async function showEncouragement(onDone) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
     resetModalCloseButton();
-    const isCalB = activeCal === 'b';
-    modalQuestion.textContent = isCalB ? '少々お待ちください…' : 'One moment…';
+    modalQuestion.textContent = '記録しました';
     modalDate.textContent = '';
-    modalBody.innerHTML = `<div class="modal-status">${isCalB ? '励ましの言葉を考えています…' : 'Thinking of something encouraging…'}</div>`;
-
-    const streak = await computeCurrentStreak();
-    const message = await getEncouragement(streak, questionEl.textContent.trim());
-
-    if (isCalB) {
-      modalQuestion.textContent = 'Yesと記録しました';
-    } else {
-      modalQuestion.textContent = streak >= 2 ? `${streak}-day streak` : 'Logged as No';
-    }
+    let lines;
+    try { lines = buildEncouragementParts(); } catch (e) { lines = [fallbackEncouragement(0)]; }
     modalBody.innerHTML = `
-      <div class="modal-status" style="font-style:italic;">${escapeHtml(message)}</div>
+      <div class="encourage-box">
+        <div class="encourage-lead">🌱 ${escapeHtml(lines[0])}</div>
+        ${lines.slice(1, -1).map(l => `<div class="encourage-fact">${escapeHtml(l)}</div>`).join('')}
+        ${lines.length > 1 ? `<div class="encourage-step">👉 ${escapeHtml(lines[lines.length - 1])}</div>` : ''}
+      </div>
       <div class="modal-buttons">
         <button class="modal-clear" data-action="ok">OK</button>
       </div>`;
