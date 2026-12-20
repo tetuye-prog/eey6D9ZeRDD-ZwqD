@@ -682,6 +682,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .encourage-lead { font-size: 15px; font-weight: 700; margin-bottom: 6px; }
   .encourage-fact { font-size: 13px; opacity: .85; margin-bottom: 6px; }
   .encourage-step { font-size: 14px; padding: 8px 10px; border-radius: 10px; background: rgba(76,175,122,.16); }
+  .season-box { background: rgba(255,214,90,.16); border-color: rgba(230,170,30,.45); }
   .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
   html.no-chain .chain-link { display: none; }
   @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
@@ -11274,6 +11275,36 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面の「季節のひとこと」: 季節の節目の日に、その日らしいひとことと、小さな一歩を1つ出す(設定でオフにできる)
+  const SEASON_EVENTS = {
+    '1-1': ['🎍', '元日', '新しい年の最初の日です。今年の「続けたいこと」を1つだけ、声に出してみましょう。'],
+    '1-7': ['🌿', '七草の日', '胃腸をいたわる日と言われます。今日は、いつもより少しゆっくり食べることから始めてみましょう。'],
+    '2-3': ['👹', '節分', '季節の変わり目。今日は「やめたいこと」を1つ、小さく決めて外に出してみましょう。'],
+    '2-14': ['🍫', 'バレンタインデー', '自分をいたわる日にもできます。今日の「できた」を1つ、自分にごほうびとして数えましょう。'],
+    '3-3': ['🎎', 'ひな祭り', '春の入り口。今日は5分だけ外の空気を吸う予定を入れてみましょう。'],
+    '3-21': ['🌸', '春分のころ', '昼と夜が同じ長さになるころ。生活のリズムを整える最初の一歩を、1つだけ選びましょう。'],
+    '5-5': ['🎏', 'こどもの日', '連休の終わりごろです。今日は、明日からの流れに戻る小さな準備を1つだけしましょう。'],
+    '7-7': ['🎋', '七夕', '願いごとを1つ。それに近づく今日の小さな行動も、1つ決めてみましょう。'],
+    '9-22': ['🌕', '秋分のころ', '過ごしやすい季節です。今日は、いつもより少し長く歩く時間を作ってみましょう。'],
+    '10-31': ['🎃', 'ハロウィン', '予定が増えやすい日。楽しむ前に、今日の「最初の1つ」を先に決めておきましょう。'],
+    '11-23': ['🍂', '勤労感謝の日', '今日は自分の頑張りにも感謝を。ここまでの「できた」を1つ思い出してみましょう。'],
+    '12-21': ['🌙', '冬至のころ', '1年でいちばん夜が長いころ。温かい飲み物でゆっくり過ごす時間を、今日のどこかに入れましょう。'],
+    '12-22': ['🌙', '冬至', '1年でいちばん夜が長い日。温かい飲み物でゆっくり過ごす時間を、今日のどこかに入れましょう。'],
+    '12-24': ['🎄', 'クリスマスイブ', '予定が増えやすい夜です。今日の「最初の1つ」を朝のうちに決めておくと、楽しみながら流れを守れます。'],
+    '12-25': ['🎁', 'クリスマス', 'ごちそうの日。ひと呼吸おいて「ゆっくり味わう」を、今日の1つの約束にしてみましょう。'],
+    '12-28': ['🧹', '年末のしめくくり', '今年の「できた」を1つ思い出してみましょう。来年に持っていきたい習慣はどれですか。'],
+    '12-31': ['🔔', '大晦日', '今年もおつかれさまでした。今年いちばんの「できた」を1つ、メモに残してみましょう。']
+  };
+  function buildMorningSeasonHtml() {
+    try {
+      if (!getOptFlag(OPT_SEASON_KEY)) return '';
+      const now = new Date();
+      const ev = SEASON_EVENTS[`${now.getMonth() + 1}-${now.getDate()}`];
+      if (!ev) return '';
+      return `<div class="next-step-box season-box"><div class="next-step-title">${ev[0]} ${ev[1]}</div><div class="next-step-body">${escapeHtml(ev[2])}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -11301,6 +11332,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-status" id="dailyChoiceMsg"></div>
         ${buildChallengePledgeHtml()}
         ${buildYesterdayRecapHtml()}
+        ${buildMorningSeasonHtml()}
         ${buildMorningNudgeHtml()}
         ${buildMorningPledgeHtml()}
         ${buildMorningIfThenHtml()}
