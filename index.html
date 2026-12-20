@@ -674,6 +674,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
   @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
   /* 連続の鎖: 「できた」日が横に続いているとき、マスとマスのあいだに細い緑の線をつないで、つながりを守りたくなる見た目にする */
+  /* 朝のふりかえりの「＋」(昨日つけ忘れたカレンダー)は、タップで昨日の記録をすぐ開く */
+  .yr-chip.yr-tap { font-family: inherit; font-size: 12px; cursor: pointer; border: 1.5px dashed rgba(60,130,230,.6); background: rgba(60,130,230,.08); color: inherit; }
+  .yr-chip.yr-tap:active { transform: scale(.95); }
+  .yr-hint { margin-top: 4px; font-size: 11px; opacity: .75; }
   .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
   html.no-chain .chain-link { display: none; }
   @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
@@ -10983,11 +10987,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const LABELS = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       const y = new Date(); y.setDate(y.getDate() - 1);
       const yy = y.getFullYear(), ym = y.getMonth(), yd = y.getDate();
-      let any = false, good = 0;
+      let any = false, good = 0, missingTap = 0;
       const chips = ALL_CALS.map(cal => {
         const entry = getMonthData(cal, yy, ym)[yd];
         const ans = ansOf(entry);
-        if (!ans || isPredicted(entry)) return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        if (!ans || isPredicted(entry)) {
+          // 昨日が今月のうちなら、未記録のカレンダーをタップして、その場で昨日の記録を入れられる(つけ忘れを朝のうちに直せる)
+          const tappable = isCalendarEnabled(cal) && y.getFullYear() === new Date().getFullYear() && y.getMonth() === new Date().getMonth();
+          if (tappable) { missingTap++; return `<button type="button" class="yr-chip yr-none yr-tap" data-yr-cal="${cal}" data-yr-day="${yd}">${LABELS[cal]} <i>＋</i></button>`; }
+          return `<span class="yr-chip yr-none">${LABELS[cal]} <i>—</i></span>`;
+        }
         any = true;
         const g = isGoodAnswer(cal, ans);
         if (g) good++;
@@ -11013,7 +11022,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         }
       } catch (e) {}
       const msg = good === ALL_CALS.length ? `昨日は${ALL_CALS.length}つ全部できた日でした ✨` : (good === 0 ? '昨日はお疲れさま。今日は仕切り直しです 🌱' : `昨日は${ALL_CALS.length}つのうち${good}つできました`);
-      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div><div class="yr-msg">${msg}</div>${memoLine}</div>`;
+      return `<div class="yr-box"><div class="yr-title">🌙 昨日のふりかえり</div><div class="yr-chips">${chips}</div>${missingTap ? '<div class="yr-hint">「＋」をタップすると、昨日の記録をいま入れられます</div>' : ''}<div class="yr-msg">${msg}</div>${memoLine}</div>`;
     } catch (e) { return ''; }
   }
 
@@ -11277,6 +11286,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         nb.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
       }
     } catch (e) { /* 一歩から記録へ進む操作が付かなくても朝の画面は使える */ }
+    try {
+      modalBody.querySelectorAll('.yr-tap').forEach(btn => btn.addEventListener('click', () => {
+        const cal = btn.getAttribute('data-yr-cal'), d = Number(btn.getAttribute('data-yr-day'));
+        vibrateLight(15);
+        closeModal();
+        setTimeout(() => {
+          if (modalOverlay.classList.contains('active')) return;
+          if (cal !== activeCal) switchToCalendar(cal);
+          setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === cal) openModal(d); }, cal !== activeCal ? 350 : 0);
+        }, 50);
+      }));
+    } catch (e) { /* 昨日の記録を開く操作が付かなくても朝の画面は使える */ }
     modalOverlay.classList.add('active');
   }
 
