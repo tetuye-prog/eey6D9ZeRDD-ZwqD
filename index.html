@@ -4215,6 +4215,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function setTodayPledge(dateStr, cal) {
     try { localStorage.setItem(TODAY_PLEDGE_KEY, JSON.stringify({ date: dateStr, cal })); } catch (e) {}
   }
+  // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  // 朝の画面の「季節のひとこと」(冬至・年末年始など)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
@@ -8070,6 +8074,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // マスの✨・金色の光・n/4 の表示のオン/オフ。画面をすっきりさせたい人向け。端末内のみ・クラウド同期の対象外
   const OPT_CELLMARKS_KEY = 'yesno:opt-cell-marks';
+  function applyChainOpt() {
+    try { document.documentElement.classList.toggle('no-chain', !getOptFlag(OPT_CHAIN_KEY)); } catch (e) {}
+  }
   function applyWeekRibbonOpt() {
     document.body.classList.toggle('no-week-ribbon', !getOptFlag(OPT_WEEKRIBBON_KEY));
   }
@@ -8078,6 +8085,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   applyCellMarksOpt();
   applyWeekRibbonOpt();
+  applyChainOpt();
 
 
   // ---- show the latest nudge inside the app, and clear the icon badge ----
@@ -8383,6 +8391,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">今週(月〜日)のマスの上辺に細い青い帯を出して、「今週ここまで」の行を見つけやすくします。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">連続の鎖(マスの線)</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optChainToggle" ${getOptFlag(OPT_CHAIN_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">「できた」日が横に続いているとき、マスとマスのあいだに緑の線をつなぎます。切らさずに続けたくなる見た目です。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「季節のひとこと」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">今日のまとめを短くする</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optSummaryCompactToggle" ${isSummaryCompact() ? 'checked' : ''} />
@@ -8435,6 +8459,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
+    document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
+    document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
@@ -13112,7 +13138,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
