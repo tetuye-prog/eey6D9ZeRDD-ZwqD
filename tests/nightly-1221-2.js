@@ -3,7 +3,8 @@ module.exports = async ({ page, out, shot, closeAll }) => {
   await page.evaluate(() => {
     const k = 'yesno:b:2026-12'; const o = JSON.parse(localStorage.getItem(k)); delete o[20]; localStorage.setItem(k, JSON.stringify(o));
   });
-  await page.reload(); await page.waitForTimeout(1200);
+  await page.reload(); await page.waitForTimeout(2500);
+  await closeAll();
   await page.evaluate(() => showMoodSplash(() => closeModal()));
   await page.waitForTimeout(400);
   out.tapChips = await page.locator('.yr-tap').count();

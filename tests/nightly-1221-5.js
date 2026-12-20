@@ -7,7 +7,7 @@ module.exports = async ({ page, out, shot, closeAll }) => {
       localStorage.setItem(k, JSON.stringify(o));
     });
   });
-  await page.reload(); await page.waitForTimeout(1200);
+  await page.reload(); await page.waitForTimeout(2500); await closeAll();
   await page.evaluate(() => showUnifiedStatsPopup());
   await page.waitForTimeout(500);
   out.text = await page.locator('#predictLinkSection').innerText();
