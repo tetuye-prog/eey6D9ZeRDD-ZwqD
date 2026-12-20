@@ -673,6 +673,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   body.no-week-ribbon .week-ribbon { display: none; }
   .week-ribbon.wr-today { background: rgba(74,144,226,.9); }
   @media (prefers-color-scheme: dark) { .week-ribbon { background: rgba(120,180,255,.55); } .week-ribbon.wr-today { background: rgba(140,195,255,.95); } }
+  /* 連続の鎖: 「できた」日が横に続いているとき、マスとマスのあいだに細い緑の線をつないで、つながりを守りたくなる見た目にする */
+  .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
+  html.no-chain .chain-link { display: none; }
+  @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
   .pledge-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .pledge-chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(90,160,110,.55); background: rgba(255,255,255,.6); color: #2f6b45; font-size: 13px; font-weight: 700; cursor: pointer; }
   .pledge-chip.selected { background: #3f9a62; border-color: #3f9a62; color: #fff; }
@@ -10416,6 +10420,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return { gridHTML, labelHTML };
   }
 
+  // 連続の鎖: この日も翌日も「できた(確定済み)」で、同じ週の行にあるときだけ、右側に線をつなぐ
+  function chainNextHtml(cal, data, day, daysInMonth, firstDay, isFuture, entry) {
+    if (isFuture || day >= daysInMonth || (firstDay + day - 1) % 7 === 6) return '';
+    const a = ansOf(entry), n = data[day + 1], na = ansOf(n);
+    if (!a || isPredicted(entry) || !na || isPredicted(n)) return '';
+    return (isGoodAnswer(cal, a) && isGoodAnswer(cal, na)) ? '<span class="chain-link"></span>' : '';
+  }
+
   function buildMonthCellsHTML(cal, year, month, data, consumeAnimFlags) {
     const firstDay = (new Date(year, month, 1).getDay() + 6) % 7; // 0 = Monday, 6 = Sunday
     const daysInMonth = new Date(year, month+1, 0).getDate();
@@ -10654,6 +10666,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${(() => { try { return isToday ? todayProgressBadgeHtml(year, month, day) : ''; } catch (e) { return ''; } })()}
         ${(() => { try { return (!isFuture && ((getMemo(cal, year, month, day, 'confirmed') || '').trim() || (getMemo(cal, year, month, day, 'predicted') || '').trim())) ? '<span class="memo-dot" title="メモあり"></span>' : ''; } catch (e) { return ''; } })()}
         ${(cellDate >= wkStart && cellDate <= wkEnd) ? `<span class="week-ribbon${isToday ? ' wr-today' : ''}" title="今週"></span>` : ''}
+        ${(() => { try { return chainNextHtml(cal, data, day, daysInMonth, firstDay, isFuture, entry); } catch (e) { return ''; } })()}
         ${isChallengeDay ? '<span class="challenge-ring"></span>' : ''}`;
 
       html += `<div class="${classes}${predictedPulseClass}"${hangoverStyle} data-day="${day}" data-open-modal="1">${inner}</div>`;
