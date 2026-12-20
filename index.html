@@ -3330,8 +3330,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-416';
+const APP_VERSION = '2026.12.21-417';
 const APP_CHANGELOG = [
+  'Challenge の未入力時の表題も「Will you try it?」に変更しました。',
   'Challenge の表題「Did you take on a challenge?」を「Did you try it?」に変更しました。',
   '「あなたの記録」の「📝 メモを書いた日の、できた割合」を削除しました(確定のときはメモが必須のため、比べる意味がないため)。通知の上部アイコンの魚を、小さくても見やすい丸っこい形にしました。',
   '1つ目のカレンダーの名前を「Calendar」から「My Mind」に変更しました(統計・ふりかえり・チャレンジ・通知・設定などの表示すべて)。記録はそのまま引き継がれます。',
@@ -4792,7 +4793,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     a: { notEntered: 'I checked in my mind', predicted: 'I checked in my mind', yes: 'You acted without checking', no: 'You checked in your mind' },
     b: { notEntered: 'Will you drink today?', predicted: 'Did you drink today?', yes: 'You did drink', no: 'You skipped drinking' },
     c: { notEntered: 'Will you exercise today?', predicted: 'Did you exercise today?', yes: 'You did exercise', no: 'You skipped exercising' },
-    d: { notEntered: 'Will you take on a challenge?', predicted: 'Did you try it?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
+    d: { notEntered: 'Will you try it?', predicted: 'Did you try it?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
   };
 
   function loadQuestion() {
