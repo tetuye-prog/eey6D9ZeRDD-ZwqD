@@ -3338,8 +3338,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-421';
+const APP_VERSION = '2026.12.21-422';
 const APP_CHANGELOG = [
+  '今日のマスの右下に出ていた「n/4」(今日いくつできたか)の表示を削除しました。',
   '朝いちばんに起動したとき、最初の画面で止まることがあるのを改善しました。これまでは起動のたびに約1.4MBのアプリ本体をネットから取り直していたため、通信が遅いと最初の画面のまま待たされていました。今後は保存してあるアプリですぐに起動し、新しい版は裏で取得します。新しい版が届いたら、画面の上に「🔄 新しいバージョンがあります」と出るので、タップすると更新されます。',
   '上の表題を1行で表示するようにしました(長いときは文字を少し小さくして収めます)。左上の鉛筆(修正モード)は ⚙️ Settings の「✏️ 修正モード」に移し、オンの間だけ赤い鉛筆が左上に出ます。',
   'My Mind の表題を否定形にして、Yes/No の意味に合わせました。予想のとき「I won\'t check in my mind」、確定のとき「I didn\'t check in my mind」。No＝心の中で確認できた良い日🐟、Yes＝確認できずに行動した日(💬の数＝確認せずに行動した回数)に戻し、v418 で入れ替えた記録も元に戻しました。',
@@ -8481,7 +8482,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">今日の記録を確定したあと、まだ記録していないカレンダーを1タップで開くボタンです。画面をすっきりさせたいときはオフに。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">マスの✨とn/4の表示</span>
+        <span class="settings-label">マスの✨の表示</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
           <span class="settings-toggle-slider"></span>
@@ -9832,18 +9833,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // Shown once, after the day's last confirmation (and the celebrations that
   // follow it): the four answers and memos, with the day's medal.
   // 今日のマスの右下に「いま何個できたか(n/4)」を表示する。4つ全部できた日は✨があるので出さない
-  function todayProgressBadgeHtml(year, month, day) {
-    let n = 0;
-    ALL_CALS.forEach(cal => {
-      const entry = getMonthData(cal, year, month)[day];
-      const ans = ansOf(entry);
-      if (ans && !isPredicted(entry) && isGoodAnswer(cal, ans)) n++;
-    });
-    if (n >= ALL_CALS.length) return '';
-    const tpCls = n === 0 ? ' tp-zero' : (n >= ALL_CALS.length - 1 ? ' tp-near' : ' tp-mid');
-    const tpTip = n >= ALL_CALS.length - 1 ? `今日できたこと ${n}/${ALL_CALS.length}(あと1つでパーフェクトデー)` : `今日できたこと ${n}/${ALL_CALS.length}`;
-    return `<span class="today-progress${tpCls}" title="${tpTip}">${n}/${ALL_CALS.length}</span>`;
-  }
+  // removed in v422 (the n/4 badge on today's cell): kept as a no-op so callers stay valid
+  function todayProgressBadgeHtml() { return ''; }
+
 
   // 今日のまとめ: 昨日の「できた数」との比べ方を1行で。増えた日は一緒に喜び、減った日は責めずに「波は自然」と伝え、明日の目安を示す
   function buildSummaryVsYesterdayHtml(year, month, day) {
