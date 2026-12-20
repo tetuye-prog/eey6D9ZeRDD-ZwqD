@@ -3226,7 +3226,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
   <div class="header">
-    <div class="question" id="question">Did you do it today?</div>
+    <div class="question" id="question">I checked in my mind</div>
     <button class="view-toggle-btn" id="viewToggleBtn" title="表示切替">↔️</button>
   </div>
 
@@ -3330,8 +3330,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.20-413';
+const APP_VERSION = '2026.12.21-413';
 const APP_CHANGELOG = [
+  'Calendar の表題を「I checked in my mind」(行動の前に心の中で確認する、が目標)に変更しました。Yes/No の意味はこれまでどおり(No＝確認できた良い日🐟、Yes＝確認できずに行動した日)で、💬の数は「確認せずに行動した回数」として表示します。励ましや通知の文面もこの目標に合わせました。',
   '今夜の7つの改善。①[表示] 「できた」日が横に続くマスのあいだに緑の線(連続の鎖)をつなぎました。②[動作] 朝のふりかえりで、昨日つけ忘れたカレンダーを「＋」タップでその場で記録できます。③[設定] 「連続の鎖」と朝の「季節のひとこと」のオン/オフを追加(端末内のみ)。④[ポップアップ] 「できなかった」を記録した直後のひとことを、日本語で「責めない→今月できた日数→今できる小さな一歩」の形に変更。⑤[記録] 「あなたの記録」に、予想を入れた日と入れなかった日の「できた」割合の比べ方を追加。⑥[演出] 朝の画面に、冬至・クリスマス・大晦日・元日など季節の節目の「季節のひとこと」を追加。⑦[後押し] 金・土曜の朝に、土日が崩れやすいカレンダーがあれば「週末に向けて」の最初の一歩を提案。',
   'カレンダーの上の「今月の進み具合バー」(今月の「できた」割合と目標までのポイント)を、初期設定で非表示にしました。見たいときは ⚙️ Settings の「月の進み具合バー」をオンにすると表示されます。',
   '今夜の7つの改善。①[表示] 今週(月〜日)のマスの上辺に細い帯を表示し、「今週ここまで」が一目で分かるように。②[動作] 朝の「今日の小さな一歩」をタップすると、そのカレンダーの今日の記録へ直行。③[設定] 「今日のまとめを短くする」「今週のマスの帯」「朝の今日の約束」のオン/オフを追加(この端末だけ)。④[ポップアップ] 明日の予想の確認に、入力済みの数と明日の曜日のやさしいひとことを追加。⑤[記録] 「あなたの記録」に「メモを書いた日の、できた割合」を追加(直近90日)。⑥[お祝い] 今月の目標(達成率)に初めて届いた日に、今日のまとめでお祝いと紙吹雪。⑦[後押し] 朝の画面に「今日の約束」(大事にしたいカレンダーを1つ選ぶ)を追加し、夜のまとめで責めずに振り返り。',
@@ -4785,7 +4786,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   const QUESTION_TEMPLATES = {
-    a: { notEntered: 'Will you do it today?', predicted: 'Did you do it today?', yes: 'You did it', no: 'You skipped it' },
+    a: { notEntered: 'I checked in my mind', predicted: 'I checked in my mind', yes: 'You acted without checking', no: 'You checked in your mind' },
     b: { notEntered: 'Will you drink today?', predicted: 'Did you drink today?', yes: 'You did drink', no: 'You skipped drinking' },
     c: { notEntered: 'Will you exercise today?', predicted: 'Did you exercise today?', yes: 'You did exercise', no: 'You skipped exercising' },
     d: { notEntered: 'Will you take on a challenge?', predicted: 'Did you take on a challenge?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
@@ -6927,7 +6928,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${opts.map(o => `<button class="exercise-type-btn${cal === 'a' ? ' mood-btn' : ''}${existing.has(o.type) ? ' selected' : ''}" data-type="${o.type}">${o.icon}<span>${o.label}</span></button>`).join('')}
       </div>
       ${combinedWithChat ? `
-        <div class="drink-count-label" id="chatCountLabel">0 回</div>
+        <div class="drink-count-label" id="chatCountLabel">確認せずに行動 0 回</div>
         <div class="drink-count-slider" id="chatCountSlider">
           ${Array.from({ length: 5 }, (_, i) => `<span class="drink-count-icon" data-index="${i + 1}">💬</span>`).join('')}
         </div>
@@ -6955,7 +6956,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       function updateFill(count) {
         currentCount = Math.max(0, Math.min(5, count));
         icons.forEach((icon, i) => icon.classList.toggle('filled', i < currentCount));
-        label.textContent = `${currentCount} 回`;
+        label.textContent = `確認せずに行動 ${currentCount} 回`;
       }
       function countFromPointer(clientX) {
         const rect = slider.getBoundingClientRect();
@@ -7040,7 +7041,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '何回ありましたか?';
     modalDate.textContent = '';
     modalBody.innerHTML = `
-      <div class="drink-count-label" id="chatCountLabel">0 回</div>
+      <div class="drink-count-label" id="chatCountLabel">確認せずに行動 0 回</div>
       <div class="drink-count-slider" id="chatCountSlider">
         ${Array.from({ length: 5 }, (_, i) => `<span class="drink-count-icon" data-index="${i + 1}">💬</span>`).join('')}
       </div>
@@ -7056,7 +7057,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       icons.forEach((icon, i) => {
         icon.classList.toggle('filled', i < currentCount);
       });
-      label.textContent = `${currentCount} 回`;
+      label.textContent = `確認せずに行動 ${currentCount} 回`;
     }
 
     function countFromPointer(clientX) {
@@ -11599,8 +11600,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // Picked by the current streak (consecutive on-track days, counted up to
   // yesterday). {n}=streak, {n1}=streak+1, {unit}=what is being counted,
   // {goal}=today's on-track action, {next}/{rest}=next milestone / days left.
-  const PREDICT_UNIT = { a: '我慢できた日', b: 'お酒を飲まなかった日', c: '運動できた日', d: 'チャレンジできた日' };
-  const PREDICT_GOAL = { a: '誘惑に流されない', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
+  const PREDICT_UNIT = { a: '心の中で確認できた日', b: 'お酒を飲まなかった日', c: '運動できた日', d: 'チャレンジできた日' };
+  const PREDICT_GOAL = { a: '行動の前に心の中で確認する', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
   const PREDICT_MILESTONES = [3, 7, 14, 21, 30, 50, 75, 100, 150, 200, 300, 365, 500, 1000];
   const PREDICT_MSGS = {
     zero: [

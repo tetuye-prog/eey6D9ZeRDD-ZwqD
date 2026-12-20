@@ -102,7 +102,7 @@ function buildNudge(slot, mirror) {
   const Y = now.getFullYear(), M = now.getMonth(), D = now.getDate(), H = now.getHours();
   const NAME = { a: 'Calendar', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
   const GOOD = { a: 'no', b: 'no', c: 'yes', d: 'yes' };
-  const ACT = { a: '誘惑に流されない', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
+  const ACT = { a: '行動の前に心の中で確認する', b: 'お酒を飲まない', c: '体を動かす', d: 'ひとつ挑戦する' };
   const cals = ['a', 'b', 'c', 'd'].filter(c => c !== 'a' || data['yesno:calendar-enabled'] !== 'false');
   const pad = (n) => String(n).padStart(2, '0');
   const entryOf = (cal, y, m, d) => {
