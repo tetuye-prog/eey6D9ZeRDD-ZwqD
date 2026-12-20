@@ -179,6 +179,7 @@
     paint-order: stroke fill;
     transition: fill 0.15s ease, stroke 0.15s ease;
   }
+  .debug-pencil-btn:not(.on) { display: none; }
   .debug-pencil-btn.on svg {
     fill: #e53935;
     stroke: rgba(110, 0, 0, 0.5);
@@ -224,6 +225,10 @@
     border-bottom: 1px dashed var(--line);
     display: inline-block;
     min-width: 60%;
+    max-width: calc(100% - 40px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     outline: none;
     cursor: text;
   }
@@ -3330,8 +3335,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-419';
+const APP_VERSION = '2026.12.21-420';
 const APP_CHANGELOG = [
+  '上の表題を1行で表示するようにしました(長いときは文字を少し小さくして収めます)。左上の鉛筆(修正モード)は ⚙️ Settings の「✏️ 修正モード」に移し、オンの間だけ赤い鉛筆が左上に出ます。',
   'My Mind の表題を否定形にして、Yes/No の意味に合わせました。予想のとき「I won\'t check in my mind」、確定のとき「I didn\'t check in my mind」。No＝心の中で確認できた良い日🐟、Yes＝確認できずに行動した日(💬の数＝確認せずに行動した回数)に戻し、v418 で入れ替えた記録も元に戻しました。',
   'My Mind(I checked in my mind)の Yes/No を入れ替えました。Yes＝心の中で確認できた良い日🐟、No＝確認できずに行動した日(💬の数＝確認せずに行動した回数)。これまでの記録は自動で入れ替えたので、良い日・悪い日・連続日数・メダルはそのままです。',
   'Challenge の未入力時の表題も「Will you try it?」に変更しました。',
@@ -8277,6 +8283,28 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
   }
 
+
+  // ---- keep the title on one line: shrink the font until it fits ----------
+  function fitQuestionTitle() {
+    const el = document.getElementById('question');
+    if (!el) return;
+    el.style.fontSize = '';
+    let size = parseFloat(getComputedStyle(el).fontSize) || 20;
+    let guard = 0;
+    while (el.scrollWidth > el.clientWidth + 1 && size > 12 && guard++ < 20) {
+      size -= 1;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  (function watchQuestionTitle() {
+    const el = document.getElementById('question');
+    if (!el) return;
+    try { new MutationObserver(() => requestAnimationFrame(fitQuestionTitle)).observe(el, { childList: true, characterData: true, subtree: true }); } catch (e) {}
+    window.addEventListener('resize', () => requestAnimationFrame(fitQuestionTitle));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitQuestionTitle).catch(() => {});
+    setTimeout(fitQuestionTitle, 300);
+  })();
+
   function showSettings() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -8287,7 +8315,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const debugOn = isDebugModeEnabled();
     const bgOn = isBgDecorEnabled();
     const syncOn = isSyncFeatureEnabled();
-    modalBody.innerHTML = `${notifySettingsHtml()}
+    modalBody.innerHTML = `
+      <div class="settings-row">
+        <span class="settings-label">✏️ 修正モード(セッティングモード)</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="editModeToggle" ${isDebugModeEnabled() ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オンの間は、画面の左上に赤い鉛筆が出ます(押すとオフ)。</div>
+      ${notifySettingsHtml()}
       <div class="settings-row">
         <span class="settings-label">サーバー連携</span>
         <label class="settings-toggle">
@@ -8510,6 +8547,11 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
 
     bindNotifySettings();
+    document.getElementById('editModeToggle').addEventListener('change', (e) => {
+      setDebugModeEnabled(e.target.checked);
+      updateDebugModeButton();
+      showSettings();
+    });
     document.getElementById('calendarEnabledToggle').addEventListener('change', (e) => {
       const isEnabled = e.target.checked;
       setCalendarEnabled(isEnabled);
