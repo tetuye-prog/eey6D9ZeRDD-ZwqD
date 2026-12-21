@@ -2336,6 +2336,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     gap: 10px;
     flex-wrap: wrap;
   }
+  .badge.badge-next { outline: 2px dashed rgba(63,154,98,.7); outline-offset: 1px; }
+  .badge-next-line { margin-top: 4px; font-size: 12px; opacity: .8; }
   .badge {
     display: flex;
     flex-direction: column;
@@ -8803,9 +8805,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const CAL_LABELS = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const sections = ALL_CALS.map(cal => {
       const best = computeBestStreakEver(cal);
+      // 次のバッジ(まだ獲得していない最初のもの)と、いまの連続日数からの残り日数
+      const nextBadge = BADGE_THRESHOLDS.find(t => best < t) || null;
+      let nextLine = '';
+      try {
+        if (nextBadge === null) nextLine = '<div class="badge-next-line">🎉 すべてのバッジを獲得しました</div>';
+        else {
+          const cur = computeCurrentStreakFor(cal) || 0;
+          nextLine = `<div class="badge-next-line">${cur > 0 ? `いま${cur}日連続。次のバッジ ${nextBadge}d まで、あと${Math.max(1, nextBadge - cur)}日` : `次のバッジ ${nextBadge}d は、次の1日から積み上げましょう`}</div>`;
+        }
+      } catch (e) { /* 次のバッジの表示が出なくても、バッジ一覧には影響しない */ }
       const badgesHtml = BADGE_THRESHOLDS.map(t => {
         const unlocked = best >= t;
-        return `<div class="badge${unlocked ? ' unlocked' : ''}">
+        return `<div class="badge${unlocked ? ' unlocked' : ''}${t === nextBadge ? ' badge-next' : ''}">
           <div class="badge-icon">${unlocked ? '🏅' : '🔒'}</div>
           <div class="badge-label">${t}d</div>
         </div>`;
@@ -8813,6 +8825,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="badges-section">
         <div class="badges-cal-name">${CAL_LABELS[cal]} <span class="badges-best">best: ${best}d</span></div>
         <div class="badges-row">${badgesHtml}</div>
+        ${nextLine}
       </div>`;
     }).join('');
 
