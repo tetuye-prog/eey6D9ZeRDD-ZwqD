@@ -423,6 +423,9 @@
     .modal-buttons button:active { transform: scale(.96); filter: brightness(.96); }
     .cross-jump:active { transform: scale(.96); }
   }
+  /* つけ忘れの日の合図(直近14日・記録なし)。淡い点線の枠だけで、数字や文字は増やさない */
+  .day-cell.missed-day { outline: 1.5px dashed rgba(90,110,170,0.55); outline-offset: -3px; }
+  @media (prefers-color-scheme: dark) { .day-cell.missed-day { outline-color: rgba(170,190,240,0.5); } }
   .day-cell.today {
     border-color: transparent;
     position: relative;
@@ -2333,6 +2336,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     gap: 10px;
     flex-wrap: wrap;
   }
+  .badge.badge-next { outline: 2px dashed rgba(63,154,98,.7); outline-offset: 1px; }
+  .badge-next-line { margin-top: 4px; font-size: 12px; opacity: .8; }
   .badge {
     display: flex;
     flex-direction: column;
@@ -3338,8 +3343,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.21-422';
+const APP_VERSION = '2026.12.22-423';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 直近14日で記録のない過去の日のマスに、淡い点線の枠(つけ忘れの合図)。②[動作] 過去の日を記録したあと「つぎのつけ忘れ ›」で、次の日へ1タップで進める。③[設定] 「つけ忘れの点線枠・つぎのつけ忘れ」と「確定メモの書き出しヒント」のオン/オフを追加(この端末だけ)。④[ポップアップ] 今日のまとめに「予想と結果」(予想どおりできた・予想を上回った)。⑤[記録] 「あなたの記録」に「流れの続きやすさ」(できた日/崩れた日の翌日)。⑥[お祝い] バッジ画面に「次のバッジまであと◯日」。⑦[後押し] 確定メモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」の書き出しヒント。',
   '今日のマスの右下に出ていた「n/4」(今日いくつできたか)の表示を削除しました。',
   '朝いちばんに起動したとき、最初の画面で止まることがあるのを改善しました。これまでは起動のたびに約1.4MBのアプリ本体をネットから取り直していたため、通信が遅いと最初の画面のまま待たされていました。今後は保存してあるアプリですぐに起動し、新しい版は裏で取得します。新しい版が届いたら、画面の上に「🔄 新しいバージョンがあります」と出るので、タップすると更新されます。',
   '上の表題を1行で表示するようにしました(長いときは文字を少し小さくして収めます)。左上の鉛筆(修正モード)は ⚙️ Settings の「✏️ 修正モード」に移し、オンの間だけ赤い鉛筆が左上に出ます。',
@@ -4245,6 +4251,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_MISSED_KEY = 'yesno:opt-missed-outline';
+  // 確定メモの入力欄に、できた日/できなかった日それぞれの「書き出しのヒント」を出す(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_MEMOHINT_KEY = 'yesno:opt-memo-hint';
   // 朝の画面の「季節のひとこと」(冬至・年末年始など)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
@@ -7357,6 +7367,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { /* ignore */ }
   }
 
+  // 確定メモの書き出しヒント(欄が空のときだけ薄く見える)。できた日は「何が助けになったか」、できなかった日は責めずに「次に試すこと」を書きやすくする。設定でオフにできる
+  const MEMO_HINTS = {
+    good: {
+      a: '例: 行動の前に、心の中で何と声をかけた?',
+      b: '例: 飲まずにすんだのは、何が助けになった?',
+      c: '例: 動けたのは、どんな工夫のおかげ?',
+      d: '例: やってみて、何が良かった?'
+    },
+    bad: {
+      a: '例: きっかけは? 次は最初に何を試す?(責めなくて大丈夫)',
+      b: '例: どんな場面だった? 次は何を先に準備する?',
+      c: '例: 何が邪魔をした? 次は5分だけ、何ならできそう?',
+      d: '例: どこが難しかった? 次は何を小さくする?'
+    }
+  };
+  function memoHintFor(cal, ans, fallback) {
+    try {
+      if (!getOptFlag(OPT_MEMOHINT_KEY)) return fallback + 'を入力…';
+      const h = MEMO_HINTS[isGoodAnswer(cal, ans) ? 'good' : 'bad'][cal];
+      return h || (fallback + 'を入力…');
+    } catch (e) { return fallback + 'を入力…'; }
+  }
+
   function setupMemoSection(day) {
     const section = document.getElementById('memoSection');
     if (!section) return;
@@ -7429,7 +7462,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="memo-section-label">${stageLabel}</div>
       <div class="memo-required-error" id="memoRequiredError"></div>
       ${suggestHtml}
-      <textarea id="memoTextInput" class="memo-text-input" placeholder="${stageLabel}を入力…">${escapeHtml(currentStageMemo)}</textarea>
+      <textarea id="memoTextInput" class="memo-text-input" placeholder="${escapeHtml(memoHintFor(activeCal, ansOf(entry), stageLabel))}">${escapeHtml(currentStageMemo)}</textarea>
       <div class="memo-actions">
         ${SpeechRec ? '<button type="button" class="memo-btn" id="memoBtn">🎤 メモを話す</button>' : ''}
       </div>
@@ -7690,6 +7723,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     setupMemoSection(day);
     checkAndAwardDailyPoints();
     try { if (value !== null && monthData[day]) showNextCalChip(Number(day)); } catch (e) {}
+    try { if (value !== null && monthData[day] && !isPredicted(monthData[day])) showNextMissedChip(Number(day)); } catch (e) {}
   }
 
   // 確定のあと、今日まだ記録していないカレンダーがあれば「次は◯◯ ›」を小さく出す。タップでそのカレンダーの今日の記録をすぐ開く(記録が速く楽になる)
@@ -7729,6 +7763,45 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const needSwitch = next !== activeCal;
         if (needSwitch) switchToCalendar(next);
         setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === next) openModal(day); }, needSwitch ? 350 : 0);
+      });
+      document.body.appendChild(chip);
+      setTimeout(() => { try { chip.remove(); } catch (e) {} }, 6000);
+    }, 500);
+  }
+
+  // つけ忘れの日を続けて記録するとき、同じ月の次のつけ忘れの日へ1タップで進める「つぎのつけ忘れ ›」(過去の日を確定したあとだけ。設定の「つけ忘れの点線枠」と連動)
+  function showNextMissedChip(day) {
+    if (!getOptFlag(OPT_MISSED_KEY)) return;
+    const now = new Date();
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const y = current.getFullYear(), m = current.getMonth();
+    if (new Date(y, m, day) >= todayMid) return; // 今日・未来の日は対象外
+    const missed = [];
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const dt = new Date(y, m, d);
+      const ago = Math.round((todayMid - dt) / 86400000);
+      if (ago < 1 || ago > 14 || d === day) continue;
+      if (!ansOf(monthData[d])) missed.push(d);
+    }
+    const old = document.getElementById('nextCalChip');
+    if (old) old.remove();
+    if (nextCalChipTimer) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; }
+    if (!missed.length) return;
+    const next = missed.find(d => d > day) || missed[0];
+    let tries = 0;
+    nextCalChipTimer = setInterval(() => {
+      tries++;
+      if (tries > 24) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; return; }
+      if (modalOverlay.classList.contains('active')) return; // ポップアップが閉じてから出す
+      clearInterval(nextCalChipTimer); nextCalChipTimer = null;
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.id = 'nextCalChip'; chip.className = 'next-cal-chip';
+      chip.textContent = `つぎのつけ忘れ ${m + 1}/${next} ›(あと${missed.length}日)`;
+      chip.addEventListener('click', () => {
+        chip.remove();
+        if (modalOverlay.classList.contains('active')) return;
+        vibrateLight(15);
+        openModal(next);
       });
       document.body.appendChild(chip);
       setTimeout(() => { try { chip.remove(); } catch (e) {} }, 6000);
@@ -8458,6 +8531,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">「できた」日が横に続いているとき、マスとマスのあいだに緑の線をつなぎます。切らさずに続けたくなる見た目です。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">つけ忘れの点線枠・「つぎのつけ忘れ ›」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMissedToggle" ${getOptFlag(OPT_MISSED_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">直近14日で記録のない過去の日のマスに淡い点線の枠を出し、続けて記録するときの「つぎのつけ忘れ ›」も出します。オフにすると両方とも出ません。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">確定メモの書き出しヒント</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMemoHintToggle" ${getOptFlag(OPT_MEMOHINT_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">確定のメモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」を書きやすくする薄い文を表示します。オフにすると従来の表示です。メモは必須のままです。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">朝の「季節のひとこと」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
@@ -8520,6 +8609,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
     document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
     document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
+    document.getElementById('optMissedToggle').addEventListener('change', (e) => { setOptFlag(OPT_MISSED_KEY, e.target.checked); try { render(); } catch (err) {} });
+    document.getElementById('optMemoHintToggle').addEventListener('change', (e) => { setOptFlag(OPT_MEMOHINT_KEY, e.target.checked); });
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
@@ -8738,9 +8829,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const CAL_LABELS = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const sections = ALL_CALS.map(cal => {
       const best = computeBestStreakEver(cal);
+      // 次のバッジ(まだ獲得していない最初のもの)と、いまの連続日数からの残り日数
+      const nextBadge = BADGE_THRESHOLDS.find(t => best < t) || null;
+      let nextLine = '';
+      try {
+        if (nextBadge === null) nextLine = '<div class="badge-next-line">🎉 すべてのバッジを獲得しました</div>';
+        else {
+          const cur = computeCurrentStreakFor(cal) || 0;
+          nextLine = `<div class="badge-next-line">${cur > 0 ? `いま${cur}日連続。次のバッジ ${nextBadge}d まで、あと${Math.max(1, nextBadge - cur)}日` : `次のバッジ ${nextBadge}d は、次の1日から積み上げましょう`}</div>`;
+        }
+      } catch (e) { /* 次のバッジの表示が出なくても、バッジ一覧には影響しない */ }
       const badgesHtml = BADGE_THRESHOLDS.map(t => {
         const unlocked = best >= t;
-        return `<div class="badge${unlocked ? ' unlocked' : ''}">
+        return `<div class="badge${unlocked ? ' unlocked' : ''}${t === nextBadge ? ' badge-next' : ''}">
           <div class="badge-icon">${unlocked ? '🏅' : '🔒'}</div>
           <div class="badge-label">${t}d</div>
         </div>`;
@@ -8748,6 +8849,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="badges-section">
         <div class="badges-cal-name">${CAL_LABELS[cal]} <span class="badges-best">best: ${best}d</span></div>
         <div class="badges-row">${badgesHtml}</div>
+        ${nextLine}
       </div>`;
     }).join('');
 
@@ -9299,7 +9401,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const pct = tot[c].n ? Math.round(tot[c].g / tot[c].n * 100) : 0;
       return `<div class="wd-row"><span class="wd-name wd-name-long">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${tot[c].g}日 (${pct}%)</span></div>`;
     }).join('');
-    return rows + `<div class="wd-summary">これまでに「できた」日は、4つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
+    return rows + `<div class="wd-summary">これまでに「できた」日は、${ALL_CALS.length}つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
   }
 
   // 「あなたの記録」用: 立て直し力(できなかった日の翌日に、できた日になった割合)。読み取り専用
@@ -9344,6 +9446,43 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const line = pctAll >= 60 ? `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。切り替えが上手です。`
       : `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。「崩れたあとの1日目」を意識すると、ここがいちばん伸びます。`;
     return rows + `<div class="wd-summary">${line}</div>`;
+  }
+
+  // 「あなたの記録」用: 流れの続きやすさ(できた日の翌日にも「できた」が続いた割合)と、崩れた日の翌日に立て直せた割合の並べ方。読み取り専用
+  function buildMomentumHtml() {
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (m) months.add(m[1] + '-' + m[2]);
+    }
+    const conf = (cal, dt) => {
+      const e = getMonthData(cal, dt.getFullYear(), dt.getMonth())[dt.getDate()];
+      const a = ansOf(e);
+      return a && !isPredicted(e) ? a : null;
+    };
+    const t = { good: { n: 0, g: 0 }, bad: { n: 0, g: 0 } };
+    months.forEach(k => {
+      const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+      const dim = new Date(y, mo + 1, 0).getDate();
+      ALL_CALS.forEach(cal => {
+        for (let d = 1; d <= dim; d++) {
+          const a = conf(cal, new Date(y, mo, d));
+          if (!a) continue;
+          const b = conf(cal, new Date(y, mo, d + 1));
+          if (!b) continue;
+          const bucket = isGoodAnswer(cal, a) ? t.good : t.bad;
+          bucket.n++; if (isGoodAnswer(cal, b)) bucket.g++;
+        }
+      });
+    });
+    if (t.good.n < 10 || t.bad.n < 5) return '<div class="hm-summary">記録がたまると、流れの続きやすさが見られます(「できた」日・崩れた日がそれぞれ数回分から)</div>';
+    const rg = Math.round(t.good.g / t.good.n * 100), rb = Math.round(t.bad.g / t.bad.n * 100);
+    const row = (name, o, r) => `<div class="wd-row"><span class="wd-name wd-name-long">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${r}%"></span></span><span class="wd-val">${o.g}/${o.n}回 (${r}%)</span></div>`;
+    let note;
+    if (rg >= rb + 10) note = `「できた」日の翌日は、続けて「できた」になる割合が${rg - rb}ポイント高めです。今日できたら、明日の最初の1つを今夜のうちに決めておくと、その流れに乗りやすくなります。`;
+    else if (rg <= rb - 10) note = '崩れた翌日の方が「できた」になりやすい傾向です。切り替えが上手なので、できた日にも「明日の最初の1つ」を決めて、流れを続けていきましょう。';
+    else note = 'できた日の翌日も、崩れた日の翌日も、ほぼ同じ割合です。どちらの日も、翌日の最初の1つを決めておくと安定します。';
+    return row('できた日の翌日', t.good, rg) + row('崩れた日の翌日', t.bad, rb) + `<div class="wk-note">${note}(いずれも「できた」になった割合。因果ではなく傾向です)</div>`;
   }
 
   // 「あなたの記録」用: 1日分の「できた割合」(4つのうち確定した答えの中で良い答えの割合)。確定が3つ未満の日は null
@@ -9719,6 +9858,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="recoverySection">
         <div class="stats-section-title">💪 立て直し力(崩れた翌日にできた割合)</div>
         ${(() => { try { return buildRecoveryPowerHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="momentumSection">
+        <div class="stats-section-title">🌊 流れの続きやすさ(翌日に続いた割合)</div>
+        ${(() => { try { return buildMomentumHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="weekdayWeekendSection">
         <div class="stats-section-title">🗓 平日(月〜金)と土日の比べ方(直近8週)</div>
@@ -10176,6 +10319,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="next-step-box pledge-box"><div class="next-step-title">✋ 朝の約束</div><div class="next-step-body">${nm}は今日は難しい日でした。でも、朝に「大事にしたい」と選べたこと自体が一歩です。明日の朝、同じ約束をもう一度選んでみましょう。</div></div>`;
     } catch (e) { return ''; }
   }
+  // 今日のまとめ: 予想と結果の合わせ方。「できる」と予想して実際にできたカレンダー、「崩れる」と予想していたのにできたカレンダーを、責めずに認める(できなかった日には何も出さない)
+  function buildSummaryPredictedHtml(year, month, day) {
+    try {
+      const kept = [], beat = [];
+      ALL_CALS.forEach(cal => {
+        const e = getMonthData(cal, year, month)[day];
+        const ans = ansOf(e);
+        if (!e || typeof e === 'string' || !ans || isPredicted(e) || e.op === undefined) return;
+        if (!isGoodAnswer(cal, ans)) return;
+        (isGoodAnswer(cal, e.op) ? kept : beat).push(PLEDGE_NAMES[cal] || cal);
+      });
+      if (!kept.length && !beat.length) return '';
+      const lines = [];
+      if (kept.length) lines.push(`🎯 ${escapeHtml(kept.join('・'))}は「できる」と予想して、そのとおりに動けました。`);
+      if (beat.length) lines.push(`🌟 ${escapeHtml(beat.join('・'))}は難しいかもと思っていたのに、できました。`);
+      return `<div class="next-step-box"><div class="next-step-title">予想と結果</div><div class="next-step-body">${lines.join('<br>')}<br>予想を立てることが、行動の後押しになっています。</div></div>`;
+    } catch (e) { return ''; }
+  }
   function bestStreakBeforeDay(cal, year, month, day) {
     const re = cal === 'a' ? /^yesno:(\d{4})-(\d{2})$/ : new RegExp('^yesno:' + cal + ':(\\d{4})-(\\d{2})$');
     let earliest = null;
@@ -10236,6 +10397,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildSummaryPledgeHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryPredictedHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryVsYesterdayHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
@@ -10582,6 +10744,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
     const wkEnd = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + 6, 23, 59, 59);
     let noCount = 0;
+    let sawAnswerBefore = Object.keys(prevData).some(k => !!ansOf(prevData[k])); // それ以前に記録がある人だけに「つけ忘れ」の合図を出す
     for (let day = 1; day <= daysInMonth; day++) {
       const cellDate = new Date(year, month, day);
       const isToday = isSameDay(cellDate, today);
@@ -10602,6 +10765,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       let classes = 'day-cell';
       if (isToday) classes += ' today';
       if (isFuture) classes += ' future';
+      // つけ忘れの日: 直近14日の過去で、その日の記録(確定・予想とも)がないマスに淡い点線枠(タップで記録できる合図)
+      if (!isToday && !isFuture && !answer && sawAnswerBefore) {
+        const ago = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - cellDate) / 86400000);
+        if (ago >= 1 && ago <= 14 && getOptFlag(OPT_MISSED_KEY)) classes += ' missed-day';
+      }
+      if (answer) sawAnswerBefore = true;
       classes += ' clickable';
 
       const holidayName = holidayNameFor(year, month, day);
@@ -13316,7 +13485,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
