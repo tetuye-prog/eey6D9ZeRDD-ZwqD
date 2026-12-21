@@ -9364,7 +9364,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const pct = tot[c].n ? Math.round(tot[c].g / tot[c].n * 100) : 0;
       return `<div class="wd-row"><span class="wd-name wd-name-long">${NAMES[c]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${tot[c].g}日 (${pct}%)</span></div>`;
     }).join('');
-    return rows + `<div class="wd-summary">これまでに「できた」日は、4つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
+    return rows + `<div class="wd-summary">これまでに「できた」日は、${ALL_CALS.length}つ合わせて <b>${sumG}日</b>。ひとつずつの積み重ねです 🌱</div>`;
   }
 
   // 「あなたの記録」用: 立て直し力(できなかった日の翌日に、できた日になった割合)。読み取り専用
@@ -9409,6 +9409,43 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const line = pctAll >= 60 ? `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。切り替えが上手です。`
       : `崩れた翌日に立て直せたのは<b>${ok}回</b>(${pctAll}%)。「崩れたあとの1日目」を意識すると、ここがいちばん伸びます。`;
     return rows + `<div class="wd-summary">${line}</div>`;
+  }
+
+  // 「あなたの記録」用: 流れの続きやすさ(できた日の翌日にも「できた」が続いた割合)と、崩れた日の翌日に立て直せた割合の並べ方。読み取り専用
+  function buildMomentumHtml() {
+    const months = new Set();
+    for (let i = 0; i < localStorage.length; i++) {
+      const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+      if (m) months.add(m[1] + '-' + m[2]);
+    }
+    const conf = (cal, dt) => {
+      const e = getMonthData(cal, dt.getFullYear(), dt.getMonth())[dt.getDate()];
+      const a = ansOf(e);
+      return a && !isPredicted(e) ? a : null;
+    };
+    const t = { good: { n: 0, g: 0 }, bad: { n: 0, g: 0 } };
+    months.forEach(k => {
+      const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+      const dim = new Date(y, mo + 1, 0).getDate();
+      ALL_CALS.forEach(cal => {
+        for (let d = 1; d <= dim; d++) {
+          const a = conf(cal, new Date(y, mo, d));
+          if (!a) continue;
+          const b = conf(cal, new Date(y, mo, d + 1));
+          if (!b) continue;
+          const bucket = isGoodAnswer(cal, a) ? t.good : t.bad;
+          bucket.n++; if (isGoodAnswer(cal, b)) bucket.g++;
+        }
+      });
+    });
+    if (t.good.n < 10 || t.bad.n < 5) return '<div class="hm-summary">記録がたまると、流れの続きやすさが見られます(「できた」日・崩れた日がそれぞれ数回分から)</div>';
+    const rg = Math.round(t.good.g / t.good.n * 100), rb = Math.round(t.bad.g / t.bad.n * 100);
+    const row = (name, o, r) => `<div class="wd-row"><span class="wd-name wd-name-long">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${r}%"></span></span><span class="wd-val">${o.g}/${o.n}回 (${r}%)</span></div>`;
+    let note;
+    if (rg >= rb + 10) note = `「できた」日の翌日は、続けて「できた」になる割合が${rg - rb}ポイント高めです。今日できたら、明日の最初の1つを今夜のうちに決めておくと、その流れに乗りやすくなります。`;
+    else if (rg <= rb - 10) note = '崩れた翌日の方が「できた」になりやすい傾向です。切り替えが上手なので、できた日にも「明日の最初の1つ」を決めて、流れを続けていきましょう。';
+    else note = 'できた日の翌日も、崩れた日の翌日も、ほぼ同じ割合です。どちらの日も、翌日の最初の1つを決めておくと安定します。';
+    return row('できた日の翌日', t.good, rg) + row('崩れた日の翌日', t.bad, rb) + `<div class="wk-note">${note}(いずれも「できた」になった割合。因果ではなく傾向です)</div>`;
   }
 
   // 「あなたの記録」用: 1日分の「できた割合」(4つのうち確定した答えの中で良い答えの割合)。確定が3つ未満の日は null
@@ -9784,6 +9821,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="recoverySection">
         <div class="stats-section-title">💪 立て直し力(崩れた翌日にできた割合)</div>
         ${(() => { try { return buildRecoveryPowerHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="momentumSection">
+        <div class="stats-section-title">🌊 流れの続きやすさ(翌日に続いた割合)</div>
+        ${(() => { try { return buildMomentumHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="weekdayWeekendSection">
         <div class="stats-section-title">🗓 平日(月〜金)と土日の比べ方(直近8週)</div>
