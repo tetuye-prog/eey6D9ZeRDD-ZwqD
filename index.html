@@ -7697,6 +7697,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     setupMemoSection(day);
     checkAndAwardDailyPoints();
     try { if (value !== null && monthData[day]) showNextCalChip(Number(day)); } catch (e) {}
+    try { if (value !== null && monthData[day] && !isPredicted(monthData[day])) showNextMissedChip(Number(day)); } catch (e) {}
   }
 
   // 確定のあと、今日まだ記録していないカレンダーがあれば「次は◯◯ ›」を小さく出す。タップでそのカレンダーの今日の記録をすぐ開く(記録が速く楽になる)
@@ -7736,6 +7737,45 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const needSwitch = next !== activeCal;
         if (needSwitch) switchToCalendar(next);
         setTimeout(() => { if (!modalOverlay.classList.contains('active') && activeCal === next) openModal(day); }, needSwitch ? 350 : 0);
+      });
+      document.body.appendChild(chip);
+      setTimeout(() => { try { chip.remove(); } catch (e) {} }, 6000);
+    }, 500);
+  }
+
+  // つけ忘れの日を続けて記録するとき、同じ月の次のつけ忘れの日へ1タップで進める「つぎのつけ忘れ ›」(過去の日を確定したあとだけ。設定の「つけ忘れの点線枠」と連動)
+  function showNextMissedChip(day) {
+    if (!getOptFlag(OPT_MISSED_KEY)) return;
+    const now = new Date();
+    const todayMid = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const y = current.getFullYear(), m = current.getMonth();
+    if (new Date(y, m, day) >= todayMid) return; // 今日・未来の日は対象外
+    const missed = [];
+    for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+      const dt = new Date(y, m, d);
+      const ago = Math.round((todayMid - dt) / 86400000);
+      if (ago < 1 || ago > 14 || d === day) continue;
+      if (!ansOf(monthData[d])) missed.push(d);
+    }
+    const old = document.getElementById('nextCalChip');
+    if (old) old.remove();
+    if (nextCalChipTimer) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; }
+    if (!missed.length) return;
+    const next = missed.find(d => d > day) || missed[0];
+    let tries = 0;
+    nextCalChipTimer = setInterval(() => {
+      tries++;
+      if (tries > 24) { clearInterval(nextCalChipTimer); nextCalChipTimer = null; return; }
+      if (modalOverlay.classList.contains('active')) return; // ポップアップが閉じてから出す
+      clearInterval(nextCalChipTimer); nextCalChipTimer = null;
+      const chip = document.createElement('button');
+      chip.type = 'button'; chip.id = 'nextCalChip'; chip.className = 'next-cal-chip';
+      chip.textContent = `つぎのつけ忘れ ${m + 1}/${next} ›(あと${missed.length}日)`;
+      chip.addEventListener('click', () => {
+        chip.remove();
+        if (modalOverlay.classList.contains('active')) return;
+        vibrateLight(15);
+        openModal(next);
       });
       document.body.appendChild(chip);
       setTimeout(() => { try { chip.remove(); } catch (e) {} }, 6000);
