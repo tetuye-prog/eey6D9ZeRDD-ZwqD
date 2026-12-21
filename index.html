@@ -7366,6 +7366,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { /* ignore */ }
   }
 
+  // 確定メモの書き出しヒント(欄が空のときだけ薄く見える)。できた日は「何が助けになったか」、できなかった日は責めずに「次に試すこと」を書きやすくする。設定でオフにできる
+  const MEMO_HINTS = {
+    good: {
+      a: '例: 行動の前に、心の中で何と声をかけた?',
+      b: '例: 飲まずにすんだのは、何が助けになった?',
+      c: '例: 動けたのは、どんな工夫のおかげ?',
+      d: '例: やってみて、何が良かった?'
+    },
+    bad: {
+      a: '例: きっかけは? 次は最初に何を試す?(責めなくて大丈夫)',
+      b: '例: どんな場面だった? 次は何を先に準備する?',
+      c: '例: 何が邪魔をした? 次は5分だけ、何ならできそう?',
+      d: '例: どこが難しかった? 次は何を小さくする?'
+    }
+  };
+  function memoHintFor(cal, ans, fallback) {
+    try {
+      if (!getOptFlag(OPT_MEMOHINT_KEY)) return fallback + 'を入力…';
+      const h = MEMO_HINTS[isGoodAnswer(cal, ans) ? 'good' : 'bad'][cal];
+      return h || (fallback + 'を入力…');
+    } catch (e) { return fallback + 'を入力…'; }
+  }
+
   function setupMemoSection(day) {
     const section = document.getElementById('memoSection');
     if (!section) return;
@@ -7438,7 +7461,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="memo-section-label">${stageLabel}</div>
       <div class="memo-required-error" id="memoRequiredError"></div>
       ${suggestHtml}
-      <textarea id="memoTextInput" class="memo-text-input" placeholder="${stageLabel}を入力…">${escapeHtml(currentStageMemo)}</textarea>
+      <textarea id="memoTextInput" class="memo-text-input" placeholder="${escapeHtml(memoHintFor(activeCal, ansOf(entry), stageLabel))}">${escapeHtml(currentStageMemo)}</textarea>
       <div class="memo-actions">
         ${SpeechRec ? '<button type="button" class="memo-btn" id="memoBtn">🎤 メモを話す</button>' : ''}
       </div>
