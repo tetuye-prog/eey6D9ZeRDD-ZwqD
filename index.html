@@ -10241,6 +10241,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="next-step-box pledge-box"><div class="next-step-title">✋ 朝の約束</div><div class="next-step-body">${nm}は今日は難しい日でした。でも、朝に「大事にしたい」と選べたこと自体が一歩です。明日の朝、同じ約束をもう一度選んでみましょう。</div></div>`;
     } catch (e) { return ''; }
   }
+  // 今日のまとめ: 予想と結果の合わせ方。「できる」と予想して実際にできたカレンダー、「崩れる」と予想していたのにできたカレンダーを、責めずに認める(できなかった日には何も出さない)
+  function buildSummaryPredictedHtml(year, month, day) {
+    try {
+      const kept = [], beat = [];
+      ALL_CALS.forEach(cal => {
+        const e = getMonthData(cal, year, month)[day];
+        const ans = ansOf(e);
+        if (!e || typeof e === 'string' || !ans || isPredicted(e) || e.op === undefined) return;
+        if (!isGoodAnswer(cal, ans)) return;
+        (isGoodAnswer(cal, e.op) ? kept : beat).push(PLEDGE_NAMES[cal] || cal);
+      });
+      if (!kept.length && !beat.length) return '';
+      const lines = [];
+      if (kept.length) lines.push(`🎯 ${escapeHtml(kept.join('・'))}は「できる」と予想して、そのとおりに動けました。`);
+      if (beat.length) lines.push(`🌟 ${escapeHtml(beat.join('・'))}は難しいかもと思っていたのに、できました。`);
+      return `<div class="next-step-box"><div class="next-step-title">予想と結果</div><div class="next-step-body">${lines.join('<br>')}<br>予想を立てることが、行動の後押しになっています。</div></div>`;
+    } catch (e) { return ''; }
+  }
   function bestStreakBeforeDay(cal, year, month, day) {
     const re = cal === 'a' ? /^yesno:(\d{4})-(\d{2})$/ : new RegExp('^yesno:' + cal + ':(\\d{4})-(\\d{2})$');
     let earliest = null;
@@ -10301,6 +10319,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildSummaryPledgeHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryPredictedHtml(year, month, day)}
       ${buildDailySummaryHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryVsYesterdayHtml(year, month, day)}
       ${buildSummaryNextStepHtml(year, month, day)}
