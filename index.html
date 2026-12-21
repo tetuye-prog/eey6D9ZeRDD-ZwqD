@@ -3239,7 +3239,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
   <div class="header">
-    <div class="question" id="question">I didn&#39;t check in my mind</div>
+    <div class="question" id="question">I check in my mind</div>
     <button class="view-toggle-btn" id="viewToggleBtn" title="表示切替">↔️</button>
   </div>
 
@@ -3343,8 +3343,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.22-423';
+const APP_VERSION = '2026.12.22-424';
 const APP_CHANGELOG = [
+  'v424: My Mind の表題を「I check in my mind」にして、Yes/No を入れ替えました。Yes＝心の中で確認できた良い日🐟、No＝確認できずに行動した日(💬の数＝確認せずに行動した回数)。これまでの記録も自動で入れ替えたので、良い日・悪い日・連続日数・メダルはそのままです。',
   '今夜の7つの改善。①[表示] 直近14日で記録のない過去の日のマスに、淡い点線の枠(つけ忘れの合図)。②[動作] 過去の日を記録したあと「つぎのつけ忘れ ›」で、次の日へ1タップで進める。③[設定] 「つけ忘れの点線枠・つぎのつけ忘れ」と「確定メモの書き出しヒント」のオン/オフを追加(この端末だけ)。④[ポップアップ] 今日のまとめに「予想と結果」(予想どおりできた・予想を上回った)。⑤[記録] 「あなたの記録」に「流れの続きやすさ」(できた日/崩れた日の翌日)。⑥[お祝い] バッジ画面に「次のバッジまであと◯日」。⑦[後押し] 確定メモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」の書き出しヒント。',
   '今日のマスの右下に出ていた「n/4」(今日いくつできたか)の表示を削除しました。',
   '朝いちばんに起動したとき、最初の画面で止まることがあるのを改善しました。これまでは起動のたびに約1.4MBのアプリ本体をネットから取り直していたため、通信が遅いと最初の画面のまま待たされていました。今後は保存してあるアプリですぐに起動し、新しい版は裏で取得します。新しい版が届いたら、画面の上に「🔄 新しいバージョンがあります」と出るので、タップすると更新されます。',
@@ -4792,7 +4793,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // For Calendar and Alcohol, "No" is the on-track answer. For Exercise,
   // "Yes" is the on-track answer (you want a Yes streak, not a No streak).
-  const GOOD_ANSWER = { a: 'no', b: 'no', c: 'yes', d: 'yes' };
+  const GOOD_ANSWER = { a: 'yes', b: 'no', c: 'yes', d: 'yes' };
   function goodAnswerFor(cal) {
     return GOOD_ANSWER[cal] || 'no';
   }
@@ -4813,7 +4814,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   const QUESTION_TEMPLATES = {
-    a: { notEntered: "I won't check in my mind", predicted: "I didn't check in my mind", yes: "You didn't check in your mind", no: 'You checked in your mind' },
+    a: { notEntered: 'I check in my mind', predicted: 'I check in my mind', yes: 'You checked in your mind', no: "You didn't check in your mind" },
     b: { notEntered: 'Will you drink today?', predicted: 'Did you drink today?', yes: 'You did drink', no: 'You skipped drinking' },
     c: { notEntered: 'Will you exercise today?', predicted: 'Did you exercise today?', yes: 'You did exercise', no: 'You skipped exercising' },
     d: { notEntered: 'Will you try it?', predicted: 'Did you try it?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
@@ -6946,7 +6947,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const prompt = TAG_PROMPTS[cal] || 'Anything to note?';
     const isMulti = cal === 'c' || cal === 'b';
     const existing = new Set(getTags(cal, current.getFullYear(), current.getMonth(), day));
-    const combinedWithChat = cal === 'a' && ansOf(monthData[day]) === 'yes';
+    const combinedWithChat = cal === 'a' && ansOf(monthData[day]) === 'no';
 
     modalQuestion.textContent = prompt;
     modalDate.textContent = '';
@@ -12292,7 +12293,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           return `${opt.icon}${count || 0}`;
         }).filter(Boolean).join(' ');
         exerciseTypeEl.textContent = summary;
-      } else if (activeCal === 'a' && answer === 'yes' && !predicted) {
+      } else if (activeCal === 'a' && answer === 'no' && !predicted) {
         const chatCount = getChatCount(cellDate.getFullYear(), cellDate.getMonth(), Number(day));
         exerciseTypeEl.textContent = chatCount !== null ? `💬 ${chatCount} 回` : '';
       } else {
@@ -14281,14 +14282,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     openModal(day);
   }
 
-  // v418 swapped every stored My Mind answer (yes<->no) to make Yes the
-  // good day. v419 goes back to No = good day (the titles became negative
-  // instead), so a device that already ran the v418 swap swaps back once.
+  // My Mind: from v424 Yes = checked in my mind (good day).
+  // History: v418 swapped the stored answers to Yes=good, v419 swapped them
+  // back to No=good. So on every device the stored answers are No=good,
+  // except on a device that ran v418 but never v419 (already Yes=good).
   function migrateMyMindFlip() {
-    const FLAG = 'yesno:mig-mymind-flip', UNDO = 'yesno:mig-mymind-unflip';
+    const V418 = 'yesno:mig-mymind-flip', V419 = 'yesno:mig-mymind-unflip', V424 = 'yesno:mig-mymind-yesgood';
     try {
-      if (localStorage.getItem(UNDO)) return;
-      if (localStorage.getItem(FLAG)) {
+      if (localStorage.getItem(V424)) return;
+      const alreadyYesGood = !!localStorage.getItem(V418) && !localStorage.getItem(V419);
+      if (!alreadyYesGood) {
         const sw = v => (v === 'yes' ? 'no' : v === 'no' ? 'yes' : v);
         const keys = [];
         for (let i = 0; i < localStorage.length; i++) keys.push(localStorage.key(i));
@@ -14307,7 +14310,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           }
         });
       }
-      localStorage.setItem(UNDO, String(Date.now()));
+      localStorage.setItem(V419, localStorage.getItem(V419) || '1');
+      localStorage.setItem(V424, String(Date.now()));
     } catch (e) { console.error('My Mind migration failed', e); }
   }
 
