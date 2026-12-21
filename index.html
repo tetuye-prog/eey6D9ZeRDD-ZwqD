@@ -3239,7 +3239,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
   </button>
   <div class="header">
-    <div class="question" id="question">I check in my mind</div>
+    <div class="question" id="question">I will check in my mind</div>
     <button class="view-toggle-btn" id="viewToggleBtn" title="表示切替">↔️</button>
   </div>
 
@@ -3343,8 +3343,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.22-424';
+const APP_VERSION = '2026.12.22-425';
 const APP_CHANGELOG = [
+  'My Mind の表題を時制で分けました。予想のとき「I will check in my mind」、確定のとき「I checked in my mind」。',
   'v424: My Mind の表題を「I check in my mind」にして、Yes/No を入れ替えました。Yes＝心の中で確認できた良い日🐟、No＝確認できずに行動した日(💬の数＝確認せずに行動した回数)。これまでの記録も自動で入れ替えたので、良い日・悪い日・連続日数・メダルはそのままです。',
   '今夜の7つの改善。①[表示] 直近14日で記録のない過去の日のマスに、淡い点線の枠(つけ忘れの合図)。②[動作] 過去の日を記録したあと「つぎのつけ忘れ ›」で、次の日へ1タップで進める。③[設定] 「つけ忘れの点線枠・つぎのつけ忘れ」と「確定メモの書き出しヒント」のオン/オフを追加(この端末だけ)。④[ポップアップ] 今日のまとめに「予想と結果」(予想どおりできた・予想を上回った)。⑤[記録] 「あなたの記録」に「流れの続きやすさ」(できた日/崩れた日の翌日)。⑥[お祝い] バッジ画面に「次のバッジまであと◯日」。⑦[後押し] 確定メモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」の書き出しヒント。',
   '今日のマスの右下に出ていた「n/4」(今日いくつできたか)の表示を削除しました。',
@@ -4814,7 +4815,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   const QUESTION_TEMPLATES = {
-    a: { notEntered: 'I check in my mind', predicted: 'I check in my mind', yes: 'You checked in your mind', no: "You didn't check in your mind" },
+    a: { notEntered: 'I will check in my mind', predicted: 'I checked in my mind', yes: 'You checked in your mind', no: "You didn't check in your mind" },
     b: { notEntered: 'Will you drink today?', predicted: 'Did you drink today?', yes: 'You did drink', no: 'You skipped drinking' },
     c: { notEntered: 'Will you exercise today?', predicted: 'Did you exercise today?', yes: 'You did exercise', no: 'You skipped exercising' },
     d: { notEntered: 'Will you try it?', predicted: 'Did you try it?', yes: 'You took on a challenge', no: 'You stuck to the usual' }
