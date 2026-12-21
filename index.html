@@ -423,6 +423,9 @@
     .modal-buttons button:active { transform: scale(.96); filter: brightness(.96); }
     .cross-jump:active { transform: scale(.96); }
   }
+  /* つけ忘れの日の合図(直近14日・記録なし)。淡い点線の枠だけで、数字や文字は増やさない */
+  .day-cell.missed-day { outline: 1.5px dashed rgba(90,110,170,0.55); outline-offset: -3px; }
+  @media (prefers-color-scheme: dark) { .day-cell.missed-day { outline-color: rgba(170,190,240,0.5); } }
   .day-cell.today {
     border-color: transparent;
     position: relative;
@@ -4245,6 +4248,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_MISSED_KEY = 'yesno:opt-missed-outline';
+  // 確定メモの入力欄に、できた日/できなかった日それぞれの「書き出しのヒント」を出す(初期はオン)。端末内のみ・クラウド同期の対象外
+  const OPT_MEMOHINT_KEY = 'yesno:opt-memo-hint';
   // 朝の画面の「季節のひとこと」(冬至・年末年始など)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
@@ -10582,6 +10589,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const wkStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - ((today.getDay() + 6) % 7));
     const wkEnd = new Date(wkStart.getFullYear(), wkStart.getMonth(), wkStart.getDate() + 6, 23, 59, 59);
     let noCount = 0;
+    let sawAnswerBefore = Object.keys(prevData).some(k => !!ansOf(prevData[k])); // それ以前に記録がある人だけに「つけ忘れ」の合図を出す
     for (let day = 1; day <= daysInMonth; day++) {
       const cellDate = new Date(year, month, day);
       const isToday = isSameDay(cellDate, today);
@@ -10602,6 +10610,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       let classes = 'day-cell';
       if (isToday) classes += ' today';
       if (isFuture) classes += ' future';
+      // つけ忘れの日: 直近14日の過去で、その日の記録(確定・予想とも)がないマスに淡い点線枠(タップで記録できる合図)
+      if (!isToday && !isFuture && !answer && sawAnswerBefore) {
+        const ago = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - cellDate) / 86400000);
+        if (ago >= 1 && ago <= 14 && getOptFlag(OPT_MISSED_KEY)) classes += ' missed-day';
+      }
+      if (answer) sawAnswerBefore = true;
       classes += ' clickable';
 
       const holidayName = holidayNameFor(year, month, day);
