@@ -1820,6 +1820,30 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     resize: none;
     height: 50px;
   }
+  /* 設定のグループ見出し(基本 / 朝・夕 / 見た目 / 記録の動作) */
+  /* 今日のまとめが長いときも、OKボタンが画面の下に残って押しやすい */
+  .modal-buttons.ds-ok-sticky { position: sticky; bottom: 0; z-index: 3; padding-top: 10px; padding-bottom: 6px; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--paper, #fff) 40%); }
+  /* 「あなたの記録」の見出しジャンプ(画面上部に付いて回る) */
+  .stats-jump { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 8px; margin: -4px -2px 6px; background: var(--paper, #fff); scrollbar-width: none; }
+  .stats-jump::-webkit-scrollbar { display: none; }
+  .stats-jump button { flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.6); color: var(--indigo); font-size: 12px; font-family: var(--font-body); cursor: pointer; touch-action: manipulation; }
+  .stats-jump button:active { background: var(--indigo); color: var(--paper); }
+  #statsJump ~ .stats-section { scroll-margin-top: 52px; }
+  .yh-grid { display: flex; gap: 8px; justify-content: center; margin: 8px 0 4px; }
+  .yh-item { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,0.6); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .yh-item b { display: block; font-size: 20px; color: var(--indigo); line-height: 1.2; }
+  .yh-item span { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
+  .settings-group-title {
+    max-width: 280px;
+    margin: 26px auto 0;
+    padding: 6px 4px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--indigo);
+    border-bottom: 1px solid var(--line);
+    letter-spacing: .02em;
+  }
+  .settings-group-title:first-child { margin-top: 6px; }
   .settings-row {
     display: flex;
     align-items: center;
@@ -2425,23 +2449,28 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     font-weight: 600;
   }
   .backup-row {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 16px auto 0;
+    max-width: 340px;
   }
+  /* 画面下のリンクは、指で押しやすいように小さなボタンの形にする(高さ40px以上) */
   .backup-row button {
-    background: none;
-    border: none;
+    background: rgba(255,255,255,0.45);
+    border: 1px solid var(--line);
+    border-radius: 999px;
     color: var(--indigo-soft);
-    font-size: 11px;
-    text-decoration: underline;
+    font-size: 12px;
     cursor: pointer;
     font-family: var(--font-body);
     white-space: nowrap;
-    padding: 0;
+    padding: 0 8px;
+    min-height: 40px;
+    touch-action: manipulation;
   }
+  .backup-row button:active { background: rgba(255,255,255,0.8); }
+  @media (prefers-color-scheme: dark) { .backup-row button { background: rgba(255,255,255,0.08); } .backup-row button:active { background: rgba(255,255,255,0.18); } }
 
   .combo-row {
     margin-top: 14px;
@@ -3343,8 +3372,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.22-425';
+const APP_VERSION = '2026.12.23-426';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 画面下のリンク(Badges・Settings・Setup・Sync)を、押しやすい2×2のボタンにしました。②[動作] スマホの「戻る」操作で、開いているポップアップを閉じられるように(確定メモが未入力のときは閉じずに「未入力」と出ます)。③[設定] 設定画面を「基本」「朝・夕のひとこと」「カレンダーの見た目」「記録の動作・お祝い」の4グループに整理し、「戻る」でポップアップを閉じる設定(初期オン)を追加。④[ポップアップ] 今日のまとめのOKボタンを画面の下に固定し、次が「明日の予想」のときは「OK(次は明日の予想へ ›)」と表示。⑤[記録] 「あなたの記録」の上に、今週・連続・週ごと・月ごと・今年・ポイントへ1タップで移動できるボタン列を追加。⑥[お祝い] Badges & Memories の上に「今年のハイライト」(できた回数・全部できた日・いちばん良かった月)を追加。⑦[後押し] 月曜の朝の「今日の小さな一歩」を、先週の「良い日」の数をふまえた「新しい週のはじまり」(今週は1日だけ増やす目安)に。',
   'My Mind の表題を時制で分けました。予想のとき「I will check in my mind」、確定のとき「I checked in my mind」。',
   'v424: My Mind の表題を「I check in my mind」にして、Yes/No を入れ替えました。Yes＝心の中で確認できた良い日🐟、No＝確認できずに行動した日(💬の数＝確認せずに行動した回数)。これまでの記録も自動で入れ替えたので、良い日・悪い日・連続日数・メダルはそのままです。',
   '今夜の7つの改善。①[表示] 直近14日で記録のない過去の日のマスに、淡い点線の枠(つけ忘れの合図)。②[動作] 過去の日を記録したあと「つぎのつけ忘れ ›」で、次の日へ1タップで進める。③[設定] 「つけ忘れの点線枠・つぎのつけ忘れ」と「確定メモの書き出しヒント」のオン/オフを追加(この端末だけ)。④[ポップアップ] 今日のまとめに「予想と結果」(予想どおりできた・予想を上回った)。⑤[記録] 「あなたの記録」に「流れの続きやすさ」(できた日/崩れた日の翌日)。⑥[お祝い] バッジ画面に「次のバッジまであと◯日」。⑦[後押し] 確定メモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」の書き出しヒント。',
@@ -4261,6 +4291,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
+  // Android の「戻る」操作でポップアップを閉じる(アプリごと閉じてしまわない)。初期はオン。端末内のみ・クラウド同期の対象外
+  const OPT_BACK_KEY = 'yesno:opt-back-close';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
   const OPT_SUMMARY_COMPACT_KEY = 'yesno:opt-summary-compact';
   function isSummaryCompact() { try { return localStorage.getItem(OPT_SUMMARY_COMPACT_KEY) === '1'; } catch (e) { return false; } }
@@ -8396,6 +8428,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const bgOn = isBgDecorEnabled();
     const syncOn = isSyncFeatureEnabled();
     modalBody.innerHTML = `
+      <div class="settings-group-title">🔧 基本</div>
       <div class="settings-row">
         <span class="settings-label">✏️ 修正モード(セッティングモード)</span>
         <label class="settings-toggle">
@@ -8421,14 +8454,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">My Mindをオフにすると、Alcohol・Exercise・Challengeだけが使えるようになります。</div>
-      <div class="settings-row">
-        <span class="settings-label">確定したときの振動</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-group-title">🌅 朝・夕のひとこと</div>
       <div class="settings-row">
         <span class="settings-label">朝の「今日はどんな日？」</span>
         <label class="settings-toggle">
@@ -8445,22 +8471,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">朝の画面と「今日のまとめ」に、その日に合わせた「これだけやってみよう」のひとことを表示します。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">4つ全部できた日の紙吹雪</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optConfettiToggle" ${getOptFlag(OPT_CONFETTI_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">背景の絵</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
       <div class="settings-row">
         <span class="settings-label">朝の「昨日のふりかえり」</span>
         <label class="settings-toggle">
@@ -8486,13 +8496,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">3日以上続いているカレンダーが今日まだ未記録のとき、夕方のひとことで「連続◯日、今日の1回でさらに伸びます」と知らせます。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">今月の目標(達成率)</span>
-        <select id="optGoalSelect" class="settings-select" aria-label="今月の目標の達成率">
-          ${[70, 80, 90].map(v => `<option value="${v}"${getGoalPct() === v ? ' selected' : ''}>${v}%</option>`).join('')}
-        </select>
-      </div>
-      <div class="modal-status">朝の画面の「🎯 今月の目標まで」と、今日のまとめの目標までの残りに使う達成率です。まずは無理のない数字から。この端末だけの設定です。</div>
-      <div class="settings-row">
         <span class="settings-label">朝の「詳しい提案」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMorningPlanToggle" ${getOptFlag(OPT_MORNING_PLAN_KEY) ? 'checked' : ''} />
@@ -8501,14 +8504,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">朝の画面の「🎯 今月の目標まで」「🧭 今日のもしもプラン」「📅 先週の同じ曜日」をまとめて出し入れできます。朝の画面を短くしたいときはオフに(「今日の小さな一歩」は別の設定のままです)。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">月の進み具合バー</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optMonthBarToggle" ${getOptFlagOff(OPT_MONTHBAR_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
-      <div class="settings-row">
         <span class="settings-label">朝の「今日の約束」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optPledgeToggle" ${getOptFlag(OPT_PLEDGE_KEY) ? 'checked' : ''} />
@@ -8516,6 +8511,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">朝の画面で、今日いちばん大事にしたいカレンダーを1つ選べます。選ぶと、夜の「今日のまとめ」で約束を振り返れます。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「季節のひとこと」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
+      <div class="settings-group-title">🎨 カレンダーの見た目</div>
+      <div class="settings-row">
+        <span class="settings-label">背景の絵</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
+      <div class="settings-row">
+        <span class="settings-label">月の進み具合バー</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMonthBarToggle" ${getOptFlagOff(OPT_MONTHBAR_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
       <div class="settings-row">
         <span class="settings-label">今週のマスの帯</span>
         <label class="settings-toggle">
@@ -8541,6 +8561,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">直近14日で記録のない過去の日のマスに淡い点線の枠を出し、続けて記録するときの「つぎのつけ忘れ ›」も出します。オフにすると両方とも出ません。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">マスの✨の表示</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">カレンダーのマスに出る、全部できた日の✨(金色の光)と、今日のマスの「n/4」の表示です。オフにすると画面がすっきりします(記録やお祝いには影響しません)。この端末だけの設定です。</div>
+      <div class="settings-group-title">✍️ 記録の動作・お祝い</div>
+      <div class="settings-row">
+        <span class="settings-label">確定したときの振動</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">4つ全部できた日の紙吹雪</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optConfettiToggle" ${getOptFlag(OPT_CONFETTI_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">確定メモの書き出しヒント</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMemoHintToggle" ${getOptFlag(OPT_MEMOHINT_KEY) ? 'checked' : ''} />
@@ -8548,14 +8593,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">確定のメモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」を書きやすくする薄い文を表示します。オフにすると従来の表示です。メモは必須のままです。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">朝の「季節のひとこと」</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
       <div class="settings-row">
         <span class="settings-label">今日のまとめを短くする</span>
         <label class="settings-toggle">
@@ -8573,13 +8610,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">今日の記録を確定したあと、まだ記録していないカレンダーを1タップで開くボタンです。画面をすっきりさせたいときはオフに。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">マスの✨の表示</span>
+        <span class="settings-label">今月の目標(達成率)</span>
+        <select id="optGoalSelect" class="settings-select" aria-label="今月の目標の達成率">
+          ${[70, 80, 90].map(v => `<option value="${v}"${getGoalPct() === v ? ' selected' : ''}>${v}%</option>`).join('')}
+        </select>
+      </div>
+      <div class="modal-status">朝の画面の「🎯 今月の目標まで」と、今日のまとめの目標までの残りに使う達成率です。まずは無理のない数字から。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">「戻る」でポップアップを閉じる</span>
         <label class="settings-toggle">
-          <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
+          <input type="checkbox" id="optBackToggle" ${getOptFlag(OPT_BACK_KEY) ? 'checked' : ''} />
           <span class="settings-toggle-slider"></span>
         </label>
       </div>
-      <div class="modal-status">カレンダーのマスに出る、全部できた日の✨(金色の光)と、今日のマスの「n/4」の表示です。オフにすると画面がすっきりします(記録やお祝いには影響しません)。この端末だけの設定です。</div>
+      <div class="modal-status">スマホの「戻る」操作で、開いているポップアップを閉じます(アプリごと閉じてしまうのを防ぎます)。確定のメモが未入力のときは閉じずに「未入力」と出ます。この端末だけの設定です。</div>
       ${debugOn ? `<button type="button" class="quick-combo-btn" id="resetChallengeDataBtn" style="border-color:var(--vermillion);color:var(--vermillion);">🗑️ ${{a:'My Mind',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}のチャレンジをリセット</button>
       <div class="modal-status">${{a:'My Mind',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}の進行中/失敗中のチャレンジ、成功表示、達成履歴をすべて消去します。表示のリセット・再計算に使えます。</div>` : ''}
       <button type="button" class="quick-combo-btn" id="exportDataBtn">📤 データをエクスポート</button>
@@ -8605,6 +8649,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optNudgeToggle').addEventListener('change', (e) => setOptFlag(OPT_NUDGE_KEY, e.target.checked));
     document.getElementById('optEveningToggle').addEventListener('change', (e) => { setOptFlag(OPT_EVENING_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (x) {} });
     document.getElementById('optGuardToggle').addEventListener('change', (e) => { setOptFlag(OPT_GUARD_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (err) {} });
+    document.getElementById('optBackToggle').addEventListener('change', (e) => { setOptFlag(OPT_BACK_KEY, e.target.checked); });
     document.getElementById('optCellMarksToggle').addEventListener('change', (e) => { setOptFlag(OPT_CELLMARKS_KEY, e.target.checked); applyCellMarksOpt(); });
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
@@ -8824,6 +8869,47 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     updateDebugModeButton();
   }
 
+  // 「Badges & Memories」の上に出す「今年のハイライト」。今年の確定した「できた」回数・全部できた日・いちばん良かった月。読み取り専用
+  // 良い答えは isGoodAnswer で判定し、予想(p:true)は数えない。非表示のカレンダー(ALL_CALSに無いもの)は数えない
+  function buildYearHighlightHtml() {
+    try {
+      const now = new Date(), y = now.getFullYear();
+      let g = 0, n = 0, perfect = 0, best = null;
+      for (let m = 0; m <= now.getMonth(); m++) {
+        const dim = new Date(y, m + 1, 0).getDate();
+        const datas = ALL_CALS.map(cal => getMonthData(cal, y, m));
+        let mg = 0, mn = 0;
+        for (let d = 1; d <= dim; d++) {
+          let allGood = datas.length > 0;
+          ALL_CALS.forEach((cal, i) => {
+            const e = datas[i][d], a = ansOf(e);
+            if (!a || isPredicted(e)) { allGood = false; return; }
+            mn++;
+            if (isGoodAnswer(cal, a)) mg++; else allGood = false;
+          });
+          if (allGood) perfect++;
+        }
+        g += mg; n += mn;
+        if (mn >= 20 && (!best || mg / mn > best.r)) best = { m: m + 1, r: mg / mn };
+      }
+      if (n < 20) return '';
+      const daysLeft = Math.round((new Date(y, 11, 31) - new Date(y, now.getMonth(), now.getDate())) / 86400000);
+      const pct = Math.round(g / n * 100);
+      let closing;
+      if (now.getMonth() === 11 && daysLeft <= 14) closing = daysLeft === 0 ? '今年の最後の日です。ここまで積み重ねた自分に、ひとこと「ありがとう」を。' : `今年もあと${daysLeft}日。最後まで「今日の1つ」を重ねていきましょう。`;
+      else closing = '今年ここまでの積み重ねです。次の1つが、またこの数字に加わります。';
+      return `<div class="stats-section year-highlight">
+        <div class="stats-section-title">🎆 ${y}年のハイライト</div>
+        <div class="yh-grid">
+          <div class="yh-item"><b>${g}回</b><span>「できた」(${n}回中・${pct}%)</span></div>
+          <div class="yh-item"><b>${perfect}日</b><span>✨全部できた日</span></div>
+          ${best ? `<div class="yh-item"><b>${best.m}月</b><span>いちばん良かった月(${Math.round(best.r * 100)}%)</span></div>` : ''}
+        </div>
+        <div class="modal-status">${closing}</div>
+      </div>`;
+    } catch (e) { return ''; }
+  }
+
   function showBadges() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -8874,6 +8960,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '🏆 Badges & Memories';
     modalDate.textContent = '';
     modalBody.innerHTML = `
+      ${buildYearHighlightHtml()}
       <div class="stats-section">
         <div class="stats-section-title">🎉 記念日</div>
         <div id="anniversaryList">${anniversaryListHtml}</div>
@@ -9838,6 +9925,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = 'あなたの記録';
     modalDate.textContent = '';
     modalBody.innerHTML = `
+      <div class="stats-jump" id="statsJump" role="navigation" aria-label="記録の見出しへ移動">
+        <button type="button" data-jump="weekReviewSection">今週</button>
+        <button type="button" data-jump="streakRecordsSection">連続</button>
+        <button type="button" data-jump="weeklyTrendSection">週ごと</button>
+        <button type="button" data-jump="monthRatesSection">月ごと</button>
+        <button type="button" data-jump="yearHeatmapSection">今年</button>
+        <button type="button" data-jump="pointsSection">ポイント</button>
+      </div>
       <div class="stats-section">
         <div class="today-on-this-day" id="onThisDayFact">📖 Loading today in history…</div>
       </div>
@@ -9898,7 +9993,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="hm-tabs">${ALL_CALS.map(c => `<button type="button" class="hm-tab${c === activeCal ? ' active' : ''}" data-hm-cal="${c}">${CAL_LABELS[c]}</button>`).join('')}</div>
         <div id="yearHeatmapBody"></div>
       </div>
-      <div class="stats-section">
+      <div class="stats-section" id="pointsSection">
         <div class="stats-section-title">⭐ ポイント履歴(直近${DAYS_TO_SHOW}日間)</div>
         <div class="points-history-total">これまでの累計 ⭐${getTotalPoints()}pts</div>
         <div class="modal-status" style="font-size:12px;opacity:.8">ポイントはチャレンジを達成した日にまとめて増え(日数×10pt)、途中で崩れると0に戻ります。通常の毎日の記録では増えないので、下のグラフの日別は0のままです。累計は「これまでの合計」で、直近14日間の獲得ではありません。</div>
@@ -9939,6 +10034,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     };
     modalBody.querySelectorAll('.hm-tab').forEach(b => b.addEventListener('click', () => renderHeatmap(b.getAttribute('data-hm-cal'))));
     renderHeatmap(ALL_CALS.includes(activeCal) ? activeCal : ALL_CALS[0]);
+    try {
+      // 長い記録画面の見出しへ、1タップで移動する(中身の無い見出しのボタンは出さない)
+      modalBody.querySelectorAll('#statsJump button').forEach(b => {
+        const target = document.getElementById(b.getAttribute('data-jump'));
+        if (!target || !target.querySelector('.stats-section-title') || (target.children.length > 1 && !target.textContent.trim())) { b.remove(); return; }
+        b.addEventListener('click', () => { vibrateLight(10); target.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      });
+    } catch (e) { /* 移動ボタンが付かなくても記録は見られる */ }
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
@@ -10026,6 +10129,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       });
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       let head, body;
+      if (!missed.length && good === 0) return ''; // まだ確定がない(開き直しなど)ときは「0つできました」と出さない
       if (!missed.length) {
         head = `今日は${good}つできました`;
         body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
@@ -10388,6 +10492,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '📋 今日のまとめ';
     modalDate.textContent = '';
     const summaryCompact = isSummaryCompact();
+    // OKの次に「明日の予想」が出るときは、ボタンの文言でそれを先に知らせる(予想を先に決める流れに乗りやすい)
+    let okLabel = 'OK';
+    try {
+      const nowL = new Date();
+      if (year === nowL.getFullYear() && month === nowL.getMonth() && day === nowL.getDate() && !allTomorrowPredicted()) okLabel = 'OK(次は明日の予想へ ›)';
+    } catch (e) {}
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
@@ -10407,8 +10517,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryTomorrowHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
-      <div class="modal-buttons">
-        <button class="modal-yes answer-good" data-action="ok">OK</button>
+      <div class="modal-buttons ds-ok-sticky">
+        <button class="modal-yes answer-good" data-action="ok">${okLabel}</button>
       </div>`;
     playStreakMilestoneCelebration(year, month, day);
     try {
@@ -11364,6 +11474,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           line = h < 11 ? `今日はこれだけ: ${ALL_CALS.length}つのうち、いちばんやりやすい1つを午前中に決めましょう。` : `今日はこれだけ: ${ALL_CALS.length}つのうち、1つだけでも「できた」を作りましょう。`;
         }
       }
+      // 月曜の朝は「新しい週のはじまり」。先週の「良い日」(4つ中3つ以上できた日)の数をふまえ、今週は先週より1日だけ増やす目安を示す
+      // (同じ箱の文面を置き換えるだけで、朝の画面の箱は増やさない。記録が足りない週は出さない)
+      try {
+        if (now.getDay() === 1) {
+          let known = 0, goodDays = 0;
+          for (let i = 7; i >= 1; i--) {
+            const r = dayGoodRate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
+            if (!r) continue;
+            known++; if (r.g * 4 >= r.n * 3) goodDays++;
+          }
+          if (known >= 4) {
+            const goalText = goodDays >= 6 ? '今週も同じペースで、' : (goodDays === 0 ? '今週は「良い日」を1日つくることから、' : `今週は「良い日」${goodDays + 1}日を目安に、`);
+            const weakText = weak ? `${NAMES[weak.cal]}は崩れやすい曜日なので、先に決めておくと安心です。` : '';
+            icon = '🗓'; line = `新しい週のはじまりです。先週の「良い日」は${known}日中${goodDays}日でした。${goalText}まず今日の1つから決めましょう。${weakText}`;
+            if (!tapCal) { const t0 = ALL_CALS.find(c => { const te = getMonthData(c, now.getFullYear(), now.getMonth())[now.getDate()]; return !ansOf(te) || isPredicted(te); }); if (t0) tapCal = t0; }
+          }
+        }
+      } catch (e) { /* 月曜の文面が作れなくても、ふだんの一歩を出す */ }
       logNudgeShown(todayDateStr());
       // 一歩に出てきたカレンダーが今日まだ未確定なら、タップでそのカレンダーの今日の記録へ進めるようにする
       let tapAttr = '', tapHint = '';
@@ -12712,6 +12840,27 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     if (e.target === modalOverlay) attemptCloseModal();
   });
 
+  // 「戻る」でポップアップを閉じる: ポップアップが開いている間だけ履歴を1つ足し、戻る操作はポップアップ外側のタップと同じ扱いにする
+  // (確定メモが未入力なら閉じずに「未入力」を出す)。ポップアップが無いときの「戻る」は、これまでどおり。
+  (function setupBackToClose() {
+    try {
+      let pushed = false, waitingBack = false;
+      const isOpen = () => modalOverlay.classList.contains('active');
+      const push = () => { try { history.pushState({ ynModal: 1 }, ''); pushed = true; } catch (e) {} };
+      new MutationObserver(() => {
+        if (isOpen() && !pushed) { if (!waitingBack && getOptFlag(OPT_BACK_KEY)) push(); }
+        else if (!isOpen() && pushed) { pushed = false; waitingBack = true; try { history.back(); } catch (e) { waitingBack = false; } }
+      }).observe(modalOverlay, { attributes: true, attributeFilter: ['class'] });
+      window.addEventListener('popstate', () => {
+        if (waitingBack) { waitingBack = false; if (isOpen() && !pushed && getOptFlag(OPT_BACK_KEY)) push(); return; }
+        if (!pushed) return;
+        pushed = false;
+        attemptCloseModal();
+        if (isOpen()) push(); // 閉じられなかった(確定メモが未入力など)ときは、次の「戻る」のために履歴を足し直す
+      });
+    } catch (e) { /* 戻る操作の対応が付かなくても、記録には影響しない */ }
+  })();
+
   // --- カレンダースクロール (continuous multi-week scroll view) ---
   // This is an additive, separate mode from the normal single-month view.
   // Days flow continuously week-by-week across month boundaries (no per-
@@ -13487,7 +13636,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }

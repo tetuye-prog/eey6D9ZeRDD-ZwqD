@@ -1,0 +1,22 @@
+module.exports = async ({ page, out, shot, closeAll }) => {
+  await page.evaluate(() => showSettings());
+  await page.waitForTimeout(400);
+  out.groups = await page.locator('.settings-group-title').allTextContents();
+  out.toggleCount = await page.locator('#modalBody input[type=checkbox]').count();
+  out.backDefault = await page.evaluate(() => optBackToggle.checked);
+  await page.evaluate(() => optBackToggle.click());
+  out.stored = await page.evaluate(() => localStorage.getItem('yesno:opt-back-close'));
+  out.syncExcluded = await page.evaluate(() => !('yesno:opt-back-close' in collectAllSyncableData()));
+  const off = await page.evaluate(() => { const h = history.length; closeModal(); return h; });
+  await page.waitForTimeout(300);
+  await page.evaluate(() => showUnifiedStatsPopup()); await page.waitForTimeout(300);
+  out.noPushWhenOff = (await page.evaluate(() => history.length)) === off;
+  await page.evaluate(() => closeModal());
+  await page.evaluate(() => localStorage.removeItem('yesno:opt-back-close'));
+  await page.evaluate(() => showSettings()); await page.waitForTimeout(300);
+  await page.locator('.settings-group-title').nth(3).scrollIntoViewIfNeeded();
+  await shot('nightly1223-3-settings', page);
+  await page.evaluate(() => { document.querySelector('#modalScrollArea').scrollTop = 0; });
+  await shot('nightly1223-3-settings-top', page);
+  await closeAll();
+};
