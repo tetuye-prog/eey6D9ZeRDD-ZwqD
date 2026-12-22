@@ -1823,6 +1823,12 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   /* 設定のグループ見出し(基本 / 朝・夕 / 見た目 / 記録の動作) */
   /* 今日のまとめが長いときも、OKボタンが画面の下に残って押しやすい */
   .modal-buttons.ds-ok-sticky { position: sticky; bottom: 0; z-index: 3; padding-top: 10px; padding-bottom: 6px; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--paper, #fff) 40%); }
+  /* 「あなたの記録」の見出しジャンプ(画面上部に付いて回る) */
+  .stats-jump { position: sticky; top: 0; z-index: 4; display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 8px; margin: -4px -2px 6px; background: var(--paper, #fff); scrollbar-width: none; }
+  .stats-jump::-webkit-scrollbar { display: none; }
+  .stats-jump button { flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.6); color: var(--indigo); font-size: 12px; font-family: var(--font-body); cursor: pointer; touch-action: manipulation; }
+  .stats-jump button:active { background: var(--indigo); color: var(--paper); }
+  #statsJump ~ .stats-section { scroll-margin-top: 52px; }
   .settings-group-title {
     max-width: 280px;
     margin: 26px auto 0;
@@ -9872,6 +9878,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = 'あなたの記録';
     modalDate.textContent = '';
     modalBody.innerHTML = `
+      <div class="stats-jump" id="statsJump" role="navigation" aria-label="記録の見出しへ移動">
+        <button type="button" data-jump="weekReviewSection">今週</button>
+        <button type="button" data-jump="streakRecordsSection">連続</button>
+        <button type="button" data-jump="weeklyTrendSection">週ごと</button>
+        <button type="button" data-jump="monthRatesSection">月ごと</button>
+        <button type="button" data-jump="yearHeatmapSection">今年</button>
+        <button type="button" data-jump="pointsSection">ポイント</button>
+      </div>
       <div class="stats-section">
         <div class="today-on-this-day" id="onThisDayFact">📖 Loading today in history…</div>
       </div>
@@ -9932,7 +9946,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="hm-tabs">${ALL_CALS.map(c => `<button type="button" class="hm-tab${c === activeCal ? ' active' : ''}" data-hm-cal="${c}">${CAL_LABELS[c]}</button>`).join('')}</div>
         <div id="yearHeatmapBody"></div>
       </div>
-      <div class="stats-section">
+      <div class="stats-section" id="pointsSection">
         <div class="stats-section-title">⭐ ポイント履歴(直近${DAYS_TO_SHOW}日間)</div>
         <div class="points-history-total">これまでの累計 ⭐${getTotalPoints()}pts</div>
         <div class="modal-status" style="font-size:12px;opacity:.8">ポイントはチャレンジを達成した日にまとめて増え(日数×10pt)、途中で崩れると0に戻ります。通常の毎日の記録では増えないので、下のグラフの日別は0のままです。累計は「これまでの合計」で、直近14日間の獲得ではありません。</div>
@@ -9973,6 +9987,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     };
     modalBody.querySelectorAll('.hm-tab').forEach(b => b.addEventListener('click', () => renderHeatmap(b.getAttribute('data-hm-cal'))));
     renderHeatmap(ALL_CALS.includes(activeCal) ? activeCal : ALL_CALS[0]);
+    try {
+      // 長い記録画面の見出しへ、1タップで移動する(中身の無い見出しのボタンは出さない)
+      modalBody.querySelectorAll('#statsJump button').forEach(b => {
+        const target = document.getElementById(b.getAttribute('data-jump'));
+        if (!target || !target.querySelector('.stats-section-title') || (target.children.length > 1 && !target.textContent.trim())) { b.remove(); return; }
+        b.addEventListener('click', () => { vibrateLight(10); target.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      });
+    } catch (e) { /* 移動ボタンが付かなくても記録は見られる */ }
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
