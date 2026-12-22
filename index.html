@@ -4266,6 +4266,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_SEASON_KEY = 'yesno:opt-season';
   // 今週のマスの上辺の帯のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_WEEKRIBBON_KEY = 'yesno:opt-week-ribbon';
+  // Android の「戻る」操作でポップアップを閉じる(アプリごと閉じてしまわない)。初期はオン。端末内のみ・クラウド同期の対象外
+  const OPT_BACK_KEY = 'yesno:opt-back-close';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
   const OPT_SUMMARY_COMPACT_KEY = 'yesno:opt-summary-compact';
   function isSummaryCompact() { try { return localStorage.getItem(OPT_SUMMARY_COMPACT_KEY) === '1'; } catch (e) { return false; } }
@@ -12716,6 +12718,27 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   modalOverlay.addEventListener('click', (e) => {
     if (e.target === modalOverlay) attemptCloseModal();
   });
+
+  // 「戻る」でポップアップを閉じる: ポップアップが開いている間だけ履歴を1つ足し、戻る操作はポップアップ外側のタップと同じ扱いにする
+  // (確定メモが未入力なら閉じずに「未入力」を出す)。ポップアップが無いときの「戻る」は、これまでどおり。
+  (function setupBackToClose() {
+    try {
+      let pushed = false, waitingBack = false;
+      const isOpen = () => modalOverlay.classList.contains('active');
+      const push = () => { try { history.pushState({ ynModal: 1 }, ''); pushed = true; } catch (e) {} };
+      new MutationObserver(() => {
+        if (isOpen() && !pushed) { if (!waitingBack && getOptFlag(OPT_BACK_KEY)) push(); }
+        else if (!isOpen() && pushed) { pushed = false; waitingBack = true; try { history.back(); } catch (e) { waitingBack = false; } }
+      }).observe(modalOverlay, { attributes: true, attributeFilter: ['class'] });
+      window.addEventListener('popstate', () => {
+        if (waitingBack) { waitingBack = false; if (isOpen() && !pushed && getOptFlag(OPT_BACK_KEY)) push(); return; }
+        if (!pushed) return;
+        pushed = false;
+        attemptCloseModal();
+        if (isOpen()) push(); // 閉じられなかった(確定メモが未入力など)ときは、次の「戻る」のために履歴を足し直す
+      });
+    } catch (e) { /* 戻る操作の対応が付かなくても、記録には影響しない */ }
+  })();
 
   // --- カレンダースクロール (continuous multi-week scroll view) ---
   // This is an additive, separate mode from the normal single-month view.
