@@ -1820,6 +1820,18 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     resize: none;
     height: 50px;
   }
+  /* 設定のグループ見出し(基本 / 朝・夕 / 見た目 / 記録の動作) */
+  .settings-group-title {
+    max-width: 280px;
+    margin: 26px auto 0;
+    padding: 6px 4px 4px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--indigo);
+    border-bottom: 1px solid var(--line);
+    letter-spacing: .02em;
+  }
+  .settings-group-title:first-child { margin-top: 6px; }
   .settings-row {
     display: flex;
     align-items: center;
@@ -8403,6 +8415,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const bgOn = isBgDecorEnabled();
     const syncOn = isSyncFeatureEnabled();
     modalBody.innerHTML = `
+      <div class="settings-group-title">🔧 基本</div>
       <div class="settings-row">
         <span class="settings-label">✏️ 修正モード(セッティングモード)</span>
         <label class="settings-toggle">
@@ -8428,14 +8441,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">My Mindをオフにすると、Alcohol・Exercise・Challengeだけが使えるようになります。</div>
-      <div class="settings-row">
-        <span class="settings-label">確定したときの振動</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-group-title">🌅 朝・夕のひとこと</div>
       <div class="settings-row">
         <span class="settings-label">朝の「今日はどんな日？」</span>
         <label class="settings-toggle">
@@ -8452,22 +8458,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">朝の画面と「今日のまとめ」に、その日に合わせた「これだけやってみよう」のひとことを表示します。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">4つ全部できた日の紙吹雪</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optConfettiToggle" ${getOptFlag(OPT_CONFETTI_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">背景の絵</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
       <div class="settings-row">
         <span class="settings-label">朝の「昨日のふりかえり」</span>
         <label class="settings-toggle">
@@ -8493,13 +8483,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">3日以上続いているカレンダーが今日まだ未記録のとき、夕方のひとことで「連続◯日、今日の1回でさらに伸びます」と知らせます。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">今月の目標(達成率)</span>
-        <select id="optGoalSelect" class="settings-select" aria-label="今月の目標の達成率">
-          ${[70, 80, 90].map(v => `<option value="${v}"${getGoalPct() === v ? ' selected' : ''}>${v}%</option>`).join('')}
-        </select>
-      </div>
-      <div class="modal-status">朝の画面の「🎯 今月の目標まで」と、今日のまとめの目標までの残りに使う達成率です。まずは無理のない数字から。この端末だけの設定です。</div>
-      <div class="settings-row">
         <span class="settings-label">朝の「詳しい提案」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMorningPlanToggle" ${getOptFlag(OPT_MORNING_PLAN_KEY) ? 'checked' : ''} />
@@ -8508,14 +8491,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">朝の画面の「🎯 今月の目標まで」「🧭 今日のもしもプラン」「📅 先週の同じ曜日」をまとめて出し入れできます。朝の画面を短くしたいときはオフに(「今日の小さな一歩」は別の設定のままです)。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">月の進み具合バー</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optMonthBarToggle" ${getOptFlagOff(OPT_MONTHBAR_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
-      <div class="settings-row">
         <span class="settings-label">朝の「今日の約束」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optPledgeToggle" ${getOptFlag(OPT_PLEDGE_KEY) ? 'checked' : ''} />
@@ -8523,6 +8498,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">朝の画面で、今日いちばん大事にしたいカレンダーを1つ選べます。選ぶと、夜の「今日のまとめ」で約束を振り返れます。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">朝の「季節のひとこと」</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
+      <div class="settings-group-title">🎨 カレンダーの見た目</div>
+      <div class="settings-row">
+        <span class="settings-label">背景の絵</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="bgDecorToggle" ${bgOn ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">オンにすると、カレンダーの日が表示されているエリアに、カレンダー・月ごとの背景画像を表示します。</div>
+      <div class="settings-row">
+        <span class="settings-label">月の進み具合バー</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMonthBarToggle" ${getOptFlagOff(OPT_MONTHBAR_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">月の見出しの下に、今月の「できた」割合と目標の位置を細いバーで表示します。タップすると「あなたの記録」が開きます。この端末だけの設定です。</div>
       <div class="settings-row">
         <span class="settings-label">今週のマスの帯</span>
         <label class="settings-toggle">
@@ -8548,6 +8548,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">直近14日で記録のない過去の日のマスに淡い点線の枠を出し、続けて記録するときの「つぎのつけ忘れ ›」も出します。オフにすると両方とも出ません。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">マスの✨の表示</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">カレンダーのマスに出る、全部できた日の✨(金色の光)と、今日のマスの「n/4」の表示です。オフにすると画面がすっきりします(記録やお祝いには影響しません)。この端末だけの設定です。</div>
+      <div class="settings-group-title">✍️ 記録の動作・お祝い</div>
+      <div class="settings-row">
+        <span class="settings-label">確定したときの振動</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optHapticsToggle" ${getOptFlag(OPT_HAPTICS_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">確定を入れた瞬間に、スマホが短く震えます(4つ全部できた日は少し長め)。対応していない端末では何も起きません。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">4つ全部できた日の紙吹雪</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optConfettiToggle" ${getOptFlag(OPT_CONFETTI_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">確定メモの書き出しヒント</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMemoHintToggle" ${getOptFlag(OPT_MEMOHINT_KEY) ? 'checked' : ''} />
@@ -8555,14 +8580,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">確定のメモ欄に、できた日は「何が助けになったか」、できなかった日は「次に試すこと」を書きやすくする薄い文を表示します。オフにすると従来の表示です。メモは必須のままです。この端末だけの設定です。</div>
-      <div class="settings-row">
-        <span class="settings-label">朝の「季節のひとこと」</span>
-        <label class="settings-toggle">
-          <input type="checkbox" id="optSeasonToggle" ${getOptFlag(OPT_SEASON_KEY) ? 'checked' : ''} />
-          <span class="settings-toggle-slider"></span>
-        </label>
-      </div>
-      <div class="modal-status">冬至・クリスマス・年末年始・節分など、季節の節目の朝に、その日らしいひとことと小さな一歩を出します。この端末だけの設定です。</div>
       <div class="settings-row">
         <span class="settings-label">今日のまとめを短くする</span>
         <label class="settings-toggle">
@@ -8580,13 +8597,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">今日の記録を確定したあと、まだ記録していないカレンダーを1タップで開くボタンです。画面をすっきりさせたいときはオフに。この端末だけの設定です。</div>
       <div class="settings-row">
-        <span class="settings-label">マスの✨の表示</span>
+        <span class="settings-label">今月の目標(達成率)</span>
+        <select id="optGoalSelect" class="settings-select" aria-label="今月の目標の達成率">
+          ${[70, 80, 90].map(v => `<option value="${v}"${getGoalPct() === v ? ' selected' : ''}>${v}%</option>`).join('')}
+        </select>
+      </div>
+      <div class="modal-status">朝の画面の「🎯 今月の目標まで」と、今日のまとめの目標までの残りに使う達成率です。まずは無理のない数字から。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">「戻る」でポップアップを閉じる</span>
         <label class="settings-toggle">
-          <input type="checkbox" id="optCellMarksToggle" ${getOptFlag(OPT_CELLMARKS_KEY) ? 'checked' : ''} />
+          <input type="checkbox" id="optBackToggle" ${getOptFlag(OPT_BACK_KEY) ? 'checked' : ''} />
           <span class="settings-toggle-slider"></span>
         </label>
       </div>
-      <div class="modal-status">カレンダーのマスに出る、全部できた日の✨(金色の光)と、今日のマスの「n/4」の表示です。オフにすると画面がすっきりします(記録やお祝いには影響しません)。この端末だけの設定です。</div>
+      <div class="modal-status">スマホの「戻る」操作で、開いているポップアップを閉じます(アプリごと閉じてしまうのを防ぎます)。確定のメモが未入力のときは閉じずに「未入力」と出ます。この端末だけの設定です。</div>
       ${debugOn ? `<button type="button" class="quick-combo-btn" id="resetChallengeDataBtn" style="border-color:var(--vermillion);color:var(--vermillion);">🗑️ ${{a:'My Mind',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}のチャレンジをリセット</button>
       <div class="modal-status">${{a:'My Mind',b:'Alcohol',c:'Exercise',d:'Challenge'}[activeCal] || activeCal}の進行中/失敗中のチャレンジ、成功表示、達成履歴をすべて消去します。表示のリセット・再計算に使えます。</div>` : ''}
       <button type="button" class="quick-combo-btn" id="exportDataBtn">📤 データをエクスポート</button>
@@ -8612,6 +8636,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optNudgeToggle').addEventListener('change', (e) => setOptFlag(OPT_NUDGE_KEY, e.target.checked));
     document.getElementById('optEveningToggle').addEventListener('change', (e) => { setOptFlag(OPT_EVENING_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (x) {} });
     document.getElementById('optGuardToggle').addEventListener('change', (e) => { setOptFlag(OPT_GUARD_KEY, e.target.checked); try { updateCrossCalendarSummary(); } catch (err) {} });
+    document.getElementById('optBackToggle').addEventListener('change', (e) => { setOptFlag(OPT_BACK_KEY, e.target.checked); });
     document.getElementById('optCellMarksToggle').addEventListener('change', (e) => { setOptFlag(OPT_CELLMARKS_KEY, e.target.checked); applyCellMarksOpt(); });
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
@@ -13515,7 +13540,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
