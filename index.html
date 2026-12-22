@@ -11473,6 +11473,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           line = h < 11 ? `今日はこれだけ: ${ALL_CALS.length}つのうち、いちばんやりやすい1つを午前中に決めましょう。` : `今日はこれだけ: ${ALL_CALS.length}つのうち、1つだけでも「できた」を作りましょう。`;
         }
       }
+      // 月曜の朝は「新しい週のはじまり」。先週の「良い日」(4つ中3つ以上できた日)の数をふまえ、今週は先週より1日だけ増やす目安を示す
+      // (同じ箱の文面を置き換えるだけで、朝の画面の箱は増やさない。記録が足りない週は出さない)
+      try {
+        if (now.getDay() === 1) {
+          let known = 0, goodDays = 0;
+          for (let i = 7; i >= 1; i--) {
+            const r = dayGoodRate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i));
+            if (!r) continue;
+            known++; if (r.g * 4 >= r.n * 3) goodDays++;
+          }
+          if (known >= 4) {
+            const goalText = goodDays >= 6 ? '今週も同じペースで、' : (goodDays === 0 ? '今週は「良い日」を1日つくることから、' : `今週は「良い日」${goodDays + 1}日を目安に、`);
+            const weakText = weak ? `${NAMES[weak.cal]}は崩れやすい曜日なので、先に決めておくと安心です。` : '';
+            icon = '🗓'; line = `新しい週のはじまりです。先週の「良い日」は${known}日中${goodDays}日でした。${goalText}まず今日の1つから決めましょう。${weakText}`;
+            if (!tapCal) { const t0 = ALL_CALS.find(c => { const te = getMonthData(c, now.getFullYear(), now.getMonth())[now.getDate()]; return !ansOf(te) || isPredicted(te); }); if (t0) tapCal = t0; }
+          }
+        }
+      } catch (e) { /* 月曜の文面が作れなくても、ふだんの一歩を出す */ }
       logNudgeShown(todayDateStr());
       // 一歩に出てきたカレンダーが今日まだ未確定なら、タップでそのカレンダーの今日の記録へ進めるようにする
       let tapAttr = '', tapHint = '';
