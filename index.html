@@ -1829,6 +1829,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .stats-jump button { flex: 0 0 auto; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,0.6); color: var(--indigo); font-size: 12px; font-family: var(--font-body); cursor: pointer; touch-action: manipulation; }
   .stats-jump button:active { background: var(--indigo); color: var(--paper); }
   #statsJump ~ .stats-section { scroll-margin-top: 52px; }
+  .yh-grid { display: flex; gap: 8px; justify-content: center; margin: 8px 0 4px; }
+  .yh-item { flex: 1 1 0; min-width: 0; background: rgba(255,255,255,0.6); border: 1px solid var(--line); border-radius: 10px; padding: 8px 4px; text-align: center; }
+  .yh-item b { display: block; font-size: 20px; color: var(--indigo); line-height: 1.2; }
+  .yh-item span { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
   .settings-group-title {
     max-width: 280px;
     margin: 26px auto 0;
@@ -8864,6 +8868,47 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     updateDebugModeButton();
   }
 
+  // 「Badges & Memories」の上に出す「今年のハイライト」。今年の確定した「できた」回数・全部できた日・いちばん良かった月。読み取り専用
+  // 良い答えは isGoodAnswer で判定し、予想(p:true)は数えない。非表示のカレンダー(ALL_CALSに無いもの)は数えない
+  function buildYearHighlightHtml() {
+    try {
+      const now = new Date(), y = now.getFullYear();
+      let g = 0, n = 0, perfect = 0, best = null;
+      for (let m = 0; m <= now.getMonth(); m++) {
+        const dim = new Date(y, m + 1, 0).getDate();
+        const datas = ALL_CALS.map(cal => getMonthData(cal, y, m));
+        let mg = 0, mn = 0;
+        for (let d = 1; d <= dim; d++) {
+          let allGood = datas.length > 0;
+          ALL_CALS.forEach((cal, i) => {
+            const e = datas[i][d], a = ansOf(e);
+            if (!a || isPredicted(e)) { allGood = false; return; }
+            mn++;
+            if (isGoodAnswer(cal, a)) mg++; else allGood = false;
+          });
+          if (allGood) perfect++;
+        }
+        g += mg; n += mn;
+        if (mn >= 20 && (!best || mg / mn > best.r)) best = { m: m + 1, r: mg / mn };
+      }
+      if (n < 20) return '';
+      const daysLeft = Math.round((new Date(y, 11, 31) - new Date(y, now.getMonth(), now.getDate())) / 86400000);
+      const pct = Math.round(g / n * 100);
+      let closing;
+      if (now.getMonth() === 11 && daysLeft <= 14) closing = daysLeft === 0 ? '今年の最後の日です。ここまで積み重ねた自分に、ひとこと「ありがとう」を。' : `今年もあと${daysLeft}日。最後まで「今日の1つ」を重ねていきましょう。`;
+      else closing = '今年ここまでの積み重ねです。次の1つが、またこの数字に加わります。';
+      return `<div class="stats-section year-highlight">
+        <div class="stats-section-title">🎆 ${y}年のハイライト</div>
+        <div class="yh-grid">
+          <div class="yh-item"><b>${g}回</b><span>「できた」(${n}回中・${pct}%)</span></div>
+          <div class="yh-item"><b>${perfect}日</b><span>✨全部できた日</span></div>
+          ${best ? `<div class="yh-item"><b>${best.m}月</b><span>いちばん良かった月(${Math.round(best.r * 100)}%)</span></div>` : ''}
+        </div>
+        <div class="modal-status">${closing}</div>
+      </div>`;
+    } catch (e) { return ''; }
+  }
+
   function showBadges() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -8914,6 +8959,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '🏆 Badges & Memories';
     modalDate.textContent = '';
     modalBody.innerHTML = `
+      ${buildYearHighlightHtml()}
       <div class="stats-section">
         <div class="stats-section-title">🎉 記念日</div>
         <div id="anniversaryList">${anniversaryListHtml}</div>
