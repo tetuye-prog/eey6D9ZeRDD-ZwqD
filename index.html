@@ -1821,6 +1821,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     height: 50px;
   }
   /* 設定のグループ見出し(基本 / 朝・夕 / 見た目 / 記録の動作) */
+  /* 今日のまとめが長いときも、OKボタンが画面の下に残って押しやすい */
+  .modal-buttons.ds-ok-sticky { position: sticky; bottom: 0; z-index: 3; padding-top: 10px; padding-bottom: 6px; background: linear-gradient(to bottom, rgba(255,255,255,0), var(--paper, #fff) 40%); }
   .settings-group-title {
     max-width: 280px;
     margin: 26px auto 0;
@@ -10058,6 +10060,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       });
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       let head, body;
+      if (!missed.length && good === 0) return ''; // まだ確定がない(開き直しなど)ときは「0つできました」と出さない
       if (!missed.length) {
         head = `今日は${good}つできました`;
         body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
@@ -10420,6 +10423,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '📋 今日のまとめ';
     modalDate.textContent = '';
     const summaryCompact = isSummaryCompact();
+    // OKの次に「明日の予想」が出るときは、ボタンの文言でそれを先に知らせる(予想を先に決める流れに乗りやすい)
+    let okLabel = 'OK';
+    try {
+      const nowL = new Date();
+      if (year === nowL.getFullYear() && month === nowL.getMonth() && day === nowL.getDate() && !allTomorrowPredicted()) okLabel = 'OK(次は明日の予想へ ›)';
+    } catch (e) {}
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
       ${buildPerfectDayCelebrationHtml(year, month, day)}
@@ -10439,8 +10448,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryTomorrowHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
-      <div class="modal-buttons">
-        <button class="modal-yes answer-good" data-action="ok">OK</button>
+      <div class="modal-buttons ds-ok-sticky">
+        <button class="modal-yes answer-good" data-action="ok">${okLabel}</button>
       </div>`;
     playStreakMilestoneCelebration(year, month, day);
     try {
