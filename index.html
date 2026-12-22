@@ -2425,23 +2425,28 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     font-weight: 600;
   }
   .backup-row {
-    display: flex;
-    flex-wrap: nowrap;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 16px auto 0;
+    max-width: 340px;
   }
+  /* 画面下のリンクは、指で押しやすいように小さなボタンの形にする(高さ40px以上) */
   .backup-row button {
-    background: none;
-    border: none;
+    background: rgba(255,255,255,0.45);
+    border: 1px solid var(--line);
+    border-radius: 999px;
     color: var(--indigo-soft);
-    font-size: 11px;
-    text-decoration: underline;
+    font-size: 12px;
     cursor: pointer;
     font-family: var(--font-body);
     white-space: nowrap;
-    padding: 0;
+    padding: 0 8px;
+    min-height: 40px;
+    touch-action: manipulation;
   }
+  .backup-row button:active { background: rgba(255,255,255,0.8); }
+  @media (prefers-color-scheme: dark) { .backup-row button { background: rgba(255,255,255,0.08); } .backup-row button:active { background: rgba(255,255,255,0.18); } }
 
   .combo-row {
     margin-top: 14px;
