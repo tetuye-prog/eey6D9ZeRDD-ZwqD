@@ -10590,6 +10590,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="summary-caption">${escapeHtml(line)}</div>`;
     } catch (e) { return ''; }
   }
+  // 月の最後の日のまとめ: その月の「できた」合計と、来月への小さな一歩(年末は今年の締めくくりとして)
+  function buildMonthEndBannerHtml(year, month, day) {
+    try {
+      const dim = new Date(year, month + 1, 0).getDate();
+      if (day !== dim) return '';
+      const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      let total = 0; const per = [];
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const data = getMonthData(cal, year, month);
+        let g = 0;
+        for (let d = 1; d <= dim; d++) { const e = data[d]; const a = ansOf(e); if (a && !isPredicted(e) && isGoodAnswer(cal, a)) g++; }
+        total += g; per.push({ cal, g });
+      });
+      if (!total) return '';
+      per.sort((x, y) => y.g - x.g);
+      const top = (per.length > 1 && per[0].g > per[1].g) ? `いちばん多かったのは ${NAMES[per[0].cal]}(${per[0].g}回)。` : '';
+      const head = month === 11 ? `🌙 ${year}年の最後の日です` : `🌙 ${month + 1}月の最後の日です`;
+      const next = month === 11 ? '新しい年の1日目も、まず1つだけ決めるところから。' : `${(month + 1) % 12 + 1}月の1日目も、まず1つだけ決めるところから。`;
+      return `<div class="next-step-box monthend-box"><div class="next-step-title">${head}</div><div class="next-step-body">${escapeHtml(`今月の「できた」は合計${total}回でした。${top}ここまで続けた自分に、おつかれさまを。${next}`)}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -10614,6 +10637,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
+      ${buildMonthEndBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildSummaryPledgeHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryPredictedHtml(year, month, day)}
