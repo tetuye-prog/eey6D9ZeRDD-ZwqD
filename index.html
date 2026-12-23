@@ -459,6 +459,10 @@
   .day-cell.today.all-confirmed::after {
     background: conic-gradient(from var(--ring-angle), #c9e4ff, #1976d2, #6ab0f3, #1976d2, #c9e4ff);
   }
+  /* 今日の4つ(表示中すべて)が確定したら、リングをゆっくり回して落ち着いた光に(やり切った合図) */
+  .day-cell.today.all-confirmed::after { animation-duration: 9s; }
+  .day-cell.today.all-confirmed { box-shadow: 0 0 10px 1px rgba(25,118,210,0.35); }
+  @media (prefers-reduced-motion: reduce) { .day-cell.today.all-confirmed::after { animation: none; } }
   .day-cell.today.challenge-active-day::after {
     background: conic-gradient(from var(--ring-angle), #fff4c2, #d4a017, #ffe27a, #d4a017, #fff4c2);
   }
