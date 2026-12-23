@@ -1847,6 +1847,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     border-bottom: 1px solid var(--line);
     letter-spacing: .02em;
   }
+  .summary-caption { text-align: center; font-size: 13px; line-height: 1.6; color: var(--indigo); margin: 2px 6px 8px; }
   .settings-group-title:first-child { margin-top: 6px; }
   .settings-group-title.sg-fold { cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 36px; user-select: none; -webkit-tap-highlight-color: transparent; }
   .settings-group-title.sg-fold::after { content: '▾'; font-size: 12px; opacity: .6; transition: transform .2s; }
@@ -10532,6 +10533,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       }
     } catch (e) {}
   }
+  // 今日のまとめの一行見出し: 表示中のカレンダーのうち、いくつ・どれができたかを先に伝える(全部できた日は専用のお祝いがあるので出さない)
+  function buildSummaryCaptionHtml(year, month, day) {
+    try {
+      const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const good = []; let total = 0;
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, year, month)[day];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        total++; if (isGoodAnswer(cal, a)) good.push(NAMES[cal]);
+      });
+      if (!total) return '';
+      let line;
+      if (good.length === total) {
+        if (total >= 4 && isPerfectDay(year, month, day)) return '';
+        line = `今日は${total}つ全部できました。この調子を、明日の自分に渡しましょう。`;
+      } else if (good.length === 0) {
+        line = '今日はお休みの日になりました。責めなくて大丈夫。明日、1つだけ選び直せば流れは戻ります。';
+      } else {
+        line = `${total}つのうち${good.length}つできました。できたのは ${good.join('・')}。まずそこが今日の力です。`;
+      }
+      return `<div class="summary-caption">${escapeHtml(line)}</div>`;
+    } catch (e) { return ''; }
+  }
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -10548,6 +10574,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) {}
     modalBody.innerHTML = `
       <div class="daily-summary-top">${medal}</div>
+      ${buildSummaryCaptionHtml(year, month, day)}
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
       ${buildStreakMilestoneBannerHtml(year, month, day)}
