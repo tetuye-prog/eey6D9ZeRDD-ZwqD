@@ -11930,10 +11930,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${askLine ? `<div class="modal-status tm-ask-line">🌤 ${escapeHtml(askLine)}</div>` : ''}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-tm-open="1">${askDone > 0 ? '続きを入力する' : 'はい(入力する)'}</button>
+        ${askDone < askTotal ? '<button class="modal-clear tm-all-good" data-tm-allgood="1">✨ 残りを全部「できる」で入れる</button>' : ''}
         <button class="modal-clear" data-tm-no="1">${askDone > 0 ? 'あとで' : 'いいえ'}</button>
       </div>`;
     modalBody.querySelector('[data-tm-open]').addEventListener('click', showTomorrowPredictionScreen);
     modalBody.querySelector('[data-tm-no]').addEventListener('click', closeModal);
+    const allGoodBtn = modalBody.querySelector('[data-tm-allgood]');
+    if (allGoodBtn) allGoodBtn.addEventListener('click', () => {
+      // まだ決めていないカレンダーだけ、それぞれの「良い方の答え」で明日の予想を入れる(入力済みは変えない)。あとから1つずつ直せる
+      const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
+      ALL_CALS.forEach(cal => { if (isCalendarEnabled(cal) && !getTomorrowPrediction(cal, tmr)) saveTomorrowPrediction(cal, tmr, goodAnswerFor(cal)); });
+      vibrateLight(20);
+      showTomorrowPredictionScreen();
+    });
     modalOverlay.classList.add('active');
   }
   function bindTomorrowButton() { /* the question now lives in its own popup */ }
