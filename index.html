@@ -1848,6 +1848,10 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     letter-spacing: .02em;
   }
   .settings-group-title:first-child { margin-top: 6px; }
+  .settings-group-title.sg-fold { cursor: pointer; display: flex; justify-content: space-between; align-items: center; min-height: 36px; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .settings-group-title.sg-fold::after { content: '▾'; font-size: 12px; opacity: .6; transition: transform .2s; }
+  .settings-group-title.sg-fold.sg-closed::after { transform: rotate(-90deg); }
+  .sg-hidden { display: none !important; }
   .settings-row {
     display: flex;
     align-items: center;
@@ -8421,6 +8425,45 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     setTimeout(fitQuestionTitle, 300);
   })();
 
+  // 設定の4グループを、見出しのタップで開閉できるようにする(初期は全部開く。閉じた状態はこの端末だけに保存・同期しない)
+  const SETTINGS_FOLD_KEY = 'yesno:opt-settings-folded';
+  function setupSettingsFold() {
+    let closed = [];
+    try { closed = JSON.parse(localStorage.getItem(SETTINGS_FOLD_KEY) || '[]'); if (!Array.isArray(closed)) closed = []; } catch (e) { closed = []; }
+    const titles = Array.from(modalBody.querySelectorAll('.settings-group-title'));
+    const backEl = document.getElementById('optBackToggle');
+    const lastRow = backEl ? backEl.closest('.settings-row') : null;
+    const stopEl = lastRow ? lastRow.nextElementSibling : null; // 最後のグループの終わり(これより下は書き出しなどの共通ボタン)
+    titles.forEach((t, i) => {
+      const members = [];
+      for (let el = t.nextElementSibling; el && !el.classList.contains('settings-group-title'); el = el.nextElementSibling) {
+        members.push(el);
+        if (el === stopEl) break;
+      }
+      const apply = (isClosed) => {
+        t.classList.toggle('sg-closed', isClosed);
+        t.setAttribute('aria-expanded', isClosed ? 'false' : 'true');
+        members.forEach(m => m.classList.toggle('sg-hidden', isClosed));
+      };
+      t.classList.add('sg-fold');
+      t.setAttribute('role', 'button');
+      t.tabIndex = 0;
+      apply(closed.indexOf(i) >= 0);
+      const toggle = () => {
+        const nowClosed = !t.classList.contains('sg-closed');
+        apply(nowClosed);
+        let cur = [];
+        try { cur = JSON.parse(localStorage.getItem(SETTINGS_FOLD_KEY) || '[]'); if (!Array.isArray(cur)) cur = []; } catch (e) { cur = []; }
+        cur = cur.filter(n => n !== i);
+        if (nowClosed) cur.push(i);
+        try { localStorage.setItem(SETTINGS_FOLD_KEY, JSON.stringify(cur)); } catch (e) {}
+        vibrateLight(10);
+      };
+      t.addEventListener('click', toggle);
+      t.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    });
+  }
+
   function showSettings() {
     const memoSectionEl0 = document.getElementById('memoSection');
     if (memoSectionEl0) memoSectionEl0.innerHTML = '';
@@ -8643,6 +8686,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <ul>${APP_CHANGELOG.map(item => `<li>${item}</li>`).join('')}</ul>
       </div>`;
     modalOverlay.classList.add('active');
+    try { setupSettingsFold(); } catch (e) { /* 折りたたみが付かなくても設定は使える */ }
 
     document.getElementById('optHapticsToggle').addEventListener('change', (e) => {
       setOptFlag(OPT_HAPTICS_KEY, e.target.checked);
@@ -13649,7 +13693,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
