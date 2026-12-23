@@ -9816,6 +9816,34 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   // 「あなたの記録」用: 直近8週の「平日(月〜金)」と「土日」の達成率の比べ方。崩れやすい側に、責めずに一歩を添える。読み取り専用
+  // 「あなたの記録」: 月の上旬(1〜10日)・中旬(11〜20日)・下旬(21日〜)で「できた」割合を比べる(直近3か月・確定済み・表示中のカレンダーのみ)
+  function buildMonthThirdsHtml() {
+    const now = new Date();
+    const t = [{ g: 0, n: 0 }, { g: 0, n: 0 }, { g: 0, n: 0 }];
+    const start = new Date(now.getFullYear(), now.getMonth() - 2, 1);
+    for (let d = new Date(start); d < new Date(now.getFullYear(), now.getMonth(), now.getDate()); d.setDate(d.getDate() + 1)) {
+      const idx = d.getDate() <= 10 ? 0 : (d.getDate() <= 20 ? 1 : 2);
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return;
+        t[idx].n++; if (isGoodAnswer(cal, a)) t[idx].g++;
+      });
+    }
+    if (t.some(x => x.n < 12)) return '<div class="hm-summary">記録がたまると、月のどのあたりが調子よいかが見られます(各期間12回分から)</div>';
+    const NAMES = ['上旬(1〜10日)', '中旬(11〜20日)', '下旬(21日〜)'];
+    const rates = t.map(x => Math.round(x.g / x.n * 100));
+    const best = Math.max(...rates), low = Math.min(...rates);
+    const rows = rates.map((r, i) => `<div class="wd-row${r === best ? ' wd-best' : ''}"><span class="wd-name">${NAMES[i]}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${r}%"></span></span><span class="wd-val">${r}% (${t[i].g}/${t[i].n})</span></div>`).join('');
+    let note;
+    if (best - low >= 10) {
+      const li = rates.indexOf(low);
+      note = `${NAMES[li]}は他の時期より${best - low}ポイント低めです。その時期の最初の日に「小さな一歩」を1つ決めておくと、流れを保ちやすくなります。`;
+    } else note = '月のどの時期も、ほぼ同じペースです。月の前半も後半も安定して続けられています。';
+    return `${rows}<div class="wk-note">${note}</div>`;
+  }
+
   function buildWeekdayWeekendHtml() {
     const now = new Date();
     const t = { wd: { g: 0, n: 0 }, we: { g: 0, n: 0 } };
@@ -10020,6 +10048,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="predictLinkSection">
         <div class="stats-section-title">🔮 予想を入れた日の、できた割合(直近90日)</div>
         ${(() => { try { return buildPredictLinkHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="monthThirdsSection">
+        <div class="stats-section-title">📆 月のなかの調子(上旬・中旬・下旬・直近3か月)</div>
+        ${(() => { try { return buildMonthThirdsHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="perfectMonthSection">
         <div class="stats-section-title">✨ パーフェクトデー(月ごと)</div>
