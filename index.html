@@ -11809,6 +11809,27 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 朝の画面: 直近3日(昨日から3日前)に表示中のカレンダーの確定記録が1つもなく、その前の4〜30日には記録があるとき、責めずに再開をやさしく促す
+  function buildMorningWelcomeBackHtml() {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const now = new Date();
+      const confirmedOn = (k) => {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+        return ALL_CALS.some(cal => {
+          if (!isCalendarEnabled(cal)) return false;
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          return !!ansOf(e) && !isPredicted(e);
+        });
+      };
+      for (let k = 1; k <= 3; k++) if (confirmedOn(k)) return '';
+      let before = false;
+      for (let k = 4; k <= 30 && !before; k++) if (confirmedOn(k)) before = true;
+      if (!before) return '';
+      return `<div class="next-step-box welcome-back-box"><div class="next-step-title">👋 おかえりなさい</div><div class="next-step-body">${escapeHtml('ここ数日は記録がお休みでしたね。空いた日は気にしなくて大丈夫です。今日の1つ目から、また始めましょう。まずは「今日の予想」を1つだけ決めてみませんか。')}</div></div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildTodayMemoriesHtml() {
     try {
       const now = new Date();
@@ -11844,6 +11865,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         ${buildMorningLastWeekHtml()}
         ${buildMorningStrengthHtml()}
         ${buildMorningWeekendHtml()}
+        ${buildMorningWelcomeBackHtml()}
         ${buildTodayMemoriesHtml()}
         <div class="modal-buttons">
           <button class="modal-yes" data-action="continue">Let's go</button>
