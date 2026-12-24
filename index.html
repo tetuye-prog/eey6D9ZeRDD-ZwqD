@@ -10272,10 +10272,29 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         head = `今日は${good}つできました`;
         body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
       } else {
-        const cal = missed[(year * 372 + month * 31 + day) % missed.length];
+        // v428: 同じカレンダーが何日続けて「良い方でなかった」か(確定だけ・isGoodAnswerで判定)。長く続いているものを先に取り上げる
+        const missRun = (c) => {
+          let run = 1;
+          for (let k = 1; k <= 6; k++) {
+            const dd = new Date(year, month, day - k);
+            const e = getMonthData(c, dd.getFullYear(), dd.getMonth())[dd.getDate()];
+            const an = ansOf(e);
+            if (!an || isPredicted(e) || isGoodAnswer(c, an)) break;
+            run++;
+          }
+          return run;
+        };
+        const runs = {}; missed.forEach(c => { runs[c] = missRun(c); });
+        const maxRun = Math.max.apply(null, missed.map(c => runs[c]));
+        const cands = missed.filter(c => runs[c] === maxRun);
+        const cal = cands[(year * 372 + month * 31 + day) % cands.length];
         const tips = NEXT_STEP_TIPS[cal];
         head = good > 0 ? `今日は${good}つできました` : '今日は少し難しい日でした';
-        body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
+        if (runs[cal] >= 2) {
+          body = `${NAMES[cal]}は${runs[cal]}日続けて難しい日でした。こういう日が重なるのは、誰にでもあります。明日は欲張らず、いちばん小さな一歩だけに絞ってみましょう。${tips[(day + month) % tips.length]}`;
+        } else {
+          body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
+        }
       }
       return `<div class="next-step-box"><div class="next-step-title">🌱 ${head}</div><div class="next-step-body">${escapeHtml(body)}</div></div>`;
     } catch (e) { return ''; }
