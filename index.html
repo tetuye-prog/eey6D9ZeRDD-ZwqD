@@ -4311,6 +4311,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_BACK_KEY = 'yesno:opt-back-close';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
   const OPT_SUMMARY_COMPACT_KEY = 'yesno:opt-summary-compact';
+  const OPT_MILESTONE_KEY = 'yesno:opt-milestone-banners'; // v428: 連続・通算・自己ベスト・月末の節目バナー(初期オン・この端末だけ)
   function isSummaryCompact() { try { return localStorage.getItem(OPT_SUMMARY_COMPACT_KEY) === '1'; } catch (e) { return false; } }
   // 今月の目標(達成率%)。70/80/90から選ぶ。端末内のみ・クラウド同期の対象外
   const OPT_GOAL_KEY = 'yesno:opt-goal-pct';
@@ -8657,6 +8658,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">オンにすると、確定のあとの「今日のまとめ」から「昨日との比べ方」「できたときのメモ」「今週」「今月」を省き、各カレンダーの結果と「明日の小さな一歩」だけにします。夜に手早く閉じたい日に。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">節目のお祝いバナー</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optMilestoneToggle" ${getOptFlag(OPT_MILESTONE_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">今日のまとめに出る「連続◯日」「自己ベスト更新」「通算◯回」「4つ全部できた日◯回目」の節目バナーを出します。オフにすると、まとめがすっきりします(記録そのものは変わりません)。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">確定後の「次は◯◯ ›」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optNextChipToggle" ${getOptFlag(OPT_NEXTCHIP_KEY) ? 'checked' : ''} />
@@ -8715,6 +8724,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMissedToggle').addEventListener('change', (e) => { setOptFlag(OPT_MISSED_KEY, e.target.checked); try { render(); } catch (err) {} });
     document.getElementById('optMemoHintToggle').addEventListener('change', (e) => { setOptFlag(OPT_MEMOHINT_KEY, e.target.checked); });
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
+    document.getElementById('optMilestoneToggle').addEventListener('change', (e) => { setOptFlag(OPT_MILESTONE_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
@@ -10639,9 +10649,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryCaptionHtml(year, month, day)}
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
-      ${buildStreakMilestoneBannerHtml(year, month, day)}
-      ${buildBestStreakBannerHtml(year, month, day)}
-      ${buildTotalGoodMilestoneBannerHtml(year, month, day)}
+      ${getOptFlag(OPT_MILESTONE_KEY) ? buildStreakMilestoneBannerHtml(year, month, day) : ''}
+      ${getOptFlag(OPT_MILESTONE_KEY) ? buildBestStreakBannerHtml(year, month, day) : ''}
+      ${getOptFlag(OPT_MILESTONE_KEY) ? buildTotalGoodMilestoneBannerHtml(year, month, day) : ''}
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildMonthEndBannerHtml(year, month, day)}
@@ -13806,7 +13816,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
