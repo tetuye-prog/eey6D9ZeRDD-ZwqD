@@ -10480,6 +10480,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
   // 通算の「できた」回数(表示中のカレンダーの合計・予想は除く)が節目(50・100・200…)を超えた日のお祝いバナー。今日のまとめにだけ出す
+  // v428: 「表示中のカレンダー全部が良い日」になった日の通算回数が節目(5・10・25・50・100・150・200…)に届いた日のお祝い。今日のまとめにだけ出す
+  const PERFECT_TOTAL_MILESTONES = [5, 10, 25, 50, 100, 150, 200, 300, 365];
+  function buildPerfectTotalMilestoneHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_MILESTONE_KEY)) return '';
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      if (!isPerfectDay(year, month, day)) return '';
+      const total = countPerfectDays(); // 今日を含む通算
+      if (PERFECT_TOTAL_MILESTONES.indexOf(total) < 0) return '';
+      return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日が、通算${total}回に!<span class="milestone-note">${total}日ぶんの「全部できた」を、自分の手で積み上げました。次の1回も、まず1つ目から。</span></div>`;
+    } catch (e) { return ''; }
+  }
+
   const TOTAL_GOOD_MILESTONES = [50, 100, 200, 300, 500, 750, 1000, 1500, 2000];
   function buildTotalGoodMilestoneBannerHtml(year, month, day) {
     try {
@@ -10692,6 +10706,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildStreakMilestoneBannerHtml(year, month, day) : ''}
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildBestStreakBannerHtml(year, month, day) : ''}
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildTotalGoodMilestoneBannerHtml(year, month, day) : ''}
+      ${buildPerfectTotalMilestoneHtml(year, month, day)}
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildMonthEndBannerHtml(year, month, day)}
