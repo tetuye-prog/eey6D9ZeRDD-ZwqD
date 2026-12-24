@@ -3786,12 +3786,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
     resetModalCloseButton();
-    modalQuestion.textContent = '⚠️ 確定未入力';
+    modalQuestion.textContent = '📝 確定がまだです';
     modalDate.textContent = '';
+    const daysAgo = Math.round((new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate()) - new Date(found.year, found.month, found.day)) / 86400000);
+    const whenText = daysAgo === 1 ? '昨日' : daysAgo === 0 ? '今日' : `${found.month + 1}月${found.day}日`;
     modalBody.innerHTML = `
-      <div class="modal-status">${CAL_LABELS[found.cal]}の${found.year}年${found.month + 1}月${found.day}日の予想が、まだ確定されていません。今すぐ確定してください。</div>
+      <div class="modal-status">${CAL_LABELS[found.cal]}の${whenText}の予想が、まだ確定されていません。結果が「できた」でも「できなかった」でも大丈夫。ありのままを入れると、次の一歩が見えやすくなります。</div>
       <div class="modal-buttons">
-        <button class="modal-yes" data-action="goto-unconfirmed">確認する</button>
+        <button class="modal-yes" data-action="goto-unconfirmed">結果を入れる</button>
       </div>`;
     modalBody.querySelector('[data-action="goto-unconfirmed"]').addEventListener('click', async () => {
       // the active calendar can have been switched back (e.g. by the page
