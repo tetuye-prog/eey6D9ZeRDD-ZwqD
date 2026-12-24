@@ -1500,6 +1500,12 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     text-decoration: underline;
     cursor: pointer;
   }
+  /* v428: 小さい下線リンクだった「Close」を、親指で押しやすいやわらかいボタンに */
+  .modal-close:not(.modal-close-prominent) { min-width: 140px; min-height: 44px; padding: 10px 22px; border-radius: 999px; border: 1px solid var(--line, rgba(0,0,0,.15)); background: rgba(255,255,255,.5); font-size: 14px; text-decoration: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .modal-close:not(.modal-close-prominent):active { transform: scale(.96); background: rgba(0,0,0,.06); }
+  @keyframes memo-need-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  .memo-need-shake { animation: memo-need-shake .3s ease-in-out 1; }
+  @media (prefers-reduced-motion: reduce) { .memo-need-shake { animation: none; } }
   .modal-close.modal-close-prominent {
     width: 100%;
     margin: 18px 0 0;
@@ -12985,7 +12991,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const memoPicked = document.querySelector('#memoSection input[name="memoSuggest"]:checked');
     if (memoInputEl && !memoInputEl.value.trim() && !memoPicked) {
       const errEl = document.getElementById('memoRequiredError');
-      if (errEl) errEl.textContent = '未入力';
+      if (errEl) errEl.textContent = '未入力(ひとこと書くと、確定できます)';
+      try { vibrateLight(20); memoInputEl.classList.remove('memo-need-shake'); void memoInputEl.offsetWidth; memoInputEl.classList.add('memo-need-shake'); } catch (e) {}
       memoInputEl.focus();
       return;
     }
