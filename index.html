@@ -9606,6 +9606,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   // 「あなたの記録」用: 流れの続きやすさ(できた日の翌日にも「できた」が続いた割合)と、崩れた日の翌日に立て直せた割合の並べ方。読み取り専用
+  // v428: 直近30日と、その前の30日の「良い方を選べた日数」の比べ方(表示中のカレンダーだけ・確定だけ・良し悪しは isGoodAnswer)
+  function buildRolling30Html() {
+    try {
+      const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+      const now = new Date();
+      const base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const tally = (cal, from, to) => { // from..to は「今日から何日前か」(from が新しい側)
+        let g = 0, n = 0;
+        for (let k = from; k <= to; k++) {
+          const d = new Date(base.getFullYear(), base.getMonth(), base.getDate() - k);
+          const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) continue;
+          n++; if (isGoodAnswer(cal, a)) g++;
+        }
+        return { g, n };
+      };
+      const rows = [];
+      ALL_CALS.forEach(cal => {
+        if (!isCalendarEnabled(cal)) return;
+        const cur = tally(cal, 0, 29), prev = tally(cal, 30, 59);
+        if (cur.n < 7) return;
+        let diff = '';
+        if (prev.n >= 7) {
+          const dg = Math.round((cur.g / cur.n - prev.g / prev.n) * 100);
+          diff = dg > 0 ? ` <span style="color:#2f7a4d">前の30日より +${dg}ポイント 📈</span>` : dg < 0 ? ` <span style="opacity:.8">前の30日より ${dg}ポイント(波の途中)</span>` : ' <span style="opacity:.8">前の30日と同じペース</span>';
+        }
+        rows.push(`<div class="today-overview-row"><span class="cal-name">${NAMES[cal]}</span><span class="cal-status">${cur.n}日中${cur.g}日 (${Math.round(cur.g / cur.n * 100)}%)${diff}</span></div>`);
+      });
+      if (!rows.length) return '<div class="modal-status">記録が7日ぶんたまると、直近30日の流れが出ます。</div>';
+      return rows.join('') + '<div class="modal-status">確定した日だけで数えています。数字が下がっていても、今日の1回から流れは戻せます。</div>';
+    } catch (e) { return ''; }
+  }
+
   function buildMomentumHtml() {
     const months = new Set();
     for (let i = 0; i < localStorage.length; i++) {
@@ -10051,6 +10085,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="recoverySection">
         <div class="stats-section-title">💪 立て直し力(崩れた翌日にできた割合)</div>
         ${(() => { try { return buildRecoveryPowerHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="rolling30Section">
+        <div class="stats-section-title">🗓 直近30日の流れ</div>
+        ${(() => { try { return buildRolling30Html(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="momentumSection">
         <div class="stats-section-title">🌊 流れの続きやすさ(翌日に続いた割合)</div>
