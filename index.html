@@ -3239,6 +3239,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     100% { transform: translate(0, 120vh) rotate(360deg); opacity: 0.9; }
   }
 
+  .modal-after-close { margin-top: 10px; }
+  .modal-after-close .modal-clear { width: 100%; }
   .update-ready-banner { display: block; width: 100%; margin: 0 0 8px; padding: 9px 12px; border-radius: 12px; border: 1px solid #2e7d5b;
     background: #e8f4ee; color: #1d5a3f; font-size: 14px; font-weight: 700; cursor: pointer; }
   .nudge-banner { position: relative; margin: 0 0 10px; padding: 10px 34px 10px 12px; border-radius: 12px;
@@ -3338,6 +3340,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
       <div class="exercise-type-display" id="exerciseTypeDisplay"></div>
       <div id="modalBody"></div>
       <button class="modal-close" id="modalClose">Close</button>
+      <div class="modal-after-close" id="modalAfterClose"></div>
     </div>
     <div class="scroll-more-indicator" id="scrollMoreIndicator">⌄</div>
   </div>
@@ -3387,8 +3390,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.25-428';
+const APP_VERSION = '2026.12.25-429';
 const APP_CHANGELOG = [
+  '確定済みの日の画面で、「OK」を「Clear answer」の上に移しました。スクロールしなくてもOKを押しやすくなります。',
   '今夜の7つの改善。①[表示] ポップアップの「Close」を、押しやすいやわらかいボタンに。②[動作] 確定メモが未入力のとき、軽い振動と入力欄の揺れ・案内文で気づきやすく。③[設定] 「節目のお祝いバナー」のオン/オフを追加(初期オン・この端末だけ)。④[ポップアップ] 「確定未入力」を、責めない言葉の「確定がまだです」に(ボタンは「結果を入れる」)。⑤[記録] 「あなたの記録」に「直近30日の流れ」(前の30日との比べ方)。⑥[お祝い] 4つ全部できた日の通算回数の節目バナー(5・10・25・50・100回…)。⑦[後押し] 同じカレンダーが続けて難しかった日は、まとめで先に取り上げて「小さな一歩」だけを提案。',
   '今夜の7つの改善。①[表示] 今日の表示中のカレンダーが全部確定したら、今日のマスのリングがゆっくり回る青い光になります。②[動作] 明日の予想で「残りを全部「できる」で入れる」を追加(それぞれの良い方の答えで一括入力・あとから直せます)。③[設定] 設定の4グループを、見出しのタップで開閉できるように(閉じた状態はこの端末だけに保存)。④[ポップアップ] 今日のまとめの上に「4つのうち2つできました。できたのは…」の一行見出し。⑤[記録] 「あなたの記録」に、月の上旬・中旬・下旬の調子(直近3か月)。⑥[お祝い] 月の最後の日のまとめに、今月の「できた」合計と来月への一歩。⑦[後押し] 3日以上記録がお休みだったあとの朝に、責めずに再開をうながす「おかえりなさい」。',
   '今夜の7つの改善。①[表示] 画面下のリンク(Badges・Settings・Setup・Sync)を、押しやすい2×2のボタンにしました。②[動作] スマホの「戻る」操作で、開いているポップアップを閉じられるように(確定メモが未入力のときは閉じずに「未入力」と出ます)。③[設定] 設定画面を「基本」「朝・夕のひとこと」「カレンダーの見た目」「記録の動作・お祝い」の4グループに整理し、「戻る」でポップアップを閉じる設定(初期オン)を追加。④[ポップアップ] 今日のまとめのOKボタンを画面の下に固定し、次が「明日の予想」のときは「OK(次は明日の予想へ ›)」と表示。⑤[記録] 「あなたの記録」の上に、今週・連続・週ごと・月ごと・今年・ポイントへ1タップで移動できるボタン列を追加。⑥[お祝い] Badges & Memories の上に「今年のハイライト」(できた回数・全部できた日・いちばん良かった月)を追加。⑦[後押し] 月曜の朝の「今日の小さな一歩」を、先週の「良い日」の数をふまえた「新しい週のはじまり」(今週は1日だけ増やす目安)に。',
@@ -12624,6 +12628,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   function renderModalContent(day, forceCombo) {
     if (!celebrationInProgress) resetModalCloseButton();
+    { const s = document.getElementById('modalAfterClose'); if (s) s.innerHTML = ''; }
     const cellDate = new Date(current.getFullYear(), current.getMonth(), Number(day));
     const isEditingToday = isSameDay(cellDate, new Date());
     const holidayLabel = holidayNameFor(cellDate.getFullYear(), cellDate.getMonth(), Number(day));
@@ -12867,6 +12872,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     }
 
     bindTomorrowButton();
+    // a confirmed day: put OK first (reachable without scrolling) and move
+    // "Clear answer" below it
+    queueMicrotask(() => {
+      try {
+        const slot = document.getElementById('modalAfterClose');
+        const cb = modalBody.querySelector('button[data-action="clear"]');
+        const e = monthData[day];
+        if (slot && cb && ansOf(e) && !isPredicted(e)) slot.appendChild(cb);
+      } catch (err) { /* keep the default order */ }
+    });
     modalBody.querySelectorAll('button[data-action]').forEach(btn => {
       btn.addEventListener('click', async () => {
         if (celebrationInProgress) return;
@@ -13002,6 +13017,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function closeModal() {
+    { const s = document.getElementById('modalAfterClose'); if (s) s.innerHTML = ''; }
     predictFlowDay = null;
     celebrationInProgress = false;
     clearPressBusy();
