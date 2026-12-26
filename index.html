@@ -698,8 +698,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .chain-link { position: absolute; right: -6px; top: 50%; width: 12px; height: 4px; margin-top: -2px; border-radius: 2px; background: rgba(63,154,98,.7); pointer-events: none; z-index: 2; }
   html.no-chain .chain-link { display: none; }
   @media (prefers-color-scheme: dark) { .chain-link { background: rgba(110,200,150,.7); } }
-  .pledge-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .pledge-chip { padding: 6px 12px; border-radius: 999px; border: 1.5px solid rgba(90,160,110,.55); background: rgba(255,255,255,.6); color: #2f6b45; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .pledge-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+  .pledge-chip { padding: 11px 10px; text-align: center; border-radius: 14px; border: 1.5px solid rgba(90,160,110,.55); background: rgba(255,255,255,.6); color: #2f6b45; font-size: 13px; font-weight: 700; cursor: pointer; }
   .pledge-chip.selected { background: #3f9a62; border-color: #3f9a62; color: #fff; }
   .pledge-kept { background: rgba(255,200,60,.18); border-color: rgba(230,170,30,.5); }
   .nudge-tappable { cursor: pointer; }
