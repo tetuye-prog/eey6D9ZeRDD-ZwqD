@@ -3408,8 +3408,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.26-431';
+const APP_VERSION = '2026.12.26-432';
 const APP_CHANGELOG = [
+  '「あなたの記録」の「🔮 予想を入れた日の、できた割合」を削除しました(予想は毎日入れる流れになっているため、比べる意味がないため)。',
   '自転車・ランの距離、お酒の杯数、💬の回数などを入れる画面で、「Done」を大きなボタンにし、「Close」を小さな文字リンクにしました。間違えてCloseを押しにくくなります。',
   '今夜の7つの改善。①[表示] 「あなたの記録」の連続記録のバーと見出しの点を、カレンダーごとの色に。②[動作] ポップアップの入力欄(確定メモなど)をタップしたとき、キーボードで隠れないよう中ほどへ寄せます。③[設定] 「カレンダーの飾りをまとめてオフ／もとに戻す」ボタン(今週の帯・連続の鎖・つけ忘れの点線枠・✨)。④[ポップアップ] 21時以降の今日のまとめに「今日はここまで」のひとこと。⑤[記録] AlcoholとExerciseのつながり(直近90日、Alcoholが整った日と整わなかった日のExerciseの割合)。⑥[お祝い] 記録した日が通算7・30・100・365日などに届いた日の節目バナー(節目バナーの設定に従います)。⑦[後押し] 朝の画面に、その曜日が少し難しくなりがちなカレンダーがあるとき「〇曜日のコツ」と小さな一歩を提案(朝の「詳しい提案」の設定に従います)。',
   '確定済みの日の画面で、「OK」を「Clear answer」の上に移しました。スクロールしなくてもOKを押しやすくなります。',
@@ -10182,10 +10183,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="exerciseLinkSection">
         <div class="stats-section-title">🏃 運動した日の、ほかの記録(直近90日)</div>
         ${(() => { try { return buildExerciseLinkHtml(); } catch (e) { return ''; } })()}
-      </div>
-      <div class="stats-section" id="predictLinkSection">
-        <div class="stats-section-title">🔮 予想を入れた日の、できた割合(直近90日)</div>
-        ${(() => { try { return buildPredictLinkHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="monthThirdsSection">
         <div class="stats-section-title">📆 月のなかの調子(上旬・中旬・下旬・直近3か月)</div>
