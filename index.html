@@ -10032,6 +10032,35 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return `${row('平日', t.wd, rw, rw >= re)}${row('土日', t.we, re, re > rw)}<div class="wk-note">${note}</div>`;
   }
 
+  // 「あなたの記録」用: 直近12週で、表示中のカレンダーが全部「できた」日(パーフェクトデー)が、どの曜日に多いか。
+  // 分母は「表示中のカレンダーが全部確定した日」(非表示のカレンダーは数えない)。できた日・できなかった日の両方が起こりうる比べ方
+  function buildPerfectWeekdayHtml() {
+    const now = new Date();
+    const names = ['日', '月', '火', '水', '木', '金', '土'];
+    const rec = [0, 1, 2, 3, 4, 5, 6].map(() => ({ p: 0, n: 0 }));
+    for (let k = 1; k <= 84; k++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+      const allConfirmed = ALL_CALS.every(cal => {
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        return !!ansOf(e) && !isPredicted(e);
+      });
+      if (!allConfirmed) continue;
+      const r = rec[d.getDay()];
+      r.n++; if (isPerfectDay(d.getFullYear(), d.getMonth(), d.getDate())) r.p++;
+    }
+    const totalP = rec.reduce((s, r) => s + r.p, 0);
+    const totalN = rec.reduce((s, r) => s + r.n, 0);
+    if (totalN < 21 || totalP < 3) return '<div class="hm-summary">記録がたまると、全部できた日の多い曜日が見られます(直近12週・全部できた日が3回分から)</div>';
+    const order = [1, 2, 3, 4, 5, 6, 0].filter(i => rec[i].n >= 3);
+    const rate = i => Math.round(rec[i].p / rec[i].n * 100);
+    const best = order.reduce((b, i) => (rate(i) > rate(b) ? i : b), order[0]);
+    const low = order.reduce((b, i) => (rate(i) < rate(b) ? i : b), order[0]);
+    const rows = order.map(i => `<div class="wd-row${i === best ? ' wd-best' : ''}"><span class="wd-name">${names[i]}曜</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${rate(i)}%"></span></span><span class="wd-val">${rec[i].p}/${rec[i].n}日 (${rate(i)}%)</span></div>`).join('');
+    let note = `全部できた日が多いのは${names[best]}曜日です(${rate(best)}%)。その曜日の流れを、ほかの曜日にも1つ分けてみましょう。`;
+    if (rate(best) - rate(low) >= 15 && best !== low) note += ` ${names[low]}曜日は伸びしろです。前の日の夜に「最初の1つ」だけ決めておくと、始めやすくなります。`;
+    return rows + `<div class="wk-note">${note}(傾向であって、決まりではありません)</div>`;
+  }
+
   // 「あなたの記録」用: Exerciseが「できた日」と「できなかった日」で、ほかのカレンダーの「できた」割合がどう違うか(直近90日・確定済みのみ)
   // 「あなたの記録」: 確定のメモを書いた日と書かなかった日で、「できた」割合を比べる(直近90日・カレンダー全体)。メモを書く習慣のきっかけにする
   function buildMemoLinkHtml() {
@@ -10213,6 +10242,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="exerciseLinkSection">
         <div class="stats-section-title">🏃 運動した日の、ほかの記録(直近90日)</div>
         ${(() => { try { return buildExerciseLinkHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="perfectWeekdaySection">
+        <div class="stats-section-title">✨ 全部できた日の曜日(直近12週)</div>
+        ${(() => { try { return buildPerfectWeekdayHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="monthThirdsSection">
         <div class="stats-section-title">📆 月のなかの調子(上旬・中旬・下旬・直近3か月)</div>
