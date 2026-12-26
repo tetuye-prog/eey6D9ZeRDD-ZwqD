@@ -1389,6 +1389,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     .stats-section:nth-child(5) { animation-delay: .12s; }
     .stats-section:nth-child(n+6) { animation-delay: .16s; }
   }
+  html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
   .stats-fold-title { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .stats-fold-title::after { content: ' ▾'; font-size: 11px; opacity: .45; }
   .stats-section.collapsed > .stats-fold-title::after { content: ' ▸'; }
@@ -4341,6 +4342,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  const OPT_CALM_KEY = 'yesno:opt-calm'; // 動きを控えめにする(初期オフ・端末内のみ)
   // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_MISSED_KEY = 'yesno:opt-missed-outline';
   // 確定メモの入力欄に、できた日/できなかった日それぞれの「書き出しのヒント」を出す(初期はオン)。端末内のみ・クラウド同期の対象外
@@ -6271,6 +6273,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   function playConfettiBurst() {
+    if (getOptFlagOff(OPT_CALM_KEY)) return;
     const container = document.createElement('div');
     container.className = 'coin-burst';
     document.body.appendChild(container);
@@ -8271,6 +8274,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function applyChainOpt() {
     try { document.documentElement.classList.toggle('no-chain', !getOptFlag(OPT_CHAIN_KEY)); } catch (e) {}
   }
+  function applyCalmOpt() {
+    try { document.documentElement.classList.toggle('calm', getOptFlagOff(OPT_CALM_KEY)); } catch (e) {}
+  }
   function applyWeekRibbonOpt() {
     document.body.classList.toggle('no-week-ribbon', !getOptFlag(OPT_WEEKRIBBON_KEY));
   }
@@ -8280,6 +8286,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   applyCellMarksOpt();
   applyWeekRibbonOpt();
   applyChainOpt();
+  applyCalmOpt();
 
 
   // ---- show the latest nudge inside the app, and clear the icon badge ----
@@ -8668,6 +8675,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">「できた」日が横に続いているとき、マスとマスのあいだに緑の線をつなぎます。切らさずに続けたくなる見た目です。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">動きを控えめにする</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optCalmToggle" ${getOptFlagOff(OPT_CALM_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">光る・ゆっくり回る・ふわっと現れる・紙吹雪などの動きを止めて、落ち着いた画面にします。初期はオフ。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">つけ忘れの点線枠・「つぎのつけ忘れ ›」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMissedToggle" ${getOptFlag(OPT_MISSED_KEY) ? 'checked' : ''} />
@@ -8787,6 +8802,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
+    document.getElementById('optCalmToggle').addEventListener('change', (e) => { setOptFlag(OPT_CALM_KEY, e.target.checked); applyCalmOpt(); });
     document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
     document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
     document.getElementById('optMissedToggle').addEventListener('change', (e) => { setOptFlag(OPT_MISSED_KEY, e.target.checked); try { render(); } catch (err) {} });
@@ -14084,7 +14100,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
