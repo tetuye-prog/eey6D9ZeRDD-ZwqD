@@ -1389,6 +1389,11 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     .stats-section:nth-child(5) { animation-delay: .12s; }
     .stats-section:nth-child(n+6) { animation-delay: .16s; }
   }
+  .stats-fold-title { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .stats-fold-title::after { content: ' ▾'; font-size: 11px; opacity: .45; }
+  .stats-section.collapsed > .stats-fold-title::after { content: ' ▸'; }
+  .stats-section.collapsed > *:not(.stats-section-title) { display: none; }
+  .stats-section.collapsed { padding-bottom: 6px; margin-bottom: 10px; }
   .stats-section-title {
     font-weight: 700;
     font-size: 13px;
@@ -10264,9 +10269,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       modalBody.querySelectorAll('#statsJump button').forEach(b => {
         const target = document.getElementById(b.getAttribute('data-jump'));
         if (!target || !target.querySelector('.stats-section-title') || (target.children.length > 1 && !target.textContent.trim())) { b.remove(); return; }
-        b.addEventListener('click', () => { vibrateLight(10); target.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        b.addEventListener('click', () => { vibrateLight(10); target.classList.remove('collapsed'); target.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       });
     } catch (e) { /* 移動ボタンが付かなくても記録は見られる */ }
+    try {
+      // 見出しをタップすると、そのブロックを折りたためる(長い記録画面で見たいところだけ残せる。閉じるまでの一時的な状態)
+      modalBody.querySelectorAll('.stats-section').forEach(sec => {
+        const title = sec.querySelector(':scope > .stats-section-title');
+        if (!title || sec.children.length < 2) return;
+        title.classList.add('stats-fold-title');
+        title.setAttribute('role', 'button');
+        title.setAttribute('aria-expanded', 'true');
+        title.addEventListener('click', () => {
+          vibrateLight(8);
+          const folded = sec.classList.toggle('collapsed');
+          title.setAttribute('aria-expanded', folded ? 'false' : 'true');
+        });
+      });
+    } catch (e) { /* 折りたためなくても記録は見られる */ }
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
