@@ -1390,6 +1390,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     .stats-section:nth-child(n+6) { animation-delay: .16s; }
   }
   html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+  .stats-top-btn { position: sticky; bottom: 10px; display: none; margin: 8px 0 0 auto; padding: 8px 14px; border: none; border-radius: 999px; background: rgba(40,40,60,.82); color: #fff; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); -webkit-tap-highlight-color: transparent; }
+  .stats-top-btn.visible { display: block; }
   .stats-fold-title { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .stats-fold-title::after { content: ' ▾'; font-size: 11px; opacity: .45; }
   .stats-section.collapsed > .stats-fold-title::after { content: ' ▸'; }
@@ -2990,6 +2992,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     text-align: left;
     margin: 6px 0 10px;
   }
+  @keyframes ds-medal-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+  .daily-summary-top.ds-medal-pop { animation: ds-medal-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
+  @media (prefers-reduced-motion: reduce) { .daily-summary-top.ds-medal-pop { animation: none; } }
   .daily-summary-top {
     text-align: center;
     font-size: 34px;
@@ -3423,8 +3428,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.27-433';
+const APP_VERSION = '2026.12.28-434';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 今日のまとめの上のメダルが、ぽんと弾んで現れます。②[動作] 長い「あなたの記録」を下まで読むと「↑ 先頭へ」ボタンが現れます。③[設定] 「記録画面の折りたたみを覚える」を追加(初期オフ・この端末だけ)。④[ポップアップ] 今日のまとめの一言に、「明日は◯◯を最初に選び直してみましょう」を追加し、できなかった日の言葉も「選び直しのはじまり」に。⑤[記録] 「あなたの記録」に「月曜の出だしと、その週の流れ」(直近12週)を追加。⑥[お祝い] 週5日の「良い日」のお祝いに「◯週続けて週5日以上」を追加。⑦[後押し] 日曜の夜のまとめに「あしたは月曜日」。月曜の出だしが良かった週は流れも良かった記録があるときだけ、最初の1つを決めるよう促します。',
   '今夜の7つの改善。①[表示] 「あなたの記録」を開くと、各ブロックが上から順にふわっと現れます。②[動作] 記録画面の見出しをタップすると、そのブロックを折りたためます(見出しの移動ボタンで開き直し)。③[設定] 「動きを控えめにする」を追加(初期オフ・この端末だけ。光る・回る・ふわっと・紙吹雪を止めます)。④[ポップアップ] 朝の「今日の約束」の選択肢を、押しやすい2列のボタンに。⑤[記録] 「あなたの記録」に、全部できた日が多い曜日(直近12週)を追加。⑥[お祝い] 12/28〜31のまとめに「今年のしめくくり」、1/1〜3に「新しい年の記録」のバナー(節目バナー設定に従います)。⑦[後押し] チャレンジが途中で止まったときの表示を「失敗」から「ひと休み」に変え、続けた日々は消えないこと・次は小さな1つからと伝える言葉に。',
   '「あなたの記録」の「🔮 予想を入れた日の、できた割合」を削除しました(予想は毎日入れる流れになっているため、比べる意味がないため)。',
   '自転車・ランの距離、お酒の杯数、💬の回数などを入れる画面で、「Done」を大きなボタンにし、「Close」を小さな文字リンクにしました。間違えてCloseを押しにくくなります。',
@@ -4343,6 +4349,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
   // 連続の鎖(「できた」日が横に続くマスのあいだの線)のオン/オフ(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_CHAIN_KEY = 'yesno:opt-chain';
+  // 「あなたの記録」の折りたたみを次回も覚える(初期オフ)と、たたんだ見出しの一覧。端末内のみ・クラウド同期の対象外
+  const OPT_STATS_REMEMBER_KEY = 'yesno:opt-stats-remember';
+  const STATS_FOLDED_KEY = 'yesno:stats-folded';
   const OPT_CALM_KEY = 'yesno:opt-calm'; // 動きを控えめにする(初期オフ・端末内のみ)
   // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_MISSED_KEY = 'yesno:opt-missed-outline';
@@ -8684,6 +8693,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">光る・ゆっくり回る・ふわっと現れる・紙吹雪などの動きを止めて、落ち着いた画面にします。初期はオフ。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">記録画面の折りたたみを覚える</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optStatsRememberToggle" ${getOptFlagOff(OPT_STATS_REMEMBER_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">「あなたの記録」で閉じた見出しを、次に開いたときも閉じたままにします。見たいところだけ残せます。初期はオフ。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">つけ忘れの点線枠・「つぎのつけ忘れ ›」</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optMissedToggle" ${getOptFlag(OPT_MISSED_KEY) ? 'checked' : ''} />
@@ -8803,6 +8820,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMonthBarToggle').addEventListener('change', (e) => { setOptFlag(OPT_MONTHBAR_KEY, e.target.checked); try { updateMonthBar(); } catch (x) {} });
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
+    document.getElementById('optStatsRememberToggle').addEventListener('change', (e) => { setOptFlag(OPT_STATS_REMEMBER_KEY, e.target.checked); if (!e.target.checked) { try { localStorage.removeItem(STATS_FOLDED_KEY); } catch (er) {} } });
     document.getElementById('optCalmToggle').addEventListener('change', (e) => { setOptFlag(OPT_CALM_KEY, e.target.checked); applyCalmOpt(); });
     document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
     document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
@@ -10035,6 +10053,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // 「あなたの記録」用: 直近12週で、表示中のカレンダーが全部「できた」日(パーフェクトデー)が、どの曜日に多いか。
   // 分母は「表示中のカレンダーが全部確定した日」(非表示のカレンダーは数えない)。できた日・できなかった日の両方が起こりうる比べ方
+  // 週のはじめ(月曜)が「良い日」だった週と、そうでなかった週で、火〜日の「できた」割合を比べる(直近12週・終わった週のみ)。読み取り専用
+  // 月曜の記録は必須ではなく、良い週・そうでない週のどちらも実際に起こるため、比べる意味がある(メモ・予想の有無では比べない)
+  function weekStartStats() {
+    const now = new Date();
+    const mon0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const A = { w: 0, g: 0, n: 0 }, B = { w: 0, g: 0, n: 0 };
+    for (let k = 1; k <= 12; k++) {
+      const mon = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() - 7 * k);
+      const r0 = dayGoodRate(mon);
+      if (!r0) continue;
+      let g = 0, n = 0;
+      for (let i = 1; i < 7; i++) {
+        const r = dayGoodRate(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+        if (r) { g += r.g; n += r.n; }
+      }
+      if (n < 8) continue;
+      const grp = r0.g * 4 >= r0.n * 3 ? A : B;
+      grp.w++; grp.g += g; grp.n += n;
+    }
+    if (A.w < 3 || B.w < 3) return null;
+    return { goodWeeks: A.w, otherWeeks: B.w, rateGood: Math.round(A.g / A.n * 100), rateOther: Math.round(B.g / B.n * 100) };
+  }
+  function buildWeekStartHtml() {
+    const st = weekStartStats();
+    if (!st) return '<div class="hm-summary">記録がたまると、月曜の出だしと1週間の流れが見られます(直近12週・良い月曜とそうでない月曜が3週ずつから)</div>';
+    const row = (name, w, rate, cls) => `<div class="wd-row${cls}"><span class="wd-name" style="min-width:4.6em;white-space:nowrap">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${rate}%"></span></span><span class="wd-val">${rate}%</span></div><div class="wk-note-inline">${w}週分</div>`;
+    const diff = st.rateGood - st.rateOther;
+    const note = diff >= 8
+      ? '月曜の出だしが良い週は、そのあとも「できた」が多い傾向でした。月曜の朝に「最初の1つ」を決めておくと、1週間が動き出しやすくなります。'
+      : '月曜の出だしと1週間の流れには、はっきりした差は見えません。月曜が崩れても、火曜から選び直せば大丈夫です。';
+    return row('良い月曜', st.goodWeeks, st.rateGood, ' wd-best') + row('それ以外', st.otherWeeks, st.rateOther, '') + `<div class="wk-note">火〜日の「できた」割合です。${note}(傾向であって、決まりではありません)</div>`;
+  }
   function buildPerfectWeekdayHtml() {
     const now = new Date();
     const names = ['日', '月', '火', '水', '木', '金', '土'];
@@ -10248,6 +10298,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="stats-section-title">✨ 全部できた日の曜日(直近12週)</div>
         ${(() => { try { return buildPerfectWeekdayHtml(); } catch (e) { return ''; } })()}
       </div>
+      <div class="stats-section" id="weekStartSection">
+        <div class="stats-section-title">🌅 月曜の出だしと、その週の流れ(直近12週)</div>
+        ${(() => { try { return buildWeekStartHtml(); } catch (e) { return ''; } })()}
+      </div>
       <div class="stats-section" id="monthThirdsSection">
         <div class="stats-section-title">📆 月のなかの調子(上旬・中旬・下旬・直近3か月)</div>
         ${(() => { try { return buildMonthThirdsHtml(); } catch (e) { return ''; } })()}
@@ -10330,13 +10384,39 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         title.classList.add('stats-fold-title');
         title.setAttribute('role', 'button');
         title.setAttribute('aria-expanded', 'true');
+        const remember = getOptFlagOff(OPT_STATS_REMEMBER_KEY);
+        const titleKey = title.textContent.trim().slice(0, 40);
+        const readFolded = () => { try { return JSON.parse(localStorage.getItem(STATS_FOLDED_KEY) || '[]'); } catch (er) { return []; } };
+        if (remember && readFolded().includes(titleKey)) { sec.classList.add('collapsed'); title.setAttribute('aria-expanded', 'false'); }
         title.addEventListener('click', () => {
           vibrateLight(8);
           const folded = sec.classList.toggle('collapsed');
           title.setAttribute('aria-expanded', folded ? 'false' : 'true');
+          if (getOptFlagOff(OPT_STATS_REMEMBER_KEY)) {
+            try {
+              const cur = readFolded().filter(k => k !== titleKey);
+              if (folded) cur.push(titleKey);
+              localStorage.setItem(STATS_FOLDED_KEY, JSON.stringify(cur));
+            } catch (er) {}
+          }
         });
       });
     } catch (e) { /* 折りたためなくても記録は見られる */ }
+    try {
+      // 長い記録画面を下まで読んだとき、1タップで先頭へ戻れる小さなボタン(スクロールしたときだけ現れる)
+      const topBtn = document.createElement('button');
+      topBtn.type = 'button'; topBtn.id = 'statsTopBtn'; topBtn.className = 'stats-top-btn';
+      topBtn.textContent = '↑ 先頭へ';
+      topBtn.addEventListener('click', () => { vibrateLight(8); modalScrollArea.scrollTo({ top: 0, behavior: 'smooth' }); });
+      modalBody.appendChild(topBtn);
+      if (!modalScrollArea._topBound) {
+        modalScrollArea._topBound = true;
+        modalScrollArea.addEventListener('scroll', () => {
+          const b = document.getElementById('statsTopBtn');
+          if (b) b.classList.toggle('visible', modalScrollArea.scrollTop > 700);
+        }, { passive: true });
+      }
+    } catch (e) { /* 先頭へのボタンが付かなくても記録は見られる */ }
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
@@ -10513,6 +10593,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 日曜の夜のまとめ: あしたは月曜。月曜の出だしが良い週は、その週も「できた」が多かった(自分の記録)ときだけ、最初の1つを決めるよう促す
+  function buildSummaryMondayHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate() || now.getDay() !== 0) return '';
+      const st = weekStartStats();
+      if (!st || st.rateGood - st.rateOther < 8) return '';
+      if (buildSummaryTomorrowHtml(year, month, day)) return ''; // 「明日は◯曜日」のひとことが出る日は、重ねない
+      return `<div class="next-step-box tomorrow-heads-up"><div class="next-step-title">🌅 あしたは月曜日</div><div class="next-step-body">月曜の出だしが良かった週は、そのあとも「できた」が多めでした(${st.rateGood}%、そうでない週は${st.rateOther}%)。あしたの朝いちばんに選ぶ「最初の1つ」を、いま決めておきましょう。</div></div>`;
+    } catch (e) { return ''; }
+  }
   // 今日のまとめ: 今週(月〜日)の「良い日」(4つ中3つ以上できた日)の並びと、週5日まであと何日か
   function buildSummaryWeekHtml(year, month, day) {
     try {
@@ -10781,10 +10873,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (good) incl++;
       }
       if (!todayGood) return '';
+      // これまでの週(月〜日)で、「良い日」が5日以上だった週が何週続いているか
+      let prevWeeks = 0;
+      for (let k = 1; k <= 12; k++) {
+        const m0 = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * k);
+        let gd = 0;
+        for (let i = 0; i < 7; i++) {
+          const r = dayGoodRate(new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + i));
+          if (r && r.g * 4 >= r.n * 3) gd++;
+        }
+        if (gd >= 5) prevWeeks++; else break;
+      }
       let msg = null;
       if (incl === 7) msg = ['🏅', '今週は7日すべて「良い日」!', '月曜から日曜まで、毎日良い選択を重ねた1週間です。この積み重ねが、いちばんの自信になります。'];
       else if (before < 5 && incl >= 5) msg = ['🎯', '今週の「良い日」が5日に届きました!', '週5日の目標を達成です。残りの日は、気楽に。もう1日重ねると、さらに流れが強くなります。'];
       if (!msg) return '';
+      if (prevWeeks >= 1 && incl >= 5 && before < 5) msg[2] = `先週までと合わせて、${prevWeeks + 1}週${prevWeeks >= 12 ? '以上' : ''}続けて週5日以上です。` + msg[2];
       return `<div class="perfect-banner perfect-milestone week-goal-banner"><span class="perfect-banner-icon">${msg[0]}</span> ${msg[1]}<span class="milestone-note">${msg[2]}</span></div>`;
     } catch (e) { return ''; }
   }
@@ -10879,13 +10983,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function buildSummaryCaptionHtml(year, month, day) {
     try {
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
-      const good = []; let total = 0;
+      const good = [], missed = []; let total = 0;
       ALL_CALS.forEach(cal => {
         if (!isCalendarEnabled(cal)) return;
         const e = getMonthData(cal, year, month)[day];
         const a = ansOf(e);
         if (!a || isPredicted(e)) return;
-        total++; if (isGoodAnswer(cal, a)) good.push(NAMES[cal]);
+        total++; if (isGoodAnswer(cal, a)) good.push(NAMES[cal]); else missed.push(NAMES[cal]);
       });
       if (!total) return '';
       let line;
@@ -10893,9 +10997,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (total >= 4 && isPerfectDay(year, month, day)) return '';
         line = `今日は${total}つ全部できました。この調子を、明日の自分に渡しましょう。`;
       } else if (good.length === 0) {
-        line = '今日はお休みの日になりました。責めなくて大丈夫。明日、1つだけ選び直せば流れは戻ります。';
+        line = `今日は思うようにいかない日でした。責めなくて大丈夫。ここからが選び直しのはじまりです。明日は${missed[0]}から、最初の1つを決めておきましょう。`;
       } else {
-        line = `${total}つのうち${good.length}つできました。できたのは ${good.join('・')}。まずそこが今日の力です。`;
+        line = `${total}つのうち${good.length}つできました。できたのは ${good.join('・')}。まずそこが今日の力です。明日は${missed[0]}を、最初に選び直してみましょう。`;
       }
       return `<div class="summary-caption">${escapeHtml(line)}</div>`;
     } catch (e) { return ''; }
@@ -10947,7 +11051,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (year === nowL.getFullYear() && month === nowL.getMonth() && day === nowL.getDate() && !allTomorrowPredicted()) okLabel = 'OK(次は明日の予想へ ›)';
     } catch (e) {}
     modalBody.innerHTML = `
-      <div class="daily-summary-top">${medal}</div>
+      <div class="daily-summary-top ds-medal-pop">${medal}</div>
       ${buildSummaryCaptionHtml(year, month, day)}
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
@@ -10968,6 +11072,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryNextStepHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryGoodMemoHtml(year, month, day)}
       ${buildSummaryTomorrowHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryMondayHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryRestHtml(year, month, day)}
@@ -14168,7 +14273,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
