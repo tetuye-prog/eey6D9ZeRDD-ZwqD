@@ -10860,10 +10860,22 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (good) incl++;
       }
       if (!todayGood) return '';
+      // これまでの週(月〜日)で、「良い日」が5日以上だった週が何週続いているか
+      let prevWeeks = 0;
+      for (let k = 1; k <= 12; k++) {
+        const m0 = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() - 7 * k);
+        let gd = 0;
+        for (let i = 0; i < 7; i++) {
+          const r = dayGoodRate(new Date(m0.getFullYear(), m0.getMonth(), m0.getDate() + i));
+          if (r && r.g * 4 >= r.n * 3) gd++;
+        }
+        if (gd >= 5) prevWeeks++; else break;
+      }
       let msg = null;
       if (incl === 7) msg = ['🏅', '今週は7日すべて「良い日」!', '月曜から日曜まで、毎日良い選択を重ねた1週間です。この積み重ねが、いちばんの自信になります。'];
       else if (before < 5 && incl >= 5) msg = ['🎯', '今週の「良い日」が5日に届きました!', '週5日の目標を達成です。残りの日は、気楽に。もう1日重ねると、さらに流れが強くなります。'];
       if (!msg) return '';
+      if (prevWeeks >= 1 && incl >= 5 && before < 5) msg[2] = `先週までと合わせて、${prevWeeks + 1}週${prevWeeks >= 12 ? '以上' : ''}続けて週5日以上です。` + msg[2];
       return `<div class="perfect-banner perfect-milestone week-goal-banner"><span class="perfect-banner-icon">${msg[0]}</span> ${msg[1]}<span class="milestone-note">${msg[2]}</span></div>`;
     } catch (e) { return ''; }
   }
