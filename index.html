@@ -2990,6 +2990,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     text-align: left;
     margin: 6px 0 10px;
   }
+  @keyframes ds-medal-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
+  .daily-summary-top.ds-medal-pop { animation: ds-medal-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
+  @media (prefers-reduced-motion: reduce) { .daily-summary-top.ds-medal-pop { animation: none; } }
   .daily-summary-top {
     text-align: center;
     font-size: 34px;
@@ -10947,7 +10950,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (year === nowL.getFullYear() && month === nowL.getMonth() && day === nowL.getDate() && !allTomorrowPredicted()) okLabel = 'OK(次は明日の予想へ ›)';
     } catch (e) {}
     modalBody.innerHTML = `
-      <div class="daily-summary-top">${medal}</div>
+      <div class="daily-summary-top ds-medal-pop">${medal}</div>
       ${buildSummaryCaptionHtml(year, month, day)}
       ${buildPerfectDayCelebrationHtml(year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
