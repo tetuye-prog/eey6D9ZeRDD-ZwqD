@@ -1390,6 +1390,8 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     .stats-section:nth-child(n+6) { animation-delay: .16s; }
   }
   html.calm *, html.calm *::before, html.calm *::after { animation: none !important; transition: none !important; }
+  .stats-top-btn { position: sticky; bottom: 10px; display: none; margin: 8px 0 0 auto; padding: 8px 14px; border: none; border-radius: 999px; background: rgba(40,40,60,.82); color: #fff; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25); -webkit-tap-highlight-color: transparent; }
+  .stats-top-btn.visible { display: block; }
   .stats-fold-title { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .stats-fold-title::after { content: ' ▾'; font-size: 11px; opacity: .45; }
   .stats-section.collapsed > .stats-fold-title::after { content: ' ▸'; }
@@ -10340,6 +10342,21 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         });
       });
     } catch (e) { /* 折りたためなくても記録は見られる */ }
+    try {
+      // 長い記録画面を下まで読んだとき、1タップで先頭へ戻れる小さなボタン(スクロールしたときだけ現れる)
+      const topBtn = document.createElement('button');
+      topBtn.type = 'button'; topBtn.id = 'statsTopBtn'; topBtn.className = 'stats-top-btn';
+      topBtn.textContent = '↑ 先頭へ';
+      topBtn.addEventListener('click', () => { vibrateLight(8); modalScrollArea.scrollTo({ top: 0, behavior: 'smooth' }); });
+      modalBody.appendChild(topBtn);
+      if (!modalScrollArea._topBound) {
+        modalScrollArea._topBound = true;
+        modalScrollArea.addEventListener('scroll', () => {
+          const b = document.getElementById('statsTopBtn');
+          if (b) b.classList.toggle('visible', modalScrollArea.scrollTop > 700);
+        }, { passive: true });
+      }
+    } catch (e) { /* 先頭へのボタンが付かなくても記録は見られる */ }
     modalOverlay.classList.add('active');
     if (modalScrollArea) modalScrollArea.scrollTop = 0;
     setTimeout(updateScrollIndicator, 50);
