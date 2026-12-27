@@ -10922,13 +10922,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function buildSummaryCaptionHtml(year, month, day) {
     try {
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
-      const good = []; let total = 0;
+      const good = [], missed = []; let total = 0;
       ALL_CALS.forEach(cal => {
         if (!isCalendarEnabled(cal)) return;
         const e = getMonthData(cal, year, month)[day];
         const a = ansOf(e);
         if (!a || isPredicted(e)) return;
-        total++; if (isGoodAnswer(cal, a)) good.push(NAMES[cal]);
+        total++; if (isGoodAnswer(cal, a)) good.push(NAMES[cal]); else missed.push(NAMES[cal]);
       });
       if (!total) return '';
       let line;
@@ -10936,9 +10936,9 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (total >= 4 && isPerfectDay(year, month, day)) return '';
         line = `今日は${total}つ全部できました。この調子を、明日の自分に渡しましょう。`;
       } else if (good.length === 0) {
-        line = '今日はお休みの日になりました。責めなくて大丈夫。明日、1つだけ選び直せば流れは戻ります。';
+        line = `今日は思うようにいかない日でした。責めなくて大丈夫。ここからが選び直しのはじまりです。明日は${missed[0]}から、最初の1つを決めておきましょう。`;
       } else {
-        line = `${total}つのうち${good.length}つできました。できたのは ${good.join('・')}。まずそこが今日の力です。`;
+        line = `${total}つのうち${good.length}つできました。できたのは ${good.join('・')}。まずそこが今日の力です。明日は${missed[0]}を、最初に選び直してみましょう。`;
       }
       return `<div class="summary-caption">${escapeHtml(line)}</div>`;
     } catch (e) { return ''; }
