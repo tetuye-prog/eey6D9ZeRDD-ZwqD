@@ -10592,6 +10592,18 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // 日曜の夜のまとめ: あしたは月曜。月曜の出だしが良い週は、その週も「できた」が多かった(自分の記録)ときだけ、最初の1つを決めるよう促す
+  function buildSummaryMondayHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_NUDGE_KEY)) return '';
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate() || now.getDay() !== 0) return '';
+      const st = weekStartStats();
+      if (!st || st.rateGood - st.rateOther < 8) return '';
+      if (buildSummaryTomorrowHtml(year, month, day)) return ''; // 「明日は◯曜日」のひとことが出る日は、重ねない
+      return `<div class="next-step-box tomorrow-heads-up"><div class="next-step-title">🌅 あしたは月曜日</div><div class="next-step-body">月曜の出だしが良かった週は、そのあとも「できた」が多めでした(${st.rateGood}%、そうでない週は${st.rateOther}%)。あしたの朝いちばんに選ぶ「最初の1つ」を、いま決めておきましょう。</div></div>`;
+    } catch (e) { return ''; }
+  }
   // 今日のまとめ: 今週(月〜日)の「良い日」(4つ中3つ以上できた日)の並びと、週5日まであと何日か
   function buildSummaryWeekHtml(year, month, day) {
     try {
@@ -11059,6 +11071,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildSummaryNextStepHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryGoodMemoHtml(year, month, day)}
       ${buildSummaryTomorrowHtml(year, month, day)}
+      ${summaryCompact ? '' : buildSummaryMondayHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryRestHtml(year, month, day)}
