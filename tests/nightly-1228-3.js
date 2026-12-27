@@ -1,0 +1,21 @@
+module.exports = async ({ page, out, shot, closeAll }) => {
+  await closeAll();
+  await page.evaluate(() => showSettings()); await page.waitForTimeout(400);
+  out.s3default = await page.evaluate(() => document.getElementById('optStatsRememberToggle').checked);
+  await page.locator('#optStatsRememberToggle').scrollIntoViewIfNeeded();
+  await shot('nightly1228-3-remember-off', page);
+  await page.locator('#optStatsRememberToggle').evaluate(e => e.click()); await page.waitForTimeout(200);
+  await shot('nightly1228-3-remember-on', page);
+  await closeAll();
+  await page.evaluate(() => showUnifiedStatsPopup()); await page.waitForTimeout(400);
+  await page.locator('.stats-fold-title').nth(2).evaluate(e => e.click());
+  out.s3saved = await page.evaluate(() => [localStorage.getItem('yesno:opt-stats-remember'), localStorage.getItem('yesno:stats-folded'), Object.keys(collectAllSyncableData()).filter(k => /stats-(remember|folded)/.test(k))]);
+  await closeAll();
+  await page.evaluate(() => showUnifiedStatsPopup()); await page.waitForTimeout(400);
+  out.s3reopen = await page.evaluate(() => [...document.querySelectorAll('.stats-section')].filter(s => s.classList.contains('collapsed')).length);
+  await shot('nightly1228-3-folded-kept', page);
+  await closeAll();
+  await page.evaluate(() => { localStorage.setItem('yesno:opt-stats-remember', '0'); showUnifiedStatsPopup(); }); await page.waitForTimeout(400);
+  out.s3off = await page.evaluate(() => document.querySelectorAll('.stats-section.collapsed').length);
+  await closeAll();
+};
