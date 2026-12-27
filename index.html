@@ -3428,8 +3428,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.27-433';
+const APP_VERSION = '2026.12.28-434';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 今日のまとめの上のメダルが、ぽんと弾んで現れます。②[動作] 長い「あなたの記録」を下まで読むと「↑ 先頭へ」ボタンが現れます。③[設定] 「記録画面の折りたたみを覚える」を追加(初期オフ・この端末だけ)。④[ポップアップ] 今日のまとめの一言に、「明日は◯◯を最初に選び直してみましょう」を追加し、できなかった日の言葉も「選び直しのはじまり」に。⑤[記録] 「あなたの記録」に「月曜の出だしと、その週の流れ」(直近12週)を追加。⑥[お祝い] 週5日の「良い日」のお祝いに「◯週続けて週5日以上」を追加。⑦[後押し] 日曜の夜のまとめに「あしたは月曜日」。月曜の出だしが良かった週は流れも良かった記録があるときだけ、最初の1つを決めるよう促します。',
   '今夜の7つの改善。①[表示] 「あなたの記録」を開くと、各ブロックが上から順にふわっと現れます。②[動作] 記録画面の見出しをタップすると、そのブロックを折りたためます(見出しの移動ボタンで開き直し)。③[設定] 「動きを控えめにする」を追加(初期オフ・この端末だけ。光る・回る・ふわっと・紙吹雪を止めます)。④[ポップアップ] 朝の「今日の約束」の選択肢を、押しやすい2列のボタンに。⑤[記録] 「あなたの記録」に、全部できた日が多い曜日(直近12週)を追加。⑥[お祝い] 12/28〜31のまとめに「今年のしめくくり」、1/1〜3に「新しい年の記録」のバナー(節目バナー設定に従います)。⑦[後押し] チャレンジが途中で止まったときの表示を「失敗」から「ひと休み」に変え、続けた日々は消えないこと・次は小さな1つからと伝える言葉に。',
   '「あなたの記録」の「🔮 予想を入れた日の、できた割合」を削除しました(予想は毎日入れる流れになっているため、比べる意味がないため)。',
   '自転車・ランの距離、お酒の杯数、💬の回数などを入れる画面で、「Done」を大きなボタンにし、「Close」を小さな文字リンクにしました。間違えてCloseを押しにくくなります。',
@@ -10077,12 +10078,12 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function buildWeekStartHtml() {
     const st = weekStartStats();
     if (!st) return '<div class="hm-summary">記録がたまると、月曜の出だしと1週間の流れが見られます(直近12週・良い月曜とそうでない月曜が3週ずつから)</div>';
-    const row = (name, w, rate, cls) => `<div class="wd-row${cls}"><span class="wd-name" style="min-width:5.2em">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${rate}%"></span></span><span class="wd-val">${rate}%</span></div><div class="wk-note-inline">${w}週分</div>`;
+    const row = (name, w, rate, cls) => `<div class="wd-row${cls}"><span class="wd-name" style="min-width:4.6em;white-space:nowrap">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${rate}%"></span></span><span class="wd-val">${rate}%</span></div><div class="wk-note-inline">${w}週分</div>`;
     const diff = st.rateGood - st.rateOther;
     const note = diff >= 8
       ? '月曜の出だしが良い週は、そのあとも「できた」が多い傾向でした。月曜の朝に「最初の1つ」を決めておくと、1週間が動き出しやすくなります。'
       : '月曜の出だしと1週間の流れには、はっきりした差は見えません。月曜が崩れても、火曜から選び直せば大丈夫です。';
-    return row('良い月曜の週', st.goodWeeks, st.rateGood, ' wd-best') + row('それ以外の週', st.otherWeeks, st.rateOther, '') + `<div class="wk-note">火〜日の「できた」割合です。${note}(傾向であって、決まりではありません)</div>`;
+    return row('良い月曜', st.goodWeeks, st.rateGood, ' wd-best') + row('それ以外', st.otherWeeks, st.rateOther, '') + `<div class="wk-note">火〜日の「できた」割合です。${note}(傾向であって、決まりではありません)</div>`;
   }
   function buildPerfectWeekdayHtml() {
     const now = new Date();
