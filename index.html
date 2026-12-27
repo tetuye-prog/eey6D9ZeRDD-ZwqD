@@ -10052,6 +10052,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   // 「あなたの記録」用: 直近12週で、表示中のカレンダーが全部「できた」日(パーフェクトデー)が、どの曜日に多いか。
   // 分母は「表示中のカレンダーが全部確定した日」(非表示のカレンダーは数えない)。できた日・できなかった日の両方が起こりうる比べ方
+  // 週のはじめ(月曜)が「良い日」だった週と、そうでなかった週で、火〜日の「できた」割合を比べる(直近12週・終わった週のみ)。読み取り専用
+  // 月曜の記録は必須ではなく、良い週・そうでない週のどちらも実際に起こるため、比べる意味がある(メモ・予想の有無では比べない)
+  function weekStartStats() {
+    const now = new Date();
+    const mon0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
+    const A = { w: 0, g: 0, n: 0 }, B = { w: 0, g: 0, n: 0 };
+    for (let k = 1; k <= 12; k++) {
+      const mon = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() - 7 * k);
+      const r0 = dayGoodRate(mon);
+      if (!r0) continue;
+      let g = 0, n = 0;
+      for (let i = 1; i < 7; i++) {
+        const r = dayGoodRate(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
+        if (r) { g += r.g; n += r.n; }
+      }
+      if (n < 8) continue;
+      const grp = r0.g * 4 >= r0.n * 3 ? A : B;
+      grp.w++; grp.g += g; grp.n += n;
+    }
+    if (A.w < 3 || B.w < 3) return null;
+    return { goodWeeks: A.w, otherWeeks: B.w, rateGood: Math.round(A.g / A.n * 100), rateOther: Math.round(B.g / B.n * 100) };
+  }
+  function buildWeekStartHtml() {
+    const st = weekStartStats();
+    if (!st) return '<div class="hm-summary">記録がたまると、月曜の出だしと1週間の流れが見られます(直近12週・良い月曜とそうでない月曜が3週ずつから)</div>';
+    const row = (name, w, rate, cls) => `<div class="wd-row${cls}"><span class="wd-name" style="min-width:5.2em">${name}</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${rate}%"></span></span><span class="wd-val">${rate}%</span></div><div class="wk-note-inline">${w}週分</div>`;
+    const diff = st.rateGood - st.rateOther;
+    const note = diff >= 8
+      ? '月曜の出だしが良い週は、そのあとも「できた」が多い傾向でした。月曜の朝に「最初の1つ」を決めておくと、1週間が動き出しやすくなります。'
+      : '月曜の出だしと1週間の流れには、はっきりした差は見えません。月曜が崩れても、火曜から選び直せば大丈夫です。';
+    return row('良い月曜の週', st.goodWeeks, st.rateGood, ' wd-best') + row('それ以外の週', st.otherWeeks, st.rateOther, '') + `<div class="wk-note">火〜日の「できた」割合です。${note}(傾向であって、決まりではありません)</div>`;
+  }
   function buildPerfectWeekdayHtml() {
     const now = new Date();
     const names = ['日', '月', '火', '水', '木', '金', '土'];
@@ -10264,6 +10296,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="perfectWeekdaySection">
         <div class="stats-section-title">✨ 全部できた日の曜日(直近12週)</div>
         ${(() => { try { return buildPerfectWeekdayHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="weekStartSection">
+        <div class="stats-section-title">🌅 月曜の出だしと、その週の流れ(直近12週)</div>
+        ${(() => { try { return buildWeekStartHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="monthThirdsSection">
         <div class="stats-section-title">📆 月のなかの調子(上旬・中旬・下旬・直近3か月)</div>
