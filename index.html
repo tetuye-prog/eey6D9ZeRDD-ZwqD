@@ -10605,6 +10605,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
         }
       }
+      // v435: 21時前に今日のまとめを見て、Exercise/Challengeが「できなかった」なら、まだ今日のうちに挑戦して答えを入れ直せることを一言添える(今日のマスを開いて「Clear answer」で消せる)
+      try {
+        const nowR = new Date();
+        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21) {
+          const redo = missed.includes('c') ? 'c' : (missed.includes('d') ? 'd' : null);
+          if (redo === 'c') body += ' まだ今日は終わっていません。ほんの数分でも体を動かせたら、今日のマスを開いて「Clear answer」で消し、Exerciseを入れ直せます。';
+          else if (redo === 'd') body += ' まだ今日は終わっていません。ひとつ小さく試せたら、今日のマスを開いて「Clear answer」で消し、Challengeを入れ直せます。';
+        }
+      } catch (e3) {}
       return `<div class="next-step-box"><div class="next-step-title">🌱 ${head}</div><div class="next-step-body">${escapeHtml(body)}</div></div>`;
     } catch (e) { return ''; }
   }
