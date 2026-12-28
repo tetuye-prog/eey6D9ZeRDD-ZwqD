@@ -12495,6 +12495,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalDate.textContent = `${WEEKDAY_NAMES[tomorrow.getDay()]}, ${MONTH_NAMES[tomorrow.getMonth()]} ${tomorrow.getDate()}`;
 
     // 今日の予想と同じく、カレンダーを1つずつ聞く。最後に一覧で確認でき、「変更」でその1つだけ選び直せる
+    // v435: 各ステップの上に、そのカレンダーの「今日の確定結果」を一行で添える(責めず、明日はまた選べると伝える)。今日がまだ確定していなければ何も出さない
+    function todayLineFor(cal) {
+      try {
+        const t = new Date();
+        const e = getMonthData(cal, t.getFullYear(), t.getMonth())[t.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return '';
+        const msg = isGoodAnswer(cal, a)
+          ? '今日は「できた」でした。明日も同じ流れでいけそうですか？'
+          : '今日は少し難しい日でした。明日はまた新しい1日。どちらを選びますか？';
+        return `<div class="modal-status tm-today-line">${isGoodAnswer(cal, a) ? '🌱' : '🌤'} ${msg}</div>`;
+      } catch (er) { return ''; }
+    }
     function drawStep(i) {
       const cal = ALL_CALS[i];
       const cur = getTomorrowPrediction(cal, tomorrow);
@@ -12504,6 +12517,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       modalBody.innerHTML = `
         <div class="popup-type-badge badge-predicted">予測</div>
         <div class="modal-status">🔮 明日の予想 (${i + 1}/${ALL_CALS.length})</div>
+        ${todayLineFor(cal)}
         <div class="predict-list"><div class="combo-row"><div class="combo-label"><div><div class="predict-name">${CAL_LABELS[cal]}</div><div class="predict-question">${QUESTION_TEMPLATES[cal].notEntered}</div></div></div><div class="modal-buttons combo-buttons">${buttons}</div></div></div>
         <div class="modal-buttons"><button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
       modalBody.querySelectorAll('button[data-tm-cal]').forEach(b => {
