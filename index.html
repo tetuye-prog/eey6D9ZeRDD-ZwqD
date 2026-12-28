@@ -10782,7 +10782,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const line = hit
         ? (n === 1 ? 'はじめてのパーフェクトデー!' : `パーフェクトデー通算${n}日の節目です!`)
         : `パーフェクトデー通算${n}日目`;
-      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日 ・ ${line}</div>`;
+      // v435: 今月の何回目か。ひと月の最多(これまでの月のどれよりも多い)になったら、小さくお祝いする
+      let monthLine = '', monthBest = false;
+      try {
+        let thisN = 0, priorMax = 0;
+        const months = new Set();
+        for (let i = 0; i < localStorage.length; i++) {
+          const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+          if (m) months.add(m[1] + '-' + m[2]);
+        }
+        months.forEach(k => {
+          const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+          const dim = new Date(y, mo + 1, 0).getDate();
+          let c = 0;
+          for (let d = 1; d <= dim; d++) { if (y === year && mo === month && d > day) break; if (isPerfectDay(y, mo, d)) c++; }
+          if (y === year && mo === month) thisN = c; else priorMax = Math.max(priorMax, c);
+        });
+        if (thisN >= 2) monthLine = ` ・ 今月${thisN}回目`;
+        if (thisN >= 2 && priorMax >= 1 && thisN > priorMax) monthBest = true;
+      } catch (e2) {}
+      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日 ・ ${line}${monthLine}${monthBest ? ' ・ 🎖 ひと月の最多を更新!' : ''}</div>`;
     } catch (e) { return ''; }
   }
 
