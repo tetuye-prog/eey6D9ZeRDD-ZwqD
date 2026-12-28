@@ -789,6 +789,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .wk-label { font-size: 9.5px; line-height: 14px; opacity: .75; }
   .wk-note { font-size: 11.5px; opacity: .75; margin-top: 4px; line-height: 1.5; text-align: left; }
   .wk-effect { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90,160,110,0.12); font-size: 12.5px; line-height: 1.55; text-align: left; }
+  .wk-note-line { font-size: 12.5px; line-height: 1.55; text-align: left; margin: 4px 0; }
   .wk-note-inline { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
   #weekdayWeekendSection .wd-val { width: 7.6em; white-space: nowrap; }
   #lifetimeSection .wd-val { width: 7.2em; white-space: nowrap; }
@@ -10147,6 +10148,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return rows + `<div class="wk-note">${note}(傾向であって、決まりではありません)</div>`;
   }
 
+  // v435「あなたの記録」用: カレンダーごとに、直近12週でいちばん「できた」が少なかった曜日(確定のみ・isGoodAnswerで判定・表示中のカレンダーだけ)
+  // 同じ曜日が各8回以上たまり、その曜日の割合が自分のふだんより15ポイント以上低いときだけ名前を出す。それ以外は「大きな差はありません」
+  function buildCalWeekdayHardHtml() {
+    const now = new Date();
+    const names = ['日', '月', '火', '水', '木', '金', '土'];
+    const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const rows = []; let anyData = false;
+    ALL_CALS.forEach(cal => {
+      const rec = [0, 1, 2, 3, 4, 5, 6].map(() => ({ g: 0, n: 0 }));
+      for (let k = 1; k <= 84; k++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) continue;
+        const r = rec[d.getDay()]; r.n++; if (isGoodAnswer(cal, a)) r.g++;
+      }
+      const tn = rec.reduce((x, r) => x + r.n, 0), tg = rec.reduce((x, r) => x + r.g, 0);
+      if (tn < 28) return;
+      anyData = true;
+      const avg = Math.round(tg / tn * 100);
+      let low = null;
+      [1, 2, 3, 4, 5, 6, 0].forEach(i => { if (rec[i].n >= 8) { const r = Math.round(rec[i].g / rec[i].n * 100); if (!low || r < low.r) low = { i, r, g: rec[i].g, n: rec[i].n }; } });
+      if (low && avg - low.r >= 15) {
+        const tips = NEXT_STEP_TIPS[cal];
+        const tip = tips[(low.i + now.getDate()) % tips.length].replace(/^明日は、?/, '').replace(/^明日の/, '');
+        rows.push(`<div class="wk-note-line"><b>${NAMES[cal]}</b>: ${names[low.i]}曜日が少し難しめ(${low.g}/${low.n}回・ふだん${avg}%に対し${low.r}%)。その前の晩に決めておくと楽になります: ${escapeHtml(tip)}</div>`);
+      } else rows.push(`<div class="wk-note-line"><b>${NAMES[cal]}</b>: 曜日による大きな差はありません(ふだん${avg}%)。</div>`);
+    });
+    if (!anyData) return '<div class="hm-summary">記録がたまると、カレンダーごとの難しくなりやすい曜日が見られます(直近12週・確定が28日分から)</div>';
+    return rows.join('') + '<div class="wk-note">傾向であって、決まりではありません。難しい曜日の前の晩に、最初の1つだけ決めておきましょう。</div>';
+  }
+
   // 「あなたの記録」用: Exerciseが「できた日」と「できなかった日」で、ほかのカレンダーの「できた」割合がどう違うか(直近90日・確定済みのみ)
   // 「あなたの記録」: 確定のメモを書いた日と書かなかった日で、「できた」割合を比べる(直近90日・カレンダー全体)。メモを書く習慣のきっかけにする
   function buildMemoLinkHtml() {
@@ -10332,6 +10365,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="perfectWeekdaySection">
         <div class="stats-section-title">✨ 全部できた日の曜日(直近12週)</div>
         ${(() => { try { return buildPerfectWeekdayHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="calWeekdayHardSection">
+        <div class="stats-section-title">🌤 カレンダーごとの、難しくなりやすい曜日(直近12週)</div>
+        ${(() => { try { return buildCalWeekdayHardHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="weekStartSection">
         <div class="stats-section-title">🌅 月曜の出だしと、その週の流れ(直近12週)</div>
