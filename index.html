@@ -758,6 +758,27 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .next-step-box { margin: 10px 0 4px; padding: 9px 12px; border-radius: 12px; background: rgba(90,160,110,0.12); border: 1px solid rgba(90,160,110,0.28); text-align: left; }
   .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
   .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
+  /* v435: まとめ・ポップアップのひとこと枠を、種類ごとに左の色の線で見分けやすく(次の一歩=緑・明日の準備=青・約束=金・メモ=黄・節目=橙)。ダークモードでも読みやすい濃さに */
+  @keyframes tmPick { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .modal-buttons button.tm-picked { animation: tmPick .22s ease; box-shadow: 0 0 0 3px rgba(60,140,90,.45); }
+  .modal-buttons button.tm-dim { opacity: .45; transition: opacity .15s; }
+  /* v435: 「ポップアップの文字を大きくする」(設定・初期オフ) */
+  html.big-popup #modalBody .modal-status { font-size: 1.14em; line-height: 1.6; }
+  html.big-popup #modalBody .next-step-body { font-size: 14.5px; line-height: 1.65; }
+  html.big-popup #modalBody .next-step-title { font-size: 15.5px; }
+  html.big-popup #modalBody .predict-name, html.big-popup #modalBody .predict-done, html.big-popup #modalBody .wk-note, html.big-popup #modalBody .evening-hint { font-size: 1.12em; }
+  html.big-popup #modalBody .predict-question { font-size: 1.1em; }
+  .next-step-box { border-left-width: 4px; border-left-color: rgba(90,160,110,0.75); }
+  .next-step-box.tomorrow-heads-up { background: rgba(90,140,210,0.11); border-color: rgba(90,140,210,0.30); border-left-color: rgba(90,140,210,0.75); }
+  .next-step-box.pledge-box { background: rgba(224,168,46,0.12); border-color: rgba(224,168,46,0.32); border-left-color: rgba(224,168,46,0.85); }
+  .next-step-box.good-memo-box { background: rgba(230,200,70,0.13); border-color: rgba(230,200,70,0.34); border-left-color: rgba(220,185,50,0.9); }
+  .next-step-box.monthend-box, .next-step-box.streak-progress { border-left-color: rgba(230,130,50,0.8); }
+  @media (prefers-color-scheme: dark) {
+    .next-step-box { background: rgba(110,200,150,0.16); border-color: rgba(110,200,150,0.38); border-left-color: rgba(110,200,150,0.8); }
+    .next-step-box.tomorrow-heads-up { background: rgba(120,170,240,0.17); border-color: rgba(120,170,240,0.4); border-left-color: rgba(130,180,250,0.85); }
+    .next-step-box.pledge-box { background: rgba(240,190,70,0.16); border-color: rgba(240,190,70,0.4); border-left-color: rgba(245,195,80,0.9); }
+    .next-step-box.good-memo-box { background: rgba(240,215,100,0.15); border-color: rgba(240,215,100,0.4); border-left-color: rgba(245,220,100,0.9); }
+  }
   .wk-chart { display: flex; gap: 6px; align-items: flex-end; height: 120px; margin: 6px 0 4px; }
   .wk-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
   .wk-pct { font-size: 10px; line-height: 14px; opacity: .8; }
@@ -768,6 +789,7 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .wk-label { font-size: 9.5px; line-height: 14px; opacity: .75; }
   .wk-note { font-size: 11.5px; opacity: .75; margin-top: 4px; line-height: 1.5; text-align: left; }
   .wk-effect { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(90,160,110,0.12); font-size: 12.5px; line-height: 1.55; text-align: left; }
+  .wk-note-line { font-size: 12.5px; line-height: 1.55; text-align: left; margin: 4px 0; }
   .wk-note-inline { display: block; font-size: 11px; opacity: .7; margin-top: 2px; }
   #weekdayWeekendSection .wd-val { width: 7.6em; white-space: nowrap; }
   #lifetimeSection .wd-val { width: 7.2em; white-space: nowrap; }
@@ -3428,8 +3450,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2026.12.28-434';
+const APP_VERSION = '2026.12.29-435';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 今日のまとめなどのひとこと枠を、種類ごと(次の一歩・明日の準備・約束・メモ・節目)の色の線で見分けやすく、ダークモードでも読みやすく。②[動作] 明日の予想で選んだボタンが一瞬ぽんと光ってから次へ進みます(連打しても2回進みません)。③[設定] 「ポップアップの文字を大きくする」を追加(初期オフ・この端末だけ)。④[ポップアップ] 明日の予想の各ステップに、そのカレンダーの今日の結果のひとこと。⑤[記録] 「あなたの記録」にカレンダーごとの難しくなりやすい曜日(直近12週)を追加。⑥[お祝い] 全部できた日のバナーに「今月N回目」と、ひと月の最多更新のお祝い。⑦[後押し] 21時前のまとめで、ExerciseやChallengeができなかった日に「まだ今日のうちに入れ直せます」の案内。',
   '今夜の7つの改善。①[表示] 今日のまとめの上のメダルが、ぽんと弾んで現れます。②[動作] 長い「あなたの記録」を下まで読むと「↑ 先頭へ」ボタンが現れます。③[設定] 「記録画面の折りたたみを覚える」を追加(初期オフ・この端末だけ)。④[ポップアップ] 今日のまとめの一言に、「明日は◯◯を最初に選び直してみましょう」を追加し、できなかった日の言葉も「選び直しのはじまり」に。⑤[記録] 「あなたの記録」に「月曜の出だしと、その週の流れ」(直近12週)を追加。⑥[お祝い] 週5日の「良い日」のお祝いに「◯週続けて週5日以上」を追加。⑦[後押し] 日曜の夜のまとめに「あしたは月曜日」。月曜の出だしが良かった週は流れも良かった記録があるときだけ、最初の1つを決めるよう促します。',
   '今夜の7つの改善。①[表示] 「あなたの記録」を開くと、各ブロックが上から順にふわっと現れます。②[動作] 記録画面の見出しをタップすると、そのブロックを折りたためます(見出しの移動ボタンで開き直し)。③[設定] 「動きを控えめにする」を追加(初期オフ・この端末だけ。光る・回る・ふわっと・紙吹雪を止めます)。④[ポップアップ] 朝の「今日の約束」の選択肢を、押しやすい2列のボタンに。⑤[記録] 「あなたの記録」に、全部できた日が多い曜日(直近12週)を追加。⑥[お祝い] 12/28〜31のまとめに「今年のしめくくり」、1/1〜3に「新しい年の記録」のバナー(節目バナー設定に従います)。⑦[後押し] チャレンジが途中で止まったときの表示を「失敗」から「ひと休み」に変え、続けた日々は消えないこと・次は小さな1つからと伝える言葉に。',
   '「あなたの記録」の「🔮 予想を入れた日の、できた割合」を削除しました(予想は毎日入れる流れになっているため、比べる意味がないため)。',
@@ -4352,6 +4375,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   // 「あなたの記録」の折りたたみを次回も覚える(初期オフ)と、たたんだ見出しの一覧。端末内のみ・クラウド同期の対象外
   const OPT_STATS_REMEMBER_KEY = 'yesno:opt-stats-remember';
   const STATS_FOLDED_KEY = 'yesno:stats-folded';
+  const OPT_BIGPOP_KEY = 'yesno:opt-big-popup'; // ポップアップの文字を大きくする(初期オフ・端末内のみ)
   const OPT_CALM_KEY = 'yesno:opt-calm'; // 動きを控えめにする(初期オフ・端末内のみ)
   // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
   const OPT_MISSED_KEY = 'yesno:opt-missed-outline';
@@ -8296,6 +8320,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   applyCellMarksOpt();
   applyWeekRibbonOpt();
   applyChainOpt();
+  function applyBigPopupOpt() {
+    try { document.documentElement.classList.toggle('big-popup', getOptFlagOff(OPT_BIGPOP_KEY)); } catch (e) {}
+  }
+  applyBigPopupOpt();
   applyCalmOpt();
 
 
@@ -8693,6 +8721,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">光る・ゆっくり回る・ふわっと現れる・紙吹雪などの動きを止めて、落ち着いた画面にします。初期はオフ。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">ポップアップの文字を大きくする</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optBigPopupToggle" ${getOptFlagOff(OPT_BIGPOP_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">今日のまとめや明日の予想などのひとこと・説明文の文字を、少し大きくして読みやすくします。初期はオフ。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">記録画面の折りたたみを覚える</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optStatsRememberToggle" ${getOptFlagOff(OPT_STATS_REMEMBER_KEY) ? 'checked' : ''} />
@@ -8821,6 +8857,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optNextChipToggle').addEventListener('change', (e) => setOptFlag(OPT_NEXTCHIP_KEY, e.target.checked));
     document.getElementById('optPledgeToggle').addEventListener('change', (e) => setOptFlag(OPT_PLEDGE_KEY, e.target.checked));
     document.getElementById('optStatsRememberToggle').addEventListener('change', (e) => { setOptFlag(OPT_STATS_REMEMBER_KEY, e.target.checked); if (!e.target.checked) { try { localStorage.removeItem(STATS_FOLDED_KEY); } catch (er) {} } });
+    document.getElementById('optBigPopupToggle').addEventListener('change', (e) => { setOptFlag(OPT_BIGPOP_KEY, e.target.checked); applyBigPopupOpt(); });
     document.getElementById('optCalmToggle').addEventListener('change', (e) => { setOptFlag(OPT_CALM_KEY, e.target.checked); applyCalmOpt(); });
     document.getElementById('optChainToggle').addEventListener('change', (e) => { setOptFlag(OPT_CHAIN_KEY, e.target.checked); applyChainOpt(); });
     document.getElementById('optSeasonToggle').addEventListener('change', (e) => { setOptFlag(OPT_SEASON_KEY, e.target.checked); });
@@ -10112,6 +10149,38 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return rows + `<div class="wk-note">${note}(傾向であって、決まりではありません)</div>`;
   }
 
+  // v435「あなたの記録」用: カレンダーごとに、直近12週でいちばん「できた」が少なかった曜日(確定のみ・isGoodAnswerで判定・表示中のカレンダーだけ)
+  // 同じ曜日が各8回以上たまり、その曜日の割合が自分のふだんより15ポイント以上低いときだけ名前を出す。それ以外は「大きな差はありません」
+  function buildCalWeekdayHardHtml() {
+    const now = new Date();
+    const names = ['日', '月', '火', '水', '木', '金', '土'];
+    const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
+    const rows = []; let anyData = false;
+    ALL_CALS.forEach(cal => {
+      const rec = [0, 1, 2, 3, 4, 5, 6].map(() => ({ g: 0, n: 0 }));
+      for (let k = 1; k <= 84; k++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+        const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) continue;
+        const r = rec[d.getDay()]; r.n++; if (isGoodAnswer(cal, a)) r.g++;
+      }
+      const tn = rec.reduce((x, r) => x + r.n, 0), tg = rec.reduce((x, r) => x + r.g, 0);
+      if (tn < 28) return;
+      anyData = true;
+      const avg = Math.round(tg / tn * 100);
+      let low = null;
+      [1, 2, 3, 4, 5, 6, 0].forEach(i => { if (rec[i].n >= 8) { const r = Math.round(rec[i].g / rec[i].n * 100); if (!low || r < low.r) low = { i, r, g: rec[i].g, n: rec[i].n }; } });
+      if (low && avg - low.r >= 15) {
+        const tips = NEXT_STEP_TIPS[cal];
+        const tip = tips[(low.i + now.getDate()) % tips.length].replace(/^明日は、?/, '').replace(/^明日の/, '');
+        rows.push(`<div class="wk-note-line"><b>${NAMES[cal]}</b>: ${names[low.i]}曜日が少し難しめ(${low.g}/${low.n}回・ふだん${avg}%に対し${low.r}%)。その前の晩に決めておくと楽になります: ${escapeHtml(tip)}</div>`);
+      } else rows.push(`<div class="wk-note-line"><b>${NAMES[cal]}</b>: 曜日による大きな差はありません(ふだん${avg}%)。</div>`);
+    });
+    if (!anyData) return '<div class="hm-summary">記録がたまると、カレンダーごとの難しくなりやすい曜日が見られます(直近12週・確定が28日分から)</div>';
+    return rows.join('') + '<div class="wk-note">傾向であって、決まりではありません。難しい曜日の前の晩に、最初の1つだけ決めておきましょう。</div>';
+  }
+
   // 「あなたの記録」用: Exerciseが「できた日」と「できなかった日」で、ほかのカレンダーの「できた」割合がどう違うか(直近90日・確定済みのみ)
   // 「あなたの記録」: 確定のメモを書いた日と書かなかった日で、「できた」割合を比べる(直近90日・カレンダー全体)。メモを書く習慣のきっかけにする
   function buildMemoLinkHtml() {
@@ -10297,6 +10366,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="perfectWeekdaySection">
         <div class="stats-section-title">✨ 全部できた日の曜日(直近12週)</div>
         ${(() => { try { return buildPerfectWeekdayHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="calWeekdayHardSection">
+        <div class="stats-section-title">🌤 カレンダーごとの、難しくなりやすい曜日(直近12週)</div>
+        ${(() => { try { return buildCalWeekdayHardHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="weekStartSection">
         <div class="stats-section-title">🌅 月曜の出だしと、その週の流れ(直近12週)</div>
@@ -10533,6 +10606,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
         }
       }
+      // v435: 21時前に今日のまとめを見て、Exercise/Challengeが「できなかった」なら、まだ今日のうちに挑戦して答えを入れ直せることを一言添える(今日のマスを開いて「Clear answer」で消せる)
+      try {
+        const nowR = new Date();
+        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21) {
+          const redo = missed.includes('c') ? 'c' : (missed.includes('d') ? 'd' : null);
+          if (redo === 'c') body += ' まだ今日は終わっていません。ほんの数分でも体を動かせたら、今日のマスを開いて「Clear answer」で消し、Exerciseを入れ直せます。';
+          else if (redo === 'd') body += ' まだ今日は終わっていません。ひとつ小さく試せたら、今日のマスを開いて「Clear answer」で消し、Challengeを入れ直せます。';
+        }
+      } catch (e3) {}
       return `<div class="next-step-box"><div class="next-step-title">🌱 ${head}</div><div class="next-step-body">${escapeHtml(body)}</div></div>`;
     } catch (e) { return ''; }
   }
@@ -10710,7 +10792,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       const line = hit
         ? (n === 1 ? 'はじめてのパーフェクトデー!' : `パーフェクトデー通算${n}日の節目です!`)
         : `パーフェクトデー通算${n}日目`;
-      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日 ・ ${line}</div>`;
+      // v435: 今月の何回目か。ひと月の最多(これまでの月のどれよりも多い)になったら、小さくお祝いする
+      let monthLine = '', monthBest = false;
+      try {
+        let thisN = 0, priorMax = 0;
+        const months = new Set();
+        for (let i = 0; i < localStorage.length; i++) {
+          const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+          if (m) months.add(m[1] + '-' + m[2]);
+        }
+        months.forEach(k => {
+          const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+          const dim = new Date(y, mo + 1, 0).getDate();
+          let c = 0;
+          for (let d = 1; d <= dim; d++) { if (y === year && mo === month && d > day) break; if (isPerfectDay(y, mo, d)) c++; }
+          if (y === year && mo === month) thisN = c; else priorMax = Math.max(priorMax, c);
+        });
+        if (thisN >= 2) monthLine = ` ・ 今月${thisN}回目`;
+        if (thisN >= 2 && priorMax >= 1 && thisN > priorMax) monthBest = true;
+      } catch (e2) {}
+      return `<div class="perfect-banner${hit ? ' perfect-milestone' : ''}"><span class="perfect-banner-icon">✨</span> ${ALL_CALS.length}つ全部できた日 ・ ${line}${monthLine}${monthBest ? ' ・ 🎖 ひと月の最多を更新!' : ''}</div>`;
     } catch (e) { return ''; }
   }
 
@@ -12460,6 +12561,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalDate.textContent = `${WEEKDAY_NAMES[tomorrow.getDay()]}, ${MONTH_NAMES[tomorrow.getMonth()]} ${tomorrow.getDate()}`;
 
     // 今日の予想と同じく、カレンダーを1つずつ聞く。最後に一覧で確認でき、「変更」でその1つだけ選び直せる
+    // v435: 各ステップの上に、そのカレンダーの「今日の確定結果」を一行で添える(責めず、明日はまた選べると伝える)。今日がまだ確定していなければ何も出さない
+    function todayLineFor(cal) {
+      try {
+        const t = new Date();
+        const e = getMonthData(cal, t.getFullYear(), t.getMonth())[t.getDate()];
+        const a = ansOf(e);
+        if (!a || isPredicted(e)) return '';
+        const msg = isGoodAnswer(cal, a)
+          ? '今日は「できた」でした。明日も同じ流れでいけそうですか？'
+          : '今日は少し難しい日でした。明日はまた新しい1日。どちらを選びますか？';
+        return `<div class="modal-status tm-today-line">${isGoodAnswer(cal, a) ? '🌱' : '🌤'} ${msg}</div>`;
+      } catch (er) { return ''; }
+    }
     function drawStep(i) {
       const cal = ALL_CALS[i];
       const cur = getTomorrowPrediction(cal, tomorrow);
@@ -12469,14 +12583,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       modalBody.innerHTML = `
         <div class="popup-type-badge badge-predicted">予測</div>
         <div class="modal-status">🔮 明日の予想 (${i + 1}/${ALL_CALS.length})</div>
+        ${todayLineFor(cal)}
         <div class="predict-list"><div class="combo-row"><div class="combo-label"><div><div class="predict-name">${CAL_LABELS[cal]}</div><div class="predict-question">${QUESTION_TEMPLATES[cal].notEntered}</div></div></div><div class="modal-buttons combo-buttons">${buttons}</div></div></div>
         <div class="modal-buttons"><button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
       modalBody.querySelectorAll('button[data-tm-cal]').forEach(b => {
         b.addEventListener('click', () => {
+          // v435: 選んだボタンを一瞬「ぽん」と見せてから次へ進む(選べたことが目で分かる)。連打で2回進まないよう1回だけ受け付ける
+          if (modalBody.dataset.tmPicked === cal + ':' + i) return;
+          modalBody.dataset.tmPicked = cal + ':' + i;
           const val = b.getAttribute('data-tm-val');
           saveTomorrowPrediction(cal, tomorrow, val);
           playFeedbackSound(val, true, cal);
-          if (i + 1 < ALL_CALS.length) drawStep(i + 1); else drawRecap();
+          vibrateLight(isGoodAnswer(cal, val) ? 20 : 12);
+          modalBody.querySelectorAll('button[data-tm-cal]').forEach(x => { if (x !== b) x.classList.add('tm-dim'); });
+          b.classList.add('tm-picked');
+          const calm = getOptFlagOff(OPT_CALM_KEY);
+          setTimeout(() => {
+            if (modalBody.dataset.tmPicked !== cal + ':' + i) return;
+            delete modalBody.dataset.tmPicked;
+            if (i + 1 < ALL_CALS.length) drawStep(i + 1); else drawRecap();
+          }, calm ? 60 : 220);
         });
       });
       modalBody.querySelector('[data-tm-close]').addEventListener('click', closeModal);
@@ -14273,7 +14399,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-big-popup' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
