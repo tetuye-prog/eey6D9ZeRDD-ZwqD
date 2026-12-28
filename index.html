@@ -759,6 +759,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .next-step-title { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
   .next-step-body { font-size: 12.5px; line-height: 1.55; opacity: .9; }
   /* v435: まとめ・ポップアップのひとこと枠を、種類ごとに左の色の線で見分けやすく(次の一歩=緑・明日の準備=青・約束=金・メモ=黄・節目=橙)。ダークモードでも読みやすい濃さに */
+  @keyframes tmPick { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .modal-buttons button.tm-picked { animation: tmPick .22s ease; box-shadow: 0 0 0 3px rgba(60,140,90,.45); }
+  .modal-buttons button.tm-dim { opacity: .45; transition: opacity .15s; }
   .next-step-box { border-left-width: 4px; border-left-color: rgba(90,160,110,0.75); }
   .next-step-box.tomorrow-heads-up { background: rgba(90,140,210,0.11); border-color: rgba(90,140,210,0.30); border-left-color: rgba(90,140,210,0.75); }
   .next-step-box.pledge-box { background: rgba(224,168,46,0.12); border-color: rgba(224,168,46,0.32); border-left-color: rgba(224,168,46,0.85); }
@@ -12485,10 +12488,21 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="modal-buttons"><button class="modal-clear" data-tm-close="1">閉じる</button></div>`;
       modalBody.querySelectorAll('button[data-tm-cal]').forEach(b => {
         b.addEventListener('click', () => {
+          // v435: 選んだボタンを一瞬「ぽん」と見せてから次へ進む(選べたことが目で分かる)。連打で2回進まないよう1回だけ受け付ける
+          if (modalBody.dataset.tmPicked === cal + ':' + i) return;
+          modalBody.dataset.tmPicked = cal + ':' + i;
           const val = b.getAttribute('data-tm-val');
           saveTomorrowPrediction(cal, tomorrow, val);
           playFeedbackSound(val, true, cal);
-          if (i + 1 < ALL_CALS.length) drawStep(i + 1); else drawRecap();
+          vibrateLight(isGoodAnswer(cal, val) ? 20 : 12);
+          modalBody.querySelectorAll('button[data-tm-cal]').forEach(x => { if (x !== b) x.classList.add('tm-dim'); });
+          b.classList.add('tm-picked');
+          const calm = getOptFlagOff(OPT_CALM_KEY);
+          setTimeout(() => {
+            if (modalBody.dataset.tmPicked !== cal + ':' + i) return;
+            delete modalBody.dataset.tmPicked;
+            if (i + 1 < ALL_CALS.length) drawStep(i + 1); else drawRecap();
+          }, calm ? 60 : 220);
         });
       });
       modalBody.querySelector('[data-tm-close]').addEventListener('click', closeModal);
