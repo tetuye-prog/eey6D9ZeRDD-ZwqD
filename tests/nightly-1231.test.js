@@ -1,4 +1,4 @@
-// 毎晩の改善の動作確認(12/31): node tests/nightly-1230.test.js  (HIDE_A=1 でMy Mindを非表示 / NOW で日時固定)
+// 毎晩の改善の動作確認(12/31): node tests/nightly-1231.test.js  (HIDE_A=1 でMy Mindを非表示 / NOW で日時固定)
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch();
@@ -33,7 +33,7 @@ const { chromium } = require('playwright');
   globalThis.T = { page, out, closeAll, shot, errs };
   const only = process.argv.slice(2);
   const fs = require('fs');
-  for (const f of fs.readdirSync(__dirname).filter(f => /^nightly-1230-\d\.js$/.test(f)).sort()) {
+  for (const f of fs.readdirSync(__dirname).filter(f => /^nightly-1231-\d\.js$/.test(f)).sort()) {
     const n = f.match(/-(\d)\.js/)[1];
     if (only.length && !only.includes(n)) continue;
     try { await require('./' + f)(globalThis.T); } catch (e) { out['err' + n] = String(e).slice(0, 300); }

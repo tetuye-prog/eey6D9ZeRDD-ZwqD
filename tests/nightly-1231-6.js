@@ -17,7 +17,7 @@ module.exports = async ({ page, out, shot, closeAll }) => {
   });
   await page.waitForTimeout(900);
   out.s6_shown = await page.evaluate(() => !!document.querySelector('#modalBody .perfect-banner'));
-  await shot('nightly1230-6-monthstart', page);
+  await shot('nightly1231-6-monthstart', page);
   await page.evaluate(() => { window.Date = window.__R; });
   await closeAll();
 };

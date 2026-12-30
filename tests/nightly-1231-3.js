@@ -4,7 +4,7 @@ module.exports = async ({ page, out, shot, closeAll }) => {
   await page.waitForTimeout(300);
   out.s3_toggle = await page.evaluate(() => { const t = document.getElementById('optSummaryRestToggle'); return [!!t, t && t.checked]; });
   await page.evaluate(() => { const t = document.getElementById('optSummaryRestToggle'); t.scrollIntoView({ block: 'center' }); });
-  await shot('nightly1230-3-settings', page);
+  await shot('nightly1231-3-settings', page);
   await page.evaluate(() => { const t = document.getElementById('optSummaryRestToggle'); t.checked = false; t.dispatchEvent(new Event('change')); });
   out.s3_stored = await page.evaluate(() => localStorage.getItem('yesno:opt-summary-rest'));
   await closeAll();
