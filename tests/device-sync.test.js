@@ -35,7 +35,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     [CH]: JSON.stringify({ challengeId: 'c1', totalDays: 10, startDate: '2027-01-08', memo: 'm', countedDates: ['2027-01-08'], completedDays: 1 })
   };
   const a = await dev(seed);
-  ok(await a.evaluate(() => getComputedStyle(document.getElementById('cloudSyncBtn')).display === 'none' && !gsBusy && localStorage.getItem('yesno-gs-state') === null), '最初はオフで、何も送らない');
+  ok(await a.evaluate(() => !document.getElementById('cloudSyncBtn') && !gsBusy && localStorage.getItem('yesno-gs-state') === null), '最初はオフで、何も送らない');
   ok(!fs.existsSync(F), 'Google側に何も届いていない');
   // 設定の画面でオンにする
   const turnOn = async p => { await p.evaluate(() => { showSettings(); const t = document.getElementById('syncFeatureToggle'); t.checked = true; t.dispatchEvent(new Event('change')); }); await p.waitForFunction(() => !gsBusy && localStorage.getItem('yesno-gs-state'), null, { timeout: 9000 }).catch(() => {}); await p.waitForTimeout(400); };
@@ -44,7 +44,9 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   await a.evaluate(() => document.getElementById('gsStatus').scrollIntoView({ block: 'center' })); await a.screenshot({ path: path.join(os.tmpdir(), 'gs-settings.png') }); ok(!(await a.$('#startupErrorBanner')), '起動エラーの帯なし');
   const sheet = () => fs.readFileSync(F, 'utf8');
   ok(sheet().includes('yesno-cal') && !/お茶|yesno:|記念日/.test(sheet()), '置き場所には暗号化した文字だけ');
-  await a.evaluate(() => closeModal());
+  await a.click('#forceSyncBtn'); await a.waitForFunction(() => /Synced/.test(document.getElementById('forceSyncBtn').textContent), null, { timeout: 5000 }).catch(() => {}); ok((await a.textContent('#forceSyncBtn')).includes('Synced') && await a.isVisible('#cloudSyncBtn'), '設定の中のボタンで同期できる');
+  await a.evaluate(() => { const t = document.getElementById('syncFeatureToggle'); t.checked = false; t.dispatchEvent(new Event('change')); }); ok(!await a.isVisible('#forceSyncBtn'), 'オフにするとボタンも消える'); await a.evaluate(() => setSyncFeatureEnabled(true));
+  await a.evaluate(() => { closeModal(); document.getElementById('settingsBtn').scrollIntoView(); }); await a.waitForTimeout(500); await a.screenshot({ path: path.join(os.tmpdir(), 'gs-bottom.png') });
   const c2 = await dev({}); await turnOn(c2); await c2.evaluate(() => closeModal());
   ok(await ls(c2, B) === await ls(a, B) && await ls(c2, M) === await ls(a, M), '空の端末に全部入る', [await ls(c2, B), await ls(a, B)]);
   ok(await ls(c2, 'yesno:opt-big-popup') === null, '表示の好みは送らない');
