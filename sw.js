@@ -182,6 +182,27 @@ function buildNudge(slot, mirror) {
       bad: [`${nm}: 今日の確定を入れて、明日の作戦を1つ決めましょう`, `${nm}: 結果はどうでしたか?確定を入れて、明日は新しい1日に`]
     }
   });
+  // 1/1: 朝の通知に「この曜日の先読み」を1つ。過去8回の同じ曜日で、確定(予想を除く)が4回以上あり、できた割合が50%未満のカレンダーがあれば、
+  // 責めずに「先に小さく決めておく」ひとことを添える。設定(yesno:opt-nudge-weekday)でオフにでき、まだ確定していないカレンダーだけが対象
+  const weekdayLine = () => {
+    if (data['yesno:opt-nudge-weekday'] === '0') return '';
+    const WD = ['日', '月', '火', '水', '木', '金', '土'];
+    const SMALL = { a: '最初の1回だけ「行動の前に心の中で確認」を決めておく', b: '飲みたくなる時間より前に、ノンアルの飲み物を用意しておく', c: '5分だけ歩く時間を先に決めておく', d: 'いつもの半分の大きさで、始める時間を1つ決めておく' };
+    let worst = null;
+    for (const it of items) {
+      let g = 0, n = 0;
+      for (let w = 1; w <= 8; w++) {
+        const dt = new Date(Y, M, D - 7 * w);
+        const e = entryOf(it.cal, dt.getFullYear(), dt.getMonth(), dt.getDate());
+        const a = ansOf(e);
+        if (!a || isPred(e)) continue;
+        n++; if (a === GOOD[it.cal]) g++;
+      }
+      if (n >= 4 && g / n < 0.5 && (!worst || g / n < worst.r)) worst = { cal: it.cal, r: g / n, g, n };
+    }
+    if (!worst) return '';
+    return `${WD[now.getDay()]}曜日は${NAME[worst.cal]}が少し難しくなりやすい曜日(過去${worst.n}回のうち${worst.g}回)。${SMALL[worst.cal]}と、楽になりやすいです。`;
+  };
   const order = { bad: 0, none: 1, good: 2 };
   items.sort((x, y) => (y.ch ? 1 : 0) - (x.ch ? 1 : 0) || order[x.state] - order[y.state]);
   const s = TITLE[slot] ? slot : (H < 10 ? 'morning' : H < 15 ? 'noon' : H < 20 ? 'evening' : 'night');
@@ -190,7 +211,9 @@ function buildNudge(slot, mirror) {
     if (it.ch) line += ` 🔥チャレンジ${Math.min(it.ch.total, it.ch.done + 1)}日目・あと${it.ch.left}日`;
     return line;
   }).join('\n');
-  return { title: (items.some(i => i.ch) ? '🔥チャレンジ中 ' : '') + TITLE[s], body, challenge: items.some(i => i.ch) };
+  let wl = '';
+  if (s === 'morning') { try { wl = weekdayLine(); } catch (e) { wl = ''; } }
+  return { title: (items.some(i => i.ch) ? '🔥チャレンジ中 ' : '') + TITLE[s], body: wl ? body + '\n💡 ' + wl : body, challenge: items.some(i => i.ch) };
 }
 
 self.addEventListener('push', (event) => {

@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   await page.clock.install({ time: new Date(NOW) });
   await page.addInitScript(({ hideA, now }) => {
     if (localStorage.getItem('seeded')) return;
-    localStorage.setItem('seeded', '1');
+    localStorage.setItem('seeded', '1'); localStorage.setItem('yesno:mig-mymind-yesgood', '1');
     const good = { a: 'yes', b: 'no', c: 'yes', d: 'yes' }, bad = { a: 'no', b: 'yes', c: 'no', d: 'no' };
     const key = (c, m) => c === 'a' ? `yesno:${m}` : `yesno:${c}:${m}`;
     const base = new Date(now); const store = {};
