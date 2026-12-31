@@ -3032,6 +3032,15 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
     margin-bottom: 6px;
     background: rgba(var(--indigo-soft-rgb), 0.05);
   }
+  /* 1/1: 明日の予想を入れ終えたとき、小さな星と月がふわっと昇って「今日はおしまい」の合図に(動きを控えめ設定・reduced-motionでは静止) */
+  .night-stars { display: flex; justify-content: center; gap: 14px; height: 26px; margin: -4px 0 6px; font-size: 20px; pointer-events: none; }
+  .night-stars span { opacity: .9; }
+  @media (prefers-reduced-motion: no-preference) {
+    .night-stars span { animation: nightStarRise 1.4s ease-out backwards; }
+    .night-stars span:nth-child(2) { animation-delay: .15s; }
+    .night-stars span:nth-child(3) { animation-delay: .3s; }
+  }
+  @keyframes nightStarRise { from { opacity: 0; transform: translateY(14px) scale(.6); } 60% { opacity: 1; transform: translateY(-4px) scale(1.15); } to { opacity: .9; transform: none; } }
   .daily-summary-row.good {
     border-color: rgba(var(--indigo-soft-rgb), 0.6);
     /* 1/1: できた行を、ほんのり緑の面と左の線で。できなかった行は飾らず、責めない */
@@ -12764,6 +12773,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         if (msg) recapNote = `<div class="next-step-box"><div class="next-step-title">🌙 明日に向けて</div><div class="next-step-body">${escapeHtml(msg)}</div></div>`;
       } catch (e) { recapNote = ''; }
       modalBody.innerHTML = `
+        <div class="night-stars" aria-hidden="true"><span>✨</span><span>🌙</span><span>⭐</span></div>
         <div class="popup-type-badge badge-predicted">予測</div>
         <div class="modal-status">🔮 明日の予想を入力しました。明日になると自動で「予測」として入ります。</div>
         <div class="predict-list">${rows}</div>
