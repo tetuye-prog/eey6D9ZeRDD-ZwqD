@@ -11208,6 +11208,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     const medal = medalIconForDay(year, month, day) || (isAllBadForDay(year, month, day) ? '😭' : '🎉');
     modalQuestion.textContent = '📋 今日のまとめ';
     modalDate.textContent = '';
+    // 1/1: 見出しの下に「日付(曜日)・今月はあと◯日」を小さく。月の残りが見えると、今日の1つが月の積み重ねの一部だと感じやすい
+    try {
+      const wdN = ['日', '月', '火', '水', '木', '金', '土'];
+      const dd = new Date(year, month, day);
+      const left = new Date(year, month + 1, 0).getDate() - day;
+      modalDate.textContent = `${month + 1}月${day}日(${wdN[dd.getDay()]})` + (left > 0 ? `・今月はあと${left}日` : '・今月の最終日');
+    } catch (eD) { modalDate.textContent = ''; }
     const summaryCompact = isSummaryCompact();
     // OKの次に「明日の予想」が出るときは、ボタンの文言でそれを先に知らせる(予想を先に決める流れに乗りやすい)
     let okLabel = 'OK';
