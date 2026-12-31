@@ -9868,6 +9868,54 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return n >= Math.max(2, ALL_CALS.length - 1) ? { g, n } : null;
   }
   // 「あなたの記録」用: 直近8週の週ごとの達成率と、今週の途中経過。読み取り専用
+  // 1/1: 「あなたの記録」の週ごとの下に、直近12週(月〜日がそろった週)でいちばん調子のよかった週を1行で。
+  // 今週ここまでと見比べて「ベストの週まで、あと◯ポイント」を示す。表示中カレンダーの確定(予想p除く)だけを isGoodAnswer で数える
+  function buildBestWeekHtml() {
+    try {
+      const now = new Date();
+      const today0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const mon0 = new Date(today0.getFullYear(), today0.getMonth(), today0.getDate() - ((today0.getDay() + 6) % 7));
+      const tally = (mon, upto) => {
+        let g = 0, n = 0;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+          if (d > upto) break;
+          ALL_CALS.forEach(cal => {
+            const e = getMonthData(cal, d.getFullYear(), d.getMonth())[d.getDate()];
+            const a = ansOf(e);
+            if (!a || isPredicted(e)) return;
+            n++; if (isGoodAnswer(cal, a)) g++;
+          });
+        }
+        return { g, n };
+      };
+      let best = null, done = 0;
+      for (let w = 1; w <= 12; w++) {
+        const mon = new Date(mon0.getFullYear(), mon0.getMonth(), mon0.getDate() - 7 * w);
+        const t = tally(mon, today0);
+        if (t.n < 8) continue;
+        done++;
+        const r = t.g / t.n;
+        if (!best || r > best.r) best = { mon, g: t.g, n: t.n, r };
+      }
+      if (!best || done < 2) return '';
+      const sun = new Date(best.mon.getFullYear(), best.mon.getMonth(), best.mon.getDate() + 6);
+      const fmt = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+      const bp = Math.round(best.r * 100);
+      const cur = tally(mon0, today0);
+      let line = '';
+      if (cur.n >= 4) {
+        const cp = Math.round(cur.g / cur.n * 100);
+        line = cp >= bp
+          ? `今週はここまで ${cp}%。もうベストの週に並んでいます。この調子を、残りの日も1つ目から。`
+          : `今週はここまで ${cp}%。ベストの週まであと${bp - cp}ポイント。今日の1つを「できた」にすると近づきます。`;
+      } else {
+        line = '今週の1つ目が決まると、ベストの週との見比べが出ます。';
+      }
+      return `<div class="wd-summary" id="bestWeekBox">🏅 いちばん調子のよかった週(直近12週): <b>${fmt(best.mon)}〜${fmt(sun)}</b> ${bp}%(${best.g}/${best.n})<br>${escapeHtml(line)}</div>`;
+    } catch (e) { return ''; }
+  }
+
   function buildWeeklyTrendHtml() {
     const now = new Date();
     const mon0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7));
@@ -10449,7 +10497,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="stats-section" id="weeklyTrendSection">
         <div class="stats-section-title">📈 週ごとの達成率(直近8週)</div>
-        ${(() => { try { return buildWeeklyTrendHtml() + buildNudgeEffectHtml(); } catch (e) { return ''; } })()}
+        ${(() => { try { return buildWeeklyTrendHtml() + buildBestWeekHtml() + buildNudgeEffectHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="calMonthDeltaSection">
         <div class="stats-section-title">🔎 カレンダーごとの今月(先月との比べ方)</div>
