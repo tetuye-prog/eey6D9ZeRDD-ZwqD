@@ -4382,6 +4382,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_STATS_REMEMBER_KEY = 'yesno:opt-stats-remember';
   const STATS_FOLDED_KEY = 'yesno:stats-folded';
   const OPT_BIGPOP_KEY = 'yesno:opt-big-popup'; // ポップアップの文字を大きくする(初期オフ・端末内のみ)
+  const OPT_NUDGE_WEEKDAY_KEY = 'yesno:opt-nudge-weekday'; // 1/1: 朝の通知に「その曜日の先読み」を添える(初期オン・この端末だけ・通知にも反映)
   const OPT_CONFETTI_SPECIAL_KEY = 'yesno:opt-confetti-special'; // v436: 紙吹雪を節目の日だけにする(初期オフ・端末内のみ)
   const OPT_CALM_KEY = 'yesno:opt-calm'; // 動きを控えめにする(初期オフ・端末内のみ)
   // つけ忘れの日(直近14日で記録のない過去の日)のマスに淡い点線の枠を出す(初期はオン)。端末内のみ・クラウド同期の対象外
@@ -8459,9 +8460,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <textarea id="notifyCode" readonly style="width:100%;height:70px;font-size:11px"></textarea>
         <div class="modal-buttons"><button type="button" class="modal-yes" id="notifyCopyBtn">📋 コードをコピー</button></div>
       </div>
+      <div class="settings-row">
+        <span class="settings-label">朝の通知に曜日の先読みを添える</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optNudgeWeekdayToggle" ${getOptFlag(OPT_NUDGE_WEEKDAY_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">朝の通知で、過去の記録からこの曜日にできた割合が低めのカレンダーがあれば、「先に小さく決めておく」ひとことを1つ添えます。責める内容ではありません。初期はオン・この端末だけの設定です。</div>
       <div class="modal-buttons"><button type="button" class="modal-no" id="notifyTestBtn">🔔 テスト通知を出す</button></div>`;
   }
   function bindNotifySettings() {
+    const wdTg = document.getElementById('optNudgeWeekdayToggle');
+    if (wdTg) wdTg.addEventListener('change', (e) => { setOptFlag(OPT_NUDGE_WEEKDAY_KEY, e.target.checked); vibrateLight(10); scheduleNotifyMirror(); });
     const tg = document.getElementById('notifyToggle');
     if (!tg) return;
     const st = document.getElementById('notifyStatus');
@@ -14479,7 +14490,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-confetti-special' && key !== 'yesno:opt-big-popup' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-confetti-special' && key !== 'yesno:opt-nudge-weekday' && key !== 'yesno:opt-big-popup' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
@@ -14535,7 +14546,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         const k = localStorage.key(i);
         if (!k || !k.startsWith('yesno:')) continue;
         const m = k.match(/(\d{4}-\d{2})$/);
-        if ((m && keep.has(m[1]) && /^yesno:([a-d]:)?\d{4}-\d{2}$/.test(k)) || k.startsWith('yesno:challenge:') || k.startsWith('yesno:tomorrow-pred:') || k === 'yesno:calendar-enabled') {
+        if ((m && keep.has(m[1]) && /^yesno:([a-d]:)?\d{4}-\d{2}$/.test(k)) || k.startsWith('yesno:challenge:') || k.startsWith('yesno:tomorrow-pred:') || k === 'yesno:calendar-enabled' || k === 'yesno:opt-nudge-weekday') {
           data[k] = localStorage.getItem(k);
         }
       }
