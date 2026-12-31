@@ -13456,6 +13456,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           // only be confirmed or corrected via "Actually X", not cleared —
           // unless debug/testing mode is on, which bypasses both checks
           if (!isDebugModeEnabled() && (!isEditingToday || isPredicted(monthData[day]))) return;
+          // 1/1: 押し間違えで今日の答えを消さないよう、1回目は確認の表示に変え、3秒以内にもう一度押したときだけ消す(デバッグ時は即実行)
+          if (!isDebugModeEnabled() && btn.getAttribute('data-clear-armed') !== '1') {
+            btn.setAttribute('data-clear-armed', '1');
+            const orig = btn.textContent;
+            btn.textContent = 'もう一度押すと答えを消します';
+            try { vibrateLight(10); } catch (e2) {}
+            setTimeout(() => { try { btn.removeAttribute('data-clear-armed'); btn.textContent = orig; } catch (e3) {} }, 3000);
+            return;
+          }
           await setAnswer(day, null, isEditingToday);
           recheckChallengeAfterEdit(activeCal, current.getFullYear(), current.getMonth(), day);
           // the answer is being undone, so a medal held back for it no
