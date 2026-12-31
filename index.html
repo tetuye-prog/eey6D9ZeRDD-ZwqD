@@ -3019,6 +3019,19 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   @keyframes ds-medal-pop { 0% { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.18); opacity: 1; } 100% { transform: scale(1); } }
   .daily-summary-top.ds-medal-pop { animation: ds-medal-pop .6s cubic-bezier(.2,.9,.3,1.2) both; }
   @media (prefers-reduced-motion: reduce) { .daily-summary-top.ds-medal-pop { animation: none; } }
+  /* v436: 今日のまとめの各カレンダーの行が、上から順にふわっと現れる(backwardsなので、表示後のタップ操作の動きは邪魔しない) */
+  .tm-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0 10px; }
+  .tm-chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(128,128,128,.4); opacity: .75; }
+  .tm-chip.done { opacity: 1; border-color: #4caf50; background: rgba(76,175,80,.16); font-weight: 600; }
+  .reward-line { font-size: 13px; text-align: center; margin: 6px 0 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255,193,7,.16); border: 1px dashed rgba(255,160,0,.55); }
+  .reward-input { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 9px 10px; font-size: 14px; border-radius: 8px; border: 1px solid rgba(128,128,128,.45); background: transparent; color: inherit; }
+  @keyframes ds-row-in { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: none; } }
+  .daily-summary > .daily-summary-row { animation: ds-row-in .38s ease-out backwards; }
+  .daily-summary > .daily-summary-row:nth-child(1) { animation-delay: .15s; }
+  .daily-summary > .daily-summary-row:nth-child(2) { animation-delay: .27s; }
+  .daily-summary > .daily-summary-row:nth-child(3) { animation-delay: .39s; }
+  .daily-summary > .daily-summary-row:nth-child(4) { animation-delay: .51s; }
+  @media (prefers-reduced-motion: reduce) { .daily-summary > .daily-summary-row { animation: none; } }
   .daily-summary-top {
     text-align: center;
     font-size: 34px;
@@ -3464,9 +3477,11 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2027.01.01-437';
+const APP_VERSION = '2027.01.01-439';
 const APP_CHANGELOG = [
   '今夜の7つの改善。①[表示] 今日のまとめの「できた」行が、ほんのり緑の面と左の線で見分けやすく(できなかった行は飾りません)。②[動作] 「Clear answer」は1回目で「もう一度押すと答えを消します」と確認表示になり、3秒以内にもう一度押したときだけ消えます(押し間違い防止)。③[設定] 「朝の通知に曜日の先読みを添える」を追加(初期オン・この端末だけ)。④[ポップアップ] 今日のまとめの見出しの下に「日付(曜日)・今月はあと◯日」を表示。⑤[記録] 「あなたの記録」の週ごとの下に「いちばん調子のよかった週(直近12週)」と、今週ここまでとの見比べを追加。⑥[演出] 明日の予想を入れ終えたとき、星と月がふわっと昇ります(動きを控えめ設定では静止)。⑦[後押し] 朝の通知に、過去8回の同じ曜日で「できた」割合が低めのカレンダーがあれば、責めずに「先に小さく決めておく」ひとことを1つ添えます。',
+  '「端末の同期(Googleドライブ)」を追加しました。設定(⚙️)の「基本」でオンにすると、スマホとパソコンの記録がそろいます。ゲームや本の同期と同じ置き場所を使い、記録は暗号化して送ります。オンにするまでは、これまでどおりこの端末の中だけに保存します。以前のサーバー(jsonbin)は使わなくなりました。',
+  '今夜の7つの改善。①[表示] 今日のまとめの各カレンダーの行が、上から順にふわっと現れます。②[動作] スワイプなどでカレンダーを切り替えたとき、ごく軽く振動します(振動の設定に従います)。③[設定] 「夜の「今日はここまで」ひとこと」のオン/オフを追加(初期オン・この端末だけ)。④[ポップアップ] 明日の予想の最初の画面に、4つ(表示中の数)の入力済み/まだを示すチップを追加。今日のまとめの一言も具体的に。⑤[記録] 「あなたの記録」に「📒 記録を続けた日数」(連続・最長・直近30日)を追加。⑥[お祝い] 月の1日目のまとめに、先月の記録日数と「できた」合計をねぎらうバナー(節目バナー設定に連動)。⑦[後押し] 設定に「全部できた日のごほうび」(自分で決めた小さな楽しみ・30字)を追加し、全部できた日のまとめと明日の予想の画面に表示。保存データの形式は変わりません。',
   '今夜の7つの改善。①[表示] マスやボタンを長押ししても、文字が選ばれたりメニューが出たりしないように。②[動作] 長い設定画面でも、下までスクロールすると「↑ 先頭へ」ボタンが出ます。③[設定] 「紙吹雪は節目の日だけにする」を追加(初期オフ・この端末だけ)。④[ポップアップ] 20時以降の今日のまとめのOKが「OK(今日もおつかれさま 🌙)」に。⑤[記録] 週ごとの推移に「今週はここまで◯%(先週の同じ曜日まで◯%)」を追加。⑥[お祝い] 今日のまとめのメダルをタップすると、もう一度ぽんと弾みます(全部できた日は紙吹雪も)。⑦[後押し] 連続の節目まであと1〜2日のとき、次の一歩を促す一言を添えました。',
   '今夜の7つの改善。①[表示] 今日のまとめなどのひとこと枠を、種類ごと(次の一歩・明日の準備・約束・メモ・節目)の色の線で見分けやすく、ダークモードでも読みやすく。②[動作] 明日の予想で選んだボタンが一瞬ぽんと光ってから次へ進みます(連打しても2回進みません)。③[設定] 「ポップアップの文字を大きくする」を追加(初期オフ・この端末だけ)。④[ポップアップ] 明日の予想の各ステップに、そのカレンダーの今日の結果のひとこと。⑤[記録] 「あなたの記録」にカレンダーごとの難しくなりやすい曜日(直近12週)を追加。⑥[お祝い] 全部できた日のバナーに「今月N回目」と、ひと月の最多更新のお祝い。⑦[後押し] 21時前のまとめで、ExerciseやChallengeができなかった日に「まだ今日のうちに入れ直せます」の案内。',
   '今夜の7つの改善。①[表示] 今日のまとめの上のメダルが、ぽんと弾んで現れます。②[動作] 長い「あなたの記録」を下まで読むと「↑ 先頭へ」ボタンが現れます。③[設定] 「記録画面の折りたたみを覚える」を追加(初期オフ・この端末だけ)。④[ポップアップ] 今日のまとめの一言に、「明日は◯◯を最初に選び直してみましょう」を追加し、できなかった日の言葉も「選び直しのはじまり」に。⑤[記録] 「あなたの記録」に「月曜の出だしと、その週の流れ」(直近12週)を追加。⑥[お祝い] 週5日の「良い日」のお祝いに「◯週続けて週5日以上」を追加。⑦[後押し] 日曜の夜のまとめに「あしたは月曜日」。月曜の出だしが良かった週は流れも良かった記録があるときだけ、最初の1つを決めるよう促します。',
@@ -4407,6 +4422,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_BACK_KEY = 'yesno:opt-back-close';
   // 今日のまとめを短くする(「昨日との比べ方」「できたときのメモ」「今週」「今月」を省く)。初期はオフ('1'のときだけ短くする)。端末内のみ・クラウド同期の対象外
   const OPT_SUMMARY_COMPACT_KEY = 'yesno:opt-summary-compact';
+  const OPT_SUMMARY_REST_KEY = 'yesno:opt-summary-rest'; // v436: 夜のまとめの「今日はここまで」ひとこと(初期オン・この端末だけ)
   const OPT_MILESTONE_KEY = 'yesno:opt-milestone-banners'; // v428: 連続・通算・自己ベスト・月末の節目バナー(初期オン・この端末だけ)
   function isSummaryCompact() { try { return localStorage.getItem(OPT_SUMMARY_COMPACT_KEY) === '1'; } catch (e) { return false; } }
   // 今月の目標(達成率%)。70/80/90から選ぶ。端末内のみ・クラウド同期の対象外
@@ -8627,13 +8643,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="modal-status">オンの間は、画面の左上に赤い鉛筆が出ます(押すとオフ)。</div>
       ${notifySettingsHtml()}
       <div class="settings-row">
-        <span class="settings-label">サーバー連携</span>
+        <span class="settings-label">端末の同期(Googleドライブ)</span>
         <label class="settings-toggle">
           <input type="checkbox" id="syncFeatureToggle" ${syncOn ? 'checked' : ''} />
           <span class="settings-toggle-slider"></span>
         </label>
       </div>
-      <div class="modal-status">オフにすると、クラウド同期(☁️ Setup・🔄 Sync)を一切行わず、画面下のボタンも非表示になります。記録は端末内のみに保存されます。</div>
+      <div class="modal-status" id="gsStatus">${gsStatusText()}</div>
       <div class="settings-row">
         <span class="settings-label">My Mind</span>
         <label class="settings-toggle">
@@ -8823,6 +8839,19 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         </label>
       </div>
       <div class="modal-status">オンにすると、確定のあとの「今日のまとめ」から「昨日との比べ方」「できたときのメモ」「今週」「今月」を省き、各カレンダーの結果と「明日の小さな一歩」だけにします。夜に手早く閉じたい日に。この端末だけの設定です。</div>
+      <div class="settings-row" style="display:block">
+        <span class="settings-label">全部できた日のごほうび</span>
+        <input type="text" class="reward-input" id="optRewardInput" maxlength="30" placeholder="例: 好きなお茶をゆっくり1杯" value="${escapeHtml(getRewardText())}" />
+      </div>
+      <div class="modal-status">自分で決めた小さな楽しみ(30字まで)を、全部できた日のまとめと「明日の予想」の画面に表示します。空欄なら何も出ません。無理のない範囲で。この端末だけの設定です。</div>
+      <div class="settings-row">
+        <span class="settings-label">夜の「今日はここまで」ひとこと</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optSummaryRestToggle" ${getOptFlag(OPT_SUMMARY_REST_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">21時以降に今日のまとめを開いたとき、OKの上に出る「今日の記録はここまで」のひとことのオン/オフです。この端末だけの設定です。</div>
       <div class="settings-row">
         <span class="settings-label">節目のお祝いバナー</span>
         <label class="settings-toggle">
@@ -8917,6 +8946,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optWeekRibbonToggle').addEventListener('change', (e) => { setOptFlag(OPT_WEEKRIBBON_KEY, e.target.checked); applyWeekRibbonOpt(); });
     document.getElementById('optMilestoneToggle').addEventListener('change', (e) => { setOptFlag(OPT_MILESTONE_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
     document.getElementById('optSummaryCompactToggle').addEventListener('change', (e) => { try { localStorage.setItem(OPT_SUMMARY_COMPACT_KEY, e.target.checked ? '1' : '0'); } catch (x) {} });
+    document.getElementById('optRewardInput').addEventListener('input', (e) => { try { const v = e.target.value.trim().slice(0, 30); if (v) localStorage.setItem(OPT_REWARD_KEY, v); else localStorage.removeItem(OPT_REWARD_KEY); } catch (x) {} });
+    document.getElementById('optSummaryRestToggle').addEventListener('change', (e) => setOptFlag(OPT_SUMMARY_REST_KEY, e.target.checked));
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
     document.getElementById('optConfettiSpecialToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_SPECIAL_KEY, e.target.checked); vibrateLight(10); });
@@ -8968,7 +8999,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     });
 
     document.getElementById('syncFeatureToggle').addEventListener('change', (e) => {
+      const show = () => { const el = document.getElementById('gsStatus'); if (el) el.textContent = gsStatusText(); };
       setSyncFeatureEnabled(e.target.checked);
+      show();
+      if (e.target.checked) setupCloudSync().then(show);
     });
   }
 
@@ -10043,6 +10077,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   }
 
   // 「あなたの記録」用: 連続記録(今・自己ベスト・次の節目)。読み取り専用で、何も保存しない
+  // v436: 「あなたの記録」用: 記録をつけた日(確定が1つでもある日)の連続。答えの良し悪しではなく、続けて向き合えたかを見る。読み取り専用
+  function buildRecordKeepHtml() {
+    const cache = {};
+    const confirmed = (y, m, d) => {
+      for (const cal of ALL_CALS) {
+        const k = cal + y + '-' + m;
+        const data = cache[k] || (cache[k] = getMonthData(cal, y, m));
+        const e = data[d]; if (ansOf(e) && !isPredicted(e)) return true;
+      }
+      return false;
+    };
+    const now = new Date();
+    const flags = [];
+    for (let i = 0; i < 365; i++) { const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i); flags.push(confirmed(dt.getFullYear(), dt.getMonth(), dt.getDate())); }
+    const total = flags.filter(Boolean).length;
+    if (total < 3) return '<div class="modal-status">記録がたまると、ここに「何日続けて記録できたか」が出ます。</div>';
+    let cur = 0, i0 = flags[0] ? 0 : 1; // 今日まだなら、昨日までの続きで数える(今日の記録はこれから)
+    for (let i = i0; i < flags.length && flags[i]; i++) cur++;
+    let best = 0, run = 0;
+    flags.forEach(f => { run = f ? run + 1 : 0; if (run > best) best = run; });
+    const last30 = flags.slice(0, 30).filter(Boolean).length;
+    const head = cur >= 2 ? `いま <b>${cur}日</b> 続けて記録できています` : (cur === 1 ? '直近で1日、記録できています' : '記録は、今日からまた始められます');
+    const tip = cur > 0 && cur >= best ? 'いままででいちばん長い連続です。今日の記録も、ひとつだけで大丈夫。' : (cur > 0 ? `最長の${best}日まで、あと${best - cur}日。1日ずつで十分です。` : '1つ記録するだけで、また連続がはじまります。');
+    return `<div class="modal-status">${head}</div><div class="modal-status" style="font-size:13px;opacity:.85">最長 ${best}日(直近1年)・直近30日で ${last30}日記録。${tip}</div>`;
+  }
   function buildStreakRecordsHtml() {
     const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     const MILES = [3, 7, 14, 21, 30, 50, 100, 200, 365];
@@ -10459,6 +10518,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="lifetimeSection">
         <div class="stats-section-title">🏆 これまでの積み重ね</div>
         ${(() => { try { return buildLifetimeHtml(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="recordKeepSection">
+        <div class="stats-section-title">📒 記録を続けた日数</div>
+        ${(() => { try { return buildRecordKeepHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="streakRecordsSection">
         <div class="stats-section-title">🔥 連続記録</div>
@@ -11218,7 +11281,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       let line;
       if (good.length === total) {
         if (total >= 4 && isPerfectDay(year, month, day)) return '';
-        line = `今日は${total}つ全部できました。この調子を、明日の自分に渡しましょう。`;
+        line = `今日は${total}つ全部できました。うまくいったやり方を1つだけ思い出して、明日の自分に渡しましょう。`;
       } else if (good.length === 0) {
         line = `今日は思うようにいかない日でした。責めなくて大丈夫。ここからが選び直しのはじまりです。明日は${missed[0]}から、最初の1つを決めておきましょう。`;
       } else {
@@ -11259,6 +11322,40 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // v436: 「全部できた日のごほうび」(自分で決めた小さな楽しみ)。設定で入力した文を、全部できた日のまとめと、明日の予想の画面に出す
+  const OPT_REWARD_KEY = 'yesno:opt-reward-text';
+  function getRewardText() { try { return (localStorage.getItem(OPT_REWARD_KEY) || '').trim().slice(0, 30); } catch (e) { return ''; } }
+  function buildRewardLineHtml(kind, year, month, day) {
+    try {
+      const t = getRewardText();
+      if (!t) return '';
+      if (kind === 'tomorrow') return `<div class="reward-line">🎁 明日、${ALL_CALS.length}つ全部できたら: ${escapeHtml(t)}</div>`;
+      if (!isPerfectDay(year, month, day)) return '';
+      return `<div class="reward-line">🎁 今日のごほうび: ${escapeHtml(t)}<br><span style="font-size:12px;opacity:.8">自分で決めた約束を、ちゃんと受け取りましょう。</span></div>`;
+    } catch (e) { return ''; }
+  }
+  // v436: 月の1日目のまとめ。先月の「できた」合計をねぎらい、今月の最初の1つへつなぐ(1月は年始のバナーがあるので出さない)
+  function buildMonthStartBannerHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_MILESTONE_KEY)) return '';
+      const now = new Date();
+      if (day !== 1 || month === 0 || year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      const py = month === 0 ? year - 1 : year, pm = (month + 11) % 12, dim = new Date(py, pm + 1, 0).getDate();
+      let total = 0, days = 0;
+      for (let d = 1; d <= dim; d++) {
+        let any = false;
+        ALL_CALS.forEach(cal => {
+          if (!isCalendarEnabled(cal)) return;
+          const e = getMonthData(cal, py, pm)[d]; const a = ansOf(e);
+          if (!a || isPredicted(e)) return;
+          any = true; if (isGoodAnswer(cal, a)) total++;
+        });
+        if (any) days++;
+      }
+      if (!days) return '';
+      return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🌸</span> ${month + 1}月のはじまりです。<span class="milestone-note">${pm + 1}月は${days}日記録して、「できた」は合計${total}回。新しい月も、まず今日の1つ目から。</span></div>`;
+    } catch (e) { return ''; }
+  }
   function showDailySummaryPopup(year, month, day) {
     const memoSectionEl = document.getElementById('memoSection');
     if (memoSectionEl) memoSectionEl.innerHTML = '';
@@ -11285,6 +11382,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="daily-summary-top ds-medal-pop">${medal}</div>
       ${buildSummaryCaptionHtml(year, month, day)}
       ${buildPerfectDayCelebrationHtml(year, month, day)}
+      ${buildRewardLineHtml('perfect', year, month, day)}
       ${buildRecoveryBannerHtml(year, month, day)}
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildStreakMilestoneBannerHtml(year, month, day) : ''}
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildBestStreakBannerHtml(year, month, day) : ''}
@@ -11295,6 +11393,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
       ${buildMonthEndBannerHtml(year, month, day)}
+      ${buildMonthStartBannerHtml(year, month, day)}
       ${buildSummaryStreakHtml(year, month, day)}
       ${buildSummaryPledgeHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryPredictedHtml(year, month, day)}
@@ -11306,7 +11405,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${summaryCompact ? '' : buildSummaryMondayHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryWeekHtml(year, month, day)}
       ${summaryCompact ? '' : buildSummaryMonthHtml(year, month, day)}
-      ${summaryCompact ? '' : buildSummaryRestHtml(year, month, day)}
+      ${(summaryCompact || !getOptFlag(OPT_SUMMARY_REST_KEY)) ? '' : buildSummaryRestHtml(year, month, day)}
       <div class="modal-buttons ds-ok-sticky">
         <button class="modal-yes answer-good" data-action="ok">${okLabel}</button>
       </div>`;
@@ -12801,11 +12900,13 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     modalQuestion.textContent = '🔮 明日の予想';
     modalDate.textContent = '';
     // 明日の予想の入力済み数と、明日の曜日に合わせたやさしいひとこと(予想を先に決めておくと、明日の朝の一歩が軽くなる)
-    let askDone = 0, askTotal = 0, askLine = '';
+    let askDone = 0, askTotal = 0, askLine = '', askChips = '';
+    const CAL_SHORT = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
     try {
       const tmr = new Date(); tmr.setDate(tmr.getDate() + 1);
       ALL_CALS.forEach(cal => { askTotal++; if (getTomorrowPrediction(cal, tmr)) askDone++; });
       const wdn = ['日', '月', '火', '水', '木', '金', '土'][tmr.getDay()];
+      askChips = ALL_CALS.map(cal => { const dn = !!getTomorrowPrediction(cal, tmr); return `<span class="tm-chip${dn ? ' done' : ''}">${CAL_SHORT[cal]} ${dn ? '✓' : '・'}</span>`; }).join('');
       if (askDone === 0) askLine = `明日は${wdn}曜日。先に「こうしたい」を決めておくと、明日の朝の最初の一歩が軽くなります。1つだけでも大丈夫です。`;
       else askLine = `明日の予想は${askTotal}つのうち${askDone}つ入力済み。残りも決めておくと、明日の朝がもっと楽になります。`;
     } catch (e) {}
@@ -12813,6 +12914,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="popup-type-badge badge-predicted">予測</div>
       <div class="modal-status">明日の予想を入力しますか？</div>
       ${askLine ? `<div class="modal-status tm-ask-line">🌤 ${escapeHtml(askLine)}</div>` : ''}
+      ${askChips ? `<div class="tm-chips" aria-label="明日の予想の入力状況">${askChips}</div>` : ''}
+      ${buildRewardLineHtml('tomorrow')}
       <div class="modal-buttons">
         <button class="modal-yes answer-good" data-tm-open="1">${askDone > 0 ? '続きを入力する' : 'はい(入力する)'}</button>
         ${askDone < askTotal ? '<button class="modal-clear tm-all-good" data-tm-allgood="1">✨ 残りを全部「できる」で入れる</button>' : ''}
@@ -14396,6 +14499,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   function switchToCalendar(cal) {
     if (cal === activeCal) return;
     if (!isCalendarEnabled(cal)) return;
+    vibrateLight(8); // v436: 別のカレンダーへ切り替わったとき、ごく軽い手応え(振動の設定に従う。スワイプ切り替えでも)
     activeCal = cal;
     document.querySelectorAll('.cal-tab').forEach(t => t.classList.toggle('active', t.getAttribute('data-cal') === cal));
     document.body.classList.toggle('theme-b', activeCal === 'b');
@@ -14438,15 +14542,26 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     if (activeCal !== defaultCal && !modalOverlay.classList.contains('active')) switchToCalendar(defaultCal);
   });
 
-  const CLOUD_CONFIG_KEY = 'yesno:cloud-config';
+  // ---- 端末の同期(自分のGoogleドライブのスプレッドシート経由) -----------------
+  // 置き場所と通信の形は、将棋・縁がわ文庫・ゲーム棚の同期(tetuye-prog/shogi-taikyoku の doki/)と共通。
+  // 同じブラウザでつないであれば 'doki-set' {u:つなぎ先, k:かぎ} をそのまま使う。別の保存場所(iPhoneのホーム画面アプリなど)では
+  // 「つなぐための文字」を貼り付けてもらい GS_SET に置く。かぎやURLは、このリポジトリに書かない。
+  // 記録は全部まとめて縮めて暗号化し、'yesno-cal' という名前の1つの版として送る。
+  // 前にそろっていた版(base)と比べて、片方だけが変えた所はその変化を使う(消したことも伝わる)。
+  // 名前を 'yesno:' で始めないのは、書き出し・復元・送る記録に混ざらないようにするため。
+  const CLOUD_CONFIG_KEY = 'yesno:cloud-config';       // 以前の同期(jsonbin)の設定。もう使わないが、送らないように名前だけ残す
   const CLOUD_LAST_SYNC_KEY = 'yesno:cloud-last-sync';
+  const GS_ON = 'yesno-gs-on', GS_SET = 'yesno-gs-set', GS_STATE = 'yesno-gs-state', GS_NAME = 'yesno-cal';
+
+  function gsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function gsPut(k, v) { localStorage.setItem(k, JSON.stringify(v)); }
 
   function isSyncFeatureEnabled() {
-    return localStorage.getItem('yesno:sync-enabled') !== '0';
+    return localStorage.getItem(GS_ON) === '1';
   }
 
   function setSyncFeatureEnabled(on) {
-    localStorage.setItem('yesno:sync-enabled', on ? '1' : '0');
+    localStorage.setItem(GS_ON, on ? '1' : '0');
     updateSyncUIVisibility();
   }
 
@@ -14458,28 +14573,31 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     if (syncBtn) syncBtn.style.display = on ? '' : 'none';
   }
 
-  function getCloudConfig() {
-    if (!isSyncFeatureEnabled()) return null;
+  function gsGoodUrl(s) {
     try {
-      const raw = localStorage.getItem(CLOUD_CONFIG_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) {
-      return null;
+      const u = new URL(s);
+      const ok = u.hostname === '127.0.0.1' || (u.protocol === 'https:' && u.hostname === 'script.google.com' && /^\/.*macros\/.*\/exec$/.test(u.pathname));
+      return ok ? u.origin + u.pathname : null;
+    } catch (e) { return null; }
+  }
+  function gsParseLink(text) {
+    const m = /#u=([^&\s]+)&k=([A-Za-z0-9_-]{16,})/.exec(String(text || '').trim());
+    if (!m) return null;
+    try { const u = gsGoodUrl(decodeURIComponent(m[1])); return u ? { u, k: m[2] } : null; } catch (e) { return null; }
+  }
+  // つなぎ先(オン・オフに関係なく)
+  function gsConnection() {
+    for (const k of ['doki-set', GS_SET]) {
+      const s = gsGet(k);
+      if (s && s.u && s.k && gsGoodUrl(s.u)) return { u: s.u, k: s.k, d: s.d || gsDeviceName() };
     }
+    return null;
   }
-
-  // The cloud-stored calendar data is encrypted (AES-GCM) using a key derived
-  // from the Bin ID + API Key, so anyone who only sees the raw bin content
-  // sees ciphertext, not readable Yes/No records. No extra setup step needed.
-  async function getCloudCryptoKey() {
-    const config = getCloudConfig();
-    if (!config || !window.crypto || !window.crypto.subtle) return null;
-    const keyMaterial = await window.crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(`${config.binId}:${config.apiKey}`)
-    );
-    return window.crypto.subtle.importKey('raw', keyMaterial, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  function gsDeviceName() {
+    const u = navigator.userAgent;
+    return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'スマホ' : /Mac/.test(u) ? 'Mac' : 'パソコン';
   }
+  function getCloudConfig() { return isSyncFeatureEnabled() ? gsConnection() : null; }
 
   function bufToBase64(buf) {
     let binary = '';
@@ -14495,60 +14613,35 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     return bytes;
   }
 
-  async function encryptForCloud(obj) {
-    const key = await getCloudCryptoKey();
-    if (!key) return null;
+  async function gsCryptoKey(conn) {
+    if (!window.crypto || !window.crypto.subtle) throw new Error('no-crypto');
+    const raw = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(`yesno-cal:${conn.k}`));
+    return window.crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+  }
+  async function gsPipe(bytes, stream) {
+    return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+  }
+  // 形: 1.<z=縮めた/p=そのまま>.<iv>.<暗号文>
+  async function gsSeal(conn, data) {
+    let bytes = new TextEncoder().encode(JSON.stringify(data)), kind = 'p';
+    if (typeof CompressionStream !== 'undefined') { bytes = await gsPipe(bytes, new CompressionStream('gzip')); kind = 'z'; }
     const iv = window.crypto.getRandomValues(new Uint8Array(12));
-    const encoded = new TextEncoder().encode(JSON.stringify(obj));
-    const ciphertext = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, encoded);
-    return { iv: bufToBase64(iv), ct: bufToBase64(ciphertext) };
+    const ct = await window.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await gsCryptoKey(conn), bytes);
+    return `1.${kind}.${bufToBase64(iv)}.${bufToBase64(ct)}`;
   }
-
-  async function decryptFromCloud(enc) {
-    const key = await getCloudCryptoKey();
-    if (!key || !enc || !enc.iv || !enc.ct) return null;
-    try {
-      const iv = base64ToBuf(enc.iv);
-      const data = base64ToBuf(enc.ct);
-      const plainBuf = await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
-      return JSON.parse(new TextDecoder().decode(plainBuf));
-    } catch (e) {
-      console.error('cloud decrypt failed', e);
-      return null;
+  async function gsOpen(conn, text) {
+    const p = String(text).split('.');
+    if (p[0] !== '1' || p.length !== 4) throw new Error('format');
+    const key = await gsCryptoKey(conn);
+    let bytes;
+    try { bytes = new Uint8Array(await window.crypto.subtle.decrypt({ name: 'AES-GCM', iv: base64ToBuf(p[2]) }, key, base64ToBuf(p[3]))); } catch (e) { throw new Error('decrypt'); }
+    if (p[1] === 'z') {
+      if (typeof DecompressionStream === 'undefined') throw new Error('old-browser');
+      bytes = await gsPipe(bytes, new DecompressionStream('gzip'));
     }
-  }
-
-  function setupCloudSync() {
-    const existing = getCloudConfig();
-    const input = prompt(
-      'jsonbin.io の Bin ID と API Key を「,」区切りで貼り付けてください。\n例: 65abc1234,$2a$10$xxxxxxxxxxxxxxxxxxxxxxxx\n\n両方の端末・バージョンで同じBin IDとAPI Keyを設定すると、記録が自動で共有されます。\n\nクラウド同期をやめてローカルのみにしたい場合は、この欄を全部消して空にしたままOKを押してください。',
-      existing ? `${existing.binId},${existing.apiKey}` : ''
-    );
-    if (input === null) return;
-    if (input.trim() === '' && existing) {
-      // empty submission with an existing config means "disconnect" —
-      // switch to local-only operation, no further sync attempts
-      try {
-        localStorage.removeItem(CLOUD_CONFIG_KEY);
-        localStorage.removeItem(CLOUD_LAST_SYNC_KEY);
-      } catch (e) {
-        console.error('clear cloud config failed', e);
-      }
-      alert('クラウド同期を解除しました。これ以降、記録は端末内(ローカル)のみに保存されます。');
-      return;
-    }
-    const parts = input.split(',').map(s => s.trim());
-    if (parts.length !== 2 || !parts[0] || !parts[1]) {
-      alert('Bin IDとAPI Keyの両方を、カンマ区切りで入力してください。');
-      return;
-    }
-    try {
-      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ binId: parts[0], apiKey: parts[1] }));
-    } catch (e) {
-      console.error('save cloud config failed', e);
-    }
-    alert('クラウド同期を設定しました。');
-    syncFromCloud();
+    const o = JSON.parse(new TextDecoder().decode(bytes));
+    if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('format');
+    return o;
   }
 
   function collectAllSyncableData() {
@@ -14556,43 +14649,260 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith('yesno:') && key !== CLOUD_CONFIG_KEY && key !== CLOUD_LAST_SYNC_KEY
-          && key !== 'yesno:app-version' && key !== 'yesno:push-sub' && key !== 'yesno:notify-on' && key !== 'yesno:summary-confirmed-shown' && key !== 'yesno:debug-mode' && key !== 'yesno:bg-decor' && key !== 'yesno:opt-haptics' && key !== 'yesno:opt-morning-splash' && key !== 'yesno:opt-yesterday' && key !== 'yesno:opt-nudge' && key !== 'yesno:nudge-log' && key !== 'yesno:opt-confetti' && key !== 'yesno:opt-evening' && key !== 'yesno:opt-streak-guard' && key !== 'yesno:opt-goal-pct' && key !== 'yesno:opt-cell-marks' && key !== 'yesno:opt-morning-plan' && key !== 'yesno:opt-month-bar' && key !== 'yesno:opt-next-chip' && key !== 'yesno:opt-pledge' && key !== 'yesno:today-pledge' && key !== 'yesno:opt-week-ribbon' && key !== 'yesno:opt-chain' && key !== 'yesno:opt-calm' && key !== 'yesno:opt-confetti-special' && key !== 'yesno:opt-nudge-weekday' && key !== 'yesno:opt-big-popup' && key !== 'yesno:opt-stats-remember' && key !== 'yesno:stats-folded' && key !== 'yesno:opt-season' && key !== 'yesno:opt-missed-outline' && key !== 'yesno:opt-memo-hint' && key !== 'yesno:opt-summary-compact' && key !== 'yesno:opt-back-close' && key !== 'yesno:opt-milestone-banners' && key !== 'yesno:opt-settings-folded' && key !== 'yesno:memo-suggest-stats' && key !== 'yesno:memo-suggest-start' && key !== 'yesno:memo-suggest-sel' && key !== 'yesno:last-error' && key !== 'yesno:pr-dismissed' && key !== 'yesno:pr-applied' && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
+          // yesno:opt- で始まる設定は、すべてこの端末だけのもの(ここへ1つずつ足さなくてよい)
+          && !key.startsWith('yesno:opt-') && !['yesno:app-version', 'yesno:push-sub', 'yesno:notify-on', 'yesno:summary-confirmed-shown', 'yesno:debug-mode', 'yesno:bg-decor', 'yesno:nudge-log', 'yesno:today-pledge', 'yesno:stats-folded', 'yesno:memo-suggest-stats', 'yesno:memo-suggest-start', 'yesno:memo-suggest-sel', 'yesno:last-error', 'yesno:pr-dismissed', 'yesno:pr-applied'].includes(key)
+          && !key.startsWith('yesno:challenge-success:') && !key.startsWith('yesno:challenge-failure:')) {
         data[key] = localStorage.getItem(key);
       }
     }
     return data;
   }
 
-  async function syncToCloud() {
-    const config = getCloudConfig();
-    if (!config) return { ok: false, reason: 'not-configured' };
-    try {
-      const updatedAt = Date.now();
-      const encrypted = await encryptForCloud(collectAllSyncableData());
-      if (!encrypted) {
-        console.error('cloud sync (upload) skipped: encryption unavailable (window.crypto.subtle missing)');
-        return { ok: false, reason: 'no-crypto' };
-      }
-      const payload = { updatedAt, enc: encrypted };
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${config.binId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Master-Key': config.apiKey
-        },
-        body: JSON.stringify(payload)
-      });
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        console.error('cloud sync (upload) failed:', res.status, body);
-        return { ok: false, reason: `http-${res.status}` };
-      }
-      localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(updatedAt));
-      return { ok: true };
-    } catch (e) {
-      console.error('cloud sync (upload) failed', e);
-      return { ok: false, reason: 'exception' };
+  // 端末ごとのもの(表示の好み、今日もう見たかどうか、とり直せる控え、一度きりの移しかえの印)は同期しない
+  const GS_LOCAL_ONLY = /^yesno:(opt-|mig-|mood-icon:|mood:|view-mode:|weather|holidays-cache$|nudge-seen-at$|splash-shown$|today-medal-revealed$|last-seen-month$|accuracy-backfilled-v1$|sync-enabled$|all-bad-shown-record$)/;
+  function gsCollect() {
+    const all = collectAllSyncableData(), out = {};
+    Object.keys(all).sort().forEach(k => { if (!GS_LOCAL_ONLY.test(k)) out[k] = all[k]; });
+    return out;
+  }
+  function gsHash(data) {
+    const s = JSON.stringify(Object.keys(data).sort().map(k => [k, data[k]]));
+    let a = 0xdeadbeef, b = 0x41c6ce57;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+    return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36);
+  }
+
+  // o=前にそろっていたとき(なければ undefined)、a=この端末、b=もう一方。bn=もう一方のほうが新しい
+  const gsEq = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const gsObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  function gsMix(o, a, b, bn, leaf) {
+    if (gsEq(a, b)) return a;
+    if (o !== undefined) { if (gsEq(a, o)) return b; if (gsEq(b, o)) return a; }
+    if (a === undefined) return b;
+    if (b === undefined) return a;
+    if (leaf) return leaf(a, b, bn, o);
+    if (gsObj(a) && gsObj(b)) return gsMixObj(gsObj(o) ? o : undefined, a, b, bn);
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const s = JSON.stringify, base = Array.isArray(o) ? o.map(s) : [], A = a.map(s), B = b.map(s);
+      const out = B.filter(v => !base.includes(v) || A.includes(v));
+      A.forEach(v => { if (!out.includes(v) && !base.includes(v)) out.push(v); });
+      return out.map(v => JSON.parse(v));
     }
+    return bn ? b : a;
+  }
+  function gsMixObj(o, a, b, bn, leaf) {
+    const r = {};
+    new Set([...Object.keys(b), ...Object.keys(a)]).forEach(k => {
+      const v = gsMix(o ? o[k] : undefined, a[k], b[k], bn, leaf);
+      if (v !== undefined) r[k] = v;
+    });
+    return r;
+  }
+  // 1日分の答え：確定は予想より優先。どちらも同じ段階なら、あとで入れたほう
+  function gsMixDay(a, b, bn) {
+    const has = e => !!e && (typeof e === 'string' || !!e.a), fin = e => has(e) && !(typeof e === 'object' && e.p);
+    if (fin(a) !== fin(b)) return fin(a) ? a : b;
+    if (has(a) !== has(b)) return has(a) ? a : b;
+    const ta = (a && a.t) || 0, tb = (b && b.t) || 0;
+    return ta === tb ? (bn ? b : a) : ta > tb ? a : b;
+  }
+  function gsMixMemo(a, b) {
+    const x = normalizeMemoEntry(a), y = normalizeMemoEntry(b), r = {};
+    ['predicted', 'confirmed'].forEach(s => { r[s] = x[s].updatedAt === y[s].updatedAt ? (x[s].text ? x[s] : y[s]) : x[s].updatedAt > y[s].updatedAt ? x[s] : y[s]; });
+    return r;
+  }
+  function gsMixById(a, b, bn) {
+    const m = new Map();
+    a.forEach(e => m.set(e.id, e));
+    b.forEach(e => { const p = m.get(e.id); if (!p || (e.updatedAt || 0) > (p.updatedAt || 0) || ((e.updatedAt || 0) === (p.updatedAt || 0) && bn)) m.set(e.id, e); });
+    return [...m.values()];
+  }
+  function gsMixChallenge(a, b, bn, o) {
+    if (challengesAreCompatible(a, b)) {
+      const base = o && o.countedDates;
+      const dates = gsMix(base, a.countedDates || [], b.countedDates || [], bn).slice().sort();
+      return { ...(bn ? b : a), countedDates: dates, completedDays: dates.length };
+    }
+    // 片方で終わっていたら、その結果を使う。どちらも別の進行中なら、この端末の分を守る
+    if (!!a.cleared !== !!b.cleared) {
+      const same = (a.challengeId && a.challengeId === b.challengeId) || a.startDate === b.startDate;
+      if (same) return a.cleared ? a : b;
+      return bn ? b : a;
+    }
+    return a.cleared ? (bn ? b : a) : a;
+  }
+  function gsMergeAll(o, a, b, bn) {
+    const r = {};
+    new Set([...Object.keys(b), ...Object.keys(a)]).forEach(k => {
+      const ov = o ? o[k] : undefined, av = a[k], bv = b[k];
+      const v = gsMix(ov, av, bv, bn, () => {
+        let O, A, B;
+        try { A = JSON.parse(av); B = JSON.parse(bv); } catch (e) { return bn ? bv : av; }
+        try { O = ov === undefined ? undefined : JSON.parse(ov); } catch (e) { O = undefined; }
+        if (/^yesno:([b-d]:)?\d{4}-\d{2}$/.test(k) && gsObj(A) && gsObj(B)) return JSON.stringify(gsMixObj(gsObj(O) ? O : undefined, A, B, bn, gsMixDay));
+        if (/^yesno:memo:[a-d]:\d{4}-\d{2}$/.test(k) && gsObj(A) && gsObj(B)) return JSON.stringify(gsMixObj(gsObj(O) ? O : undefined, A, B, bn, gsMixMemo));
+        if (k === 'yesno:anniversaries' && Array.isArray(A) && Array.isArray(B)) return JSON.stringify(gsMixById(A, B, bn));
+        if (k.startsWith('yesno:challenge:') && gsObj(A) && gsObj(B)) return JSON.stringify(gsMixChallenge(A, B, bn, gsObj(O) ? O : null));
+        if (/points$/.test(k) && typeof A === 'number' && typeof B === 'number') return String(Math.max(A, B));
+        if (typeof A !== 'object' || typeof B !== 'object') return bn ? bv : av;
+        return JSON.stringify(gsMix(O, A, B, bn));
+      });
+      if (v !== undefined) r[k] = v;
+    });
+    // 今月のポイントは、月の印と組なので、月が違うときは新しい月の組をそのまま使う
+    const M = 'yesno:monthly-points-month', P = 'yesno:monthly-points';
+    if (a[M] && b[M] && a[M] !== b[M]) { const w = a[M] > b[M] ? a : b; r[M] = w[M]; if (w[P] !== undefined) r[P] = w[P]; }
+    return r;
+  }
+
+  function gsRefreshScreen() {
+    Object.keys(monthCache).forEach(k => delete monthCache[k]);
+    Object.keys(memoCache).forEach(k => delete memoCache[k]);
+    refreshAllCals();
+    loadQuestion();
+    loadMonth(current);
+    scheduleNotifyMirror();
+  }
+  // 合わせた記録を、この端末に入れる。途中で書けなくなったら(容量など)元に戻す
+  function gsApply(before, after) {
+    const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter(k => before[k] !== after[k]);
+    const set = (k, v) => { if (v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); };
+    try { keys.forEach(k => set(k, after[k])); } catch (e) {
+      keys.forEach(k => { try { set(k, undefined); } catch (x) {} });
+      keys.forEach(k => { try { set(k, before[k]); } catch (x) {} });
+      throw new Error('storage');
+    }
+    // ほかの端末で達成したチャレンジも、この端末でお祝いを出す
+    keys.filter(k => k.startsWith('yesno:challenge:')).forEach(k => {
+      try {
+        const x = JSON.parse(before[k] || 'null'), y = JSON.parse(after[k] || 'null'), cal = k.split(':')[2];
+        if (!x || x.cleared || !y || !y.cleared || y.failed) return;
+        const hit = JSON.parse(after[`yesno:completed-challenges:${cal}`] || '[]').find(c => c.startDate === x.startDate && c.totalDays === x.totalDays);
+        if (hit) recordChallengeSuccessToday(cal, hit.memo);
+      } catch (e) { /* お祝いだけなので、なくてもよい */ }
+    });
+    return keys.length;
+  }
+
+  // 頭に付けるもの(ヘッダー)は足さない。足すと前もっての問い合わせが飛び、Google側が断る
+  async function gsCall(conn, op, more) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), op === 'v' ? 20000 : 60000);
+    try {
+      const res = await fetch(conn.u, { method: 'POST', signal: c.signal, cache: 'no-store', credentials: 'omit', body: JSON.stringify({ key: conn.k, d: conn.d, op, ...more }) });
+      const j = await res.json();
+      if (j.err) throw new Error(j.err);
+      return j;
+    } finally { clearTimeout(t); }
+  }
+
+  function gsLoadState(conn) {
+    const s = gsGet(GS_STATE), to = gsHash({ u: conn.u, k: conn.k });
+    return s && s.to === to ? s : { to, r: 0, h: '', t: 0 };
+  }
+  const gsHasRecords = d => Object.keys(d).some(k => /^yesno:([b-d]:)?\d{4}-\d{2}$/.test(k));
+
+  async function gsRun(conn, manual) {
+    let updated = false;
+    for (let n = 0; n < 4; n++) {
+      let st = gsLoadState(conn);
+      // 記録だけが空になった端末は、はじめてつなぐ端末と同じに扱う(空を送って、ほかの端末の記録を消さない)
+      if (st.r && !gsHasRecords(gsCollect())) { st = { ...st, r: 0, h: '' }; gsPut(GS_STATE, st); }
+      const R = await gsCall(conn, 'v', { h: { [GS_NAME]: st.r } });
+      const v = R.v && R.v[GS_NAME];
+      if (v && v.r !== st.r) {
+        let got = (R.l || []).find(e => e.k === GS_NAME && e.r === v.r && e.b != null);
+        if (!got) got = (await gsCall(conn, 'get', { l: [{ k: GS_NAME }] })).l.find(e => e.b != null);
+        if (!got) throw new Error('sheet');
+        const remote = await gsOpen(conn, got.b);
+        Object.keys(remote).forEach(k => { if (!k.startsWith('yesno:') || GS_LOCAL_ONLY.test(k) || typeof remote[k] !== 'string') delete remote[k]; });
+        let base;
+        if (st.r && gsHash(gsCollect()) !== st.h) {
+          const old = (await gsCall(conn, 'get', { l: [{ k: GS_NAME, r: st.r }] })).l.find(e => e.b != null && e.r === st.r);
+          if (old) base = await gsOpen(conn, old.b);
+        }
+        // 入力の途中の画面を書きかえない。閉じたあとの回で受けとる
+        if (!manual && modalOverlay.classList.contains('active')) return { ok: true, updated, later: true };
+        // ここから書き終わるまで待ち(await)を入れない。その間に入れた答えを落とさないため
+        const local = gsCollect();
+        st = gsLoadState(conn);
+        const clean = st.r && gsHash(local) === st.h;
+        if (clean) base = local;
+        if (!gsHasRecords(local)) base = undefined; // 記録が空なのは「全部消した」ではなく、入れ直した端末と見る
+        const merged = gsMergeAll(base, local, remote, (got.t || 0) >= (st.t || 0));
+        if (gsApply(local, merged)) { updated = true; }
+        gsPut(GS_STATE, { ...st, r: got.r, h: gsHash(remote), at: Date.now() });
+        if (updated) gsRefreshScreen();
+      } else if (!v && st.r) {
+        st = { ...st, r: 0, h: '' }; // 置き場所が作り直された
+        gsPut(GS_STATE, st);
+      }
+      st = gsLoadState(conn);
+      const mine = gsCollect(), h = gsHash(mine);
+      if (h === st.h || !gsHasRecords(mine)) { gsPut(GS_STATE, { ...st, at: Date.now() }); return { ok: true, updated }; }
+      const p = (await gsCall(conn, 'put', { l: [{ k: GS_NAME, base: st.r, b: await gsSeal(conn, mine), t: st.t || Date.now() }] })).l[0];
+      if (p && p.r && !p.err) { gsPut(GS_STATE, { ...gsLoadState(conn), r: p.r, h, at: Date.now() }); return { ok: true, updated }; }
+      if (!p || p.err !== 'old') throw new Error((p && p.err) || 'sheet');
+      // 送る直前に、もう一方が先に送っていた。受けとり直す
+    }
+    throw new Error('busy');
+  }
+
+  let gsBusy = null, gsLastTry = 0;
+  function gsSync(manual) {
+    const conn = getCloudConfig();
+    if (!conn) return Promise.resolve({ ok: false, reason: 'not-configured' });
+    if (gsBusy) return manual ? gsBusy.then(() => gsSync(true)) : gsBusy;
+    gsLastTry = Date.now();
+    gsBusy = (async () => {
+      try {
+        const go = () => gsRun(conn, manual);
+        const r = await (navigator.locks ? navigator.locks.request('yesno-gs', go) : go());
+        if (r.later) setTimeout(() => gsSync(), 20000);
+        return r;
+      } catch (e) {
+        console.error('device sync failed', e && e.message);
+        return { ok: false, reason: (e && e.message) || 'off' };
+      } finally { gsBusy = null; }
+    })();
+    return gsBusy;
+  }
+  function gsReason(r) {
+    return {
+      'not-configured': 'まだつながっていません。「☁️ Setup」からつないでください。',
+      key: 'かぎが違うようです。すでにつないだ端末の「つなぐための文字」を使ってください。',
+      decrypt: '記録を開けませんでした。すでにつないだ端末の「つなぐための文字」で、つなぎ直してください。この端末の記録はそのままです。',
+      format: 'この端末のアプリが古いようです。アプリを開き直して、新しい版にしてください。',
+      'old-browser': 'このブラウザは古くて使えません。ブラウザを新しくしてください。',
+      'no-crypto': 'このブラウザでは暗号化が使えないため、同期できません。',
+      storage: 'この端末の空きが足りず、受けとれませんでした。記録は元のままです。',
+      sheet: 'スプレッドシートを読めませんでした。',
+      busy: 'ほかの端末と重なりました。少し待って、もう一度押してください。'
+    }[r] || 'つながりませんでした。通信を確かめて、もう一度押してください。記録はこの端末に残っています。';
+  }
+
+  // つなぎ先がなければ、文字を貼り付けてもらう
+  async function setupCloudSync() {
+    const shared = gsGet('doki-set');
+    if (shared && shared.u && shared.k) {
+      const r = await gsSync(true);
+      alert(r.ok ? 'つながっています。ゲームや本の同期と、同じ置き場所を使っています。' : gsReason(r.reason));
+      return r.ok;
+    }
+    const input = prompt('ゲームの「端末の同期」のページで「ほかの端末をつなぐ」→「つなぐための文字をコピー」を押し、その文字を貼り付けてください。');
+    if (input === null || !input.trim()) return !!gsConnection();
+    const c = gsParseLink(input);
+    if (!c) { alert('つなぐための文字を読めませんでした。全部を貼り付けてください。'); return !!gsConnection(); }
+    const before = localStorage.getItem(GS_SET);
+    gsPut(GS_SET, { ...c, d: gsDeviceName() });
+    const r = await gsSync(true);
+    if (!r.ok) { if (before === null) localStorage.removeItem(GS_SET); else localStorage.setItem(GS_SET, before); }
+    alert(r.ok ? '✓ 同期できました。' : gsReason(r.reason));
+    return r.ok || before !== null;
+  }
+  function gsStatusText() {
+    if (!isSyncFeatureEnabled()) return 'オンにすると、ゲームや本と同じGoogleドライブの置き場所を使って、スマホ・パソコンの記録をそろえます。記録は暗号化して送ります。オフの間は、この端末の中だけに保存します。';
+    const c = gsConnection(), s = c && gsLoadState(c);
+    return !c ? 'まだつながっていません。画面下の「☁️ Setup」からつないでください。' : `つながっています。最後の同期: ${s.at ? new Date(s.at).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'まだ'}`;
   }
 
   let cloudSyncTimer = null;
@@ -14630,213 +14940,15 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
 
   function scheduleCloudSync() {
     scheduleNotifyMirror();
-    if (!getCloudConfig()) return;
+    const conn = getCloudConfig();
+    if (!conn) return;
+    try { gsPut(GS_STATE, { ...gsLoadState(conn), t: Date.now() }); } catch (e) { /* 時刻だけなので続ける */ }
+    // 続けて入れることが多いので、少しまとめてから送る
     clearTimeout(cloudSyncTimer);
-    cloudSyncTimer = setTimeout(syncToCloud, 800);
+    cloudSyncTimer = setTimeout(() => { cloudSyncTimer = null; gsSync(); }, 8000);
   }
 
-  async function syncFromCloud() {
-    const config = getCloudConfig();
-    if (!config) return { ok: false, reason: 'not-configured' };
-    try {
-      // give up after 15s so a stalled connection can't hang forever
-      const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
-      const tmo = ctl ? setTimeout(() => ctl.abort(), 15000) : null;
-      let res;
-      try {
-        res = await fetch(`https://api.jsonbin.io/v3/b/${config.binId}/latest`, {
-          headers: { 'X-Master-Key': config.apiKey },
-          signal: ctl ? ctl.signal : undefined
-        });
-      } finally { if (tmo) clearTimeout(tmo); }
-      if (!res.ok) {
-        const body = await res.text().catch(() => '');
-        console.error('cloud sync (download) failed:', res.status, body);
-        return { ok: false, reason: `http-${res.status}` };
-      }
-      const json = await res.json();
-      const remote = json && json.record;
-      if (!remote) return { ok: true, updated: false };
-
-      // Support both the new encrypted format and old plaintext bins from
-      // before encryption was added.
-      const remoteData = remote.enc ? await decryptFromCloud(remote.enc) : remote.data;
-      if (!remoteData) {
-        console.error('cloud sync (download) failed: could not decrypt remote data');
-        return { ok: false, reason: 'no-crypto-or-decrypt-failed' };
-      }
-
-      const localTimestamp = Number(localStorage.getItem(CLOUD_LAST_SYNC_KEY) || 0);
-      if (remote.updatedAt > localTimestamp) {
-        Object.keys(remoteData).forEach(key => {
-          if (key === 'yesno:app-version') return; // per-device marker, never overwritten from the cloud
-          if (key === 'yesno:debug-mode') return; // per-device local preference, never synced either direction — a stale value from before this was excluded may still linger in an old cloud record, so this is skipped defensively even on download
-          if (key === 'yesno:bg-decor') return; // same reasoning — per-device visual preference
-          if (key === 'yesno:anniversaries') {
-            // merge by id, keeping whichever side's copy of each entry is
-            // newer (by updatedAt) — this correctly handles edits from
-            // either side AND deletions, since a delete is stored as a
-            // tombstone (see deleteAnniversary) with its own updatedAt. A
-            // plain union-by-id here would never be able to remove
-            // anything, silently resurrecting anything deleted on one
-            // device once it synced with another that hadn't caught up.
-            try {
-              const remoteList = JSON.parse(remoteData[key]);
-              const localList = getRawAnniversaries();
-              const byId = new Map();
-              localList.forEach(a => byId.set(a.id, a));
-              remoteList.forEach(a => {
-                const existing = byId.get(a.id);
-                if (!existing || (a.updatedAt || 0) >= (existing.updatedAt || 0)) {
-                  byId.set(a.id, a);
-                }
-              });
-              localStorage.setItem(key, JSON.stringify([...byId.values()]));
-            } catch (e) {
-              localStorage.setItem(key, remoteData[key]);
-            }
-            return;
-          }
-          if (key.startsWith('yesno:challenge:')) {
-            // merge countedDates from both sides so a day confirmed on one
-            // device is never lost by a sync from another device that
-            // hasn't seen it yet
-            try {
-              const remoteChallenge = JSON.parse(remoteData[key]);
-              const localRaw = localStorage.getItem(key);
-              const localChallenge = localRaw ? JSON.parse(localRaw) : null;
-              const matchesRemote = challengesAreCompatible(localChallenge, remoteChallenge);
-              if (matchesRemote) {
-                const mergedDates = Array.from(new Set([
-                  ...(localChallenge.countedDates || []),
-                  ...(remoteChallenge.countedDates || [])
-                ]));
-                remoteChallenge.countedDates = mergedDates;
-                remoteChallenge.completedDays = mergedDates.length;
-                localStorage.setItem(key, JSON.stringify(remoteChallenge));
-              } else if (localChallenge && !localChallenge.cleared && !remoteChallenge.cleared) {
-                // both sides have an active challenge, but they're
-                // different/unrelated (matchesRemote was false) — protect
-                // local rather than silently replacing it with a
-                // different active challenge from another device
-              } else if (localChallenge && localChallenge.failed && !remoteChallenge.cleared && !remoteChallenge.failed) {
-                // local is failed-locked; remote shows some OTHER,
-                // different active challenge — protect the lockout
-              } else {
-                // remote shows this challenge as resolved (succeeded or
-                // failed) while local still thinks it's active/locked —
-                // that resolution happened on another device and hasn't
-                // been seen here yet, so it should win rather than being
-                // silently discarded
-                const wasLocalActive = localChallenge && !localChallenge.cleared;
-                localStorage.setItem(key, remoteData[key]);
-                if (wasLocalActive && remoteChallenge.cleared && !remoteChallenge.failed) {
-                  // it succeeded on the other device — this device never
-                  // ran the confirming action itself, so it would
-                  // otherwise never show the success celebration at all.
-                  // The banner is intentionally device-local (not synced
-                  // directly), so trigger it here from the completed-
-                  // challenges entry that came along in this same sync.
-                  const cal = key.split(':')[2];
-                  try {
-                    const completedRaw = remoteData[`yesno:completed-challenges:${cal}`];
-                    const completedList = completedRaw ? JSON.parse(completedRaw) : [];
-                    const matchingCompletion = completedList.find(c =>
-                      c.startDate === localChallenge.startDate && c.totalDays === localChallenge.totalDays
-                    );
-                    if (matchingCompletion) {
-                      recordChallengeSuccessToday(cal, matchingCompletion.memo);
-                    }
-                  } catch (e) { /* ignore */ }
-                }
-              }
-            } catch (e) {
-              localStorage.setItem(key, remoteData[key]);
-            }
-            return;
-          }
-          if (/^yesno:memo:[abcd]:\d{4}-\d{2}$/.test(key)) {
-            // per-day memos, merged day-by-day and per stage (prediction
-            // vs confirm). Each stage now carries its own updatedAt, so
-            // this is a straightforward last-write-wins per stage — the
-            // side with the newer timestamp wins outright, whether that
-            // change added text or cleared it. (A "prefer non-empty"
-            // heuristic was tried here before this, but it meant a
-            // deleted memo could be resurrected by a stale non-empty
-            // value from a device that hadn't seen the deletion yet.)
-            try {
-              const remoteMemos = JSON.parse(remoteData[key]);
-              const localRaw = localStorage.getItem(key);
-              const localMemos = localRaw ? JSON.parse(localRaw) : {};
-              const merged = {};
-              const allDays = new Set([...Object.keys(remoteMemos), ...Object.keys(localMemos)]);
-              allDays.forEach(day => {
-                const remoteEntry = normalizeMemoEntry(remoteMemos[day]);
-                const localEntry = normalizeMemoEntry(localMemos[day]);
-                const mergedEntry = {};
-                ['predicted', 'confirmed'].forEach(stage => {
-                  mergedEntry[stage] = (localEntry[stage].updatedAt >= remoteEntry[stage].updatedAt)
-                    ? localEntry[stage] : remoteEntry[stage];
-                });
-                if (mergedEntry.predicted.text || mergedEntry.confirmed.text) merged[day] = mergedEntry;
-              });
-              localStorage.setItem(key, JSON.stringify(merged));
-            } catch (e) {
-              localStorage.setItem(key, remoteData[key]);
-            }
-            return;
-          }
-          if (/^yesno:(b:|c:)?\d{4}-\d{2}$/.test(key)) {
-            // month data: a day that already has a real answer locally
-            // should never be wiped out by a remote sync that has nothing
-            // (or a bare prediction) for that same day — this protects
-            // against one device's empty state overwriting another
-            // device's already-entered answer during a sync race
-            try {
-              const remoteMonth = JSON.parse(remoteData[key]);
-              const localRaw = localStorage.getItem(key);
-              const localMonth = localRaw ? JSON.parse(localRaw) : {};
-              const hasAnswer = (entry) => entry && (typeof entry === 'string' || !!entry.a);
-              const isFinal = (entry) => hasAnswer(entry) && !(typeof entry === 'object' && entry.p);
-              const merged = { ...remoteMonth };
-              Object.keys(localMonth).forEach(day => {
-                const localEntry = localMonth[day];
-                const remoteEntry = merged[day];
-                if (isFinal(localEntry) && isFinal(remoteEntry)) {
-                  // both sides have a final answer for the same day — the
-                  // one edited more recently wins. Entries without a
-                  // timestamp (from before this feature) are treated as
-                  // older than any timestamped entry.
-                  const localT = (typeof localEntry === 'object' && localEntry.t) || 0;
-                  const remoteT = (typeof remoteEntry === 'object' && remoteEntry.t) || 0;
-                  if (localT > remoteT) merged[day] = localEntry;
-                } else if (isFinal(localEntry) && !isFinal(remoteEntry)) {
-                  merged[day] = localEntry;
-                } else if (hasAnswer(localEntry) && !hasAnswer(remoteEntry)) {
-                  merged[day] = localEntry;
-                }
-              });
-              localStorage.setItem(key, JSON.stringify(merged));
-            } catch (e) {
-              localStorage.setItem(key, remoteData[key]);
-            }
-            return;
-          }
-          localStorage.setItem(key, remoteData[key]);
-        });
-        localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(remote.updatedAt));
-        Object.keys(monthCache).forEach(k => delete monthCache[k]);
-        Object.keys(memoCache).forEach(k => delete memoCache[k]);
-        loadQuestion();
-        loadMonth(current);
-        return { ok: true, updated: true };
-      }
-      return { ok: true, updated: false };
-    } catch (e) {
-      console.error('cloud sync (download) failed', e);
-      return { ok: false, reason: 'exception' };
-    }
-  }
+  function syncFromCloud() { return gsSync(); }
 
   function collectBackupData() {
     const data = {};
@@ -14950,53 +15062,23 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   document.getElementById('cloudSyncBtn').addEventListener('click', setupCloudSync);
   document.getElementById('forceSyncBtn').addEventListener('click', async () => {
     const btn = document.getElementById('forceSyncBtn');
-    if (!getCloudConfig()) {
-      alert('先に「☁️ Cloud Sync setup」でBin IDとAPI Keyを設定してください。');
-      return;
-    }
+    if (!getCloudConfig()) { setupCloudSync(); return; }
     btn.textContent = '🔄 Syncing…';
-    // Pull first so any newer remote changes are merged in before we push,
-    // otherwise stale local data could overwrite another device's newer data.
-    const downResult = await syncFromCloud();
-    const upResult = await syncToCloud();
-    if (upResult.ok && downResult.ok) {
-      btn.textContent = '✅ Synced';
-    } else {
-      const reason = !upResult.ok ? upResult.reason : downResult.reason;
-      const messages = {
-        'no-crypto': '暗号化がこの端末/ブラウザで使えません(file://だと発生しやすいです)',
-        'no-crypto-or-decrypt-failed': '暗号化がこの端末/ブラウザで使えないか、復号に失敗しました',
-        'not-configured': 'Cloud Syncが設定されていません'
-      };
-      const detail = messages[reason] || `エラー: ${reason}`;
-      btn.textContent = '⚠️ Sync failed';
-      alert(`同期に失敗しました。\n\n${detail}`);
-    }
-    setTimeout(() => { btn.textContent = '🔄 Sync Now'; }, 2500);
+    const r = await gsSync(true);
+    btn.textContent = r.ok ? '✅ Synced' : '⚠️ Sync failed';
+    if (!r.ok) alert(gsReason(r.reason));
+    setTimeout(() => { btn.textContent = '🔄 Sync'; }, 2500);
   });
 
-  // Pull the latest data whenever the user returns to this tab/app, so
-  // switching between devices doesn't require a full page reload.
+  // 開き直したときに受けとり、離れるときに、まだ送っていない分を送る
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') syncFromCloud();
+    if (document.visibilityState === 'visible') { if (Date.now() - gsLastTry > 5000) gsSync(); }
+    else if (cloudSyncTimer) { clearTimeout(cloudSyncTimer); cloudSyncTimer = null; gsSync(); }
   });
-  window.addEventListener('focus', () => syncFromCloud());
-
-  // Returns true when we can confirm the connection is Wi-Fi, or when the
-  // browser doesn't expose this info at all (e.g. iOS Safari) — in that case
-  // we can't tell, so we don't block the sync.
-  function isOnWifiOrUnknown() {
-    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (!conn || !conn.type) return true; // unsupported (iOS, some browsers) — don't block
-    return conn.type === 'wifi';
-  }
-
-  // Also poll periodically while the app is open and visible, so changes made
-  // on another device show up here without needing to switch away and back.
-  // Skipped on cellular data when that can be detected, to save mobile data.
-  setInterval(() => {
-    if (document.visibilityState === 'visible' && isOnWifiOrUnknown()) syncFromCloud();
-  }, 30000);
+  window.addEventListener('online', () => gsSync());
+  window.addEventListener('focus', () => { if (Date.now() - gsLastTry > 30000) gsSync(); });
+  // 開いたままのときは、3分ごとに確かめる
+  setInterval(() => { if (document.visibilityState === 'visible') gsSync(); }, 180000);
 
   const SEASONAL_PARTICLES = {
     a: {
