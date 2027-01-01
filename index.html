@@ -4387,6 +4387,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_YESTERDAY_KEY = 'yesno:opt-yesterday';
   const OPT_NUDGE_KEY = 'yesno:opt-nudge';
   const OPT_CONFETTI_KEY = 'yesno:opt-confetti';
+  // v441: まとめの「まだ今日のうちに入れ直せます」の案内(21時前)のオン/オフ(初期はオン)。端末内のみ・同期の対象外
+  const OPT_REDO_HINT_KEY = 'yesno:opt-redo-hint';
   const OPT_EVENING_KEY = 'yesno:opt-evening';
   const OPT_GUARD_KEY = 'yesno:opt-streak-guard';
   // 朝の画面の「詳しい提案」(今月の目標まで・もしもプラン・先週の同じ曜日)のオン/オフ。端末内のみ・クラウド同期の対象外
@@ -8823,6 +8825,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">「今日のうちに入れ直せます」の案内</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optRedoHintToggle" ${getOptFlag(OPT_REDO_HINT_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">21時前に今日のまとめを開いたとき、ExerciseかChallengeが「できなかった」なら、まだ今日のうちに試して入れ直せることを一言添えます。オフにすると出しません。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">紙吹雪は節目の日だけにする</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optConfettiSpecialToggle" ${getOptFlagOff(OPT_CONFETTI_SPECIAL_KEY) ? 'checked' : ''} />
@@ -8958,6 +8968,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
     document.getElementById('optConfettiSpecialToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_SPECIAL_KEY, e.target.checked); vibrateLight(10); });
+    document.getElementById('optRedoHintToggle').addEventListener('change', (e) => { setOptFlag(OPT_REDO_HINT_KEY, e.target.checked); vibrateLight(10); });
     document.getElementById('optConfettiToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
     document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
     document.getElementById('importDataBtn').addEventListener('click', () => {
@@ -10812,7 +10823,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       // v435: 21時前に今日のまとめを見て、Exercise/Challengeが「できなかった」なら、まだ今日のうちに挑戦して答えを入れ直せることを一言添える(今日のマスを開いて「Clear answer」で消せる)
       try {
         const nowR = new Date();
-        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21) {
+        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21 && getOptFlag(OPT_REDO_HINT_KEY)) {
           const redo = missed.includes('c') ? 'c' : (missed.includes('d') ? 'd' : null);
           if (redo === 'c') body += ' まだ今日は終わっていません。ほんの数分でも体を動かせたら、今日のマスを開いて「Clear answer」で消し、Exerciseを入れ直せます。';
           else if (redo === 'd') body += ' まだ今日は終わっていません。ひとつ小さく試せたら、今日のマスを開いて「Clear answer」で消し、Challengeを入れ直せます。';
