@@ -10783,18 +10783,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!getOptFlag(OPT_NUDGE_KEY)) return '';
       const missed = [];
       let good = 0;
+      const goodCals = [];
       ALL_CALS.forEach(cal => {
         const entry = getMonthData(cal, year, month)[day];
         const ans = ansOf(entry);
         if (!ans || isPredicted(entry)) return;
-        if (isGoodAnswer(cal, ans)) good++; else missed.push(cal);
+        if (isGoodAnswer(cal, ans)) { good++; goodCals.push(cal); } else missed.push(cal);
       });
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       let head, body;
       if (!missed.length && good === 0) return ''; // まだ確定がない(開き直しなど)ときは「0つできました」と出さない
       if (!missed.length) {
         head = `今日は${good}つできました`;
-        body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
+        // v441: どれができたかを名前で伝え、明日の「最初の1つ」を具体的に決めておく(日替わりで1つ選ぶ)
+        const gn = goodCals.map(c => NAMES[c]);
+        const first = gn[(year * 372 + month * 31 + day) % gn.length];
+        body = gn.length >= 2
+          ? `${gn.join('・')}、どれも良い方を選べた日です。気持ちよく終われました。明日は、まず${first}から始める流れにしてみましょう。`
+          : `${gn[0]}を良い方で選べた日です。気持ちよく終われました。明日も、まず${gn[0]}から同じ流れでいきましょう。`;
       } else {
         // v428: 同じカレンダーが何日続けて「良い方でなかった」か(確定だけ・isGoodAnswerで判定)。長く続いているものを先に取り上げる
         const missRun = (c) => {
