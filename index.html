@@ -10863,6 +10863,16 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
         }
       }
+      // v441: Alcoholが「飲んだ日」でも、杯数が昨日より減っていれば、その調整を認めて次の「飲まない日」につなぐ(杯数を入れた日だけ。責めない)
+      try {
+        if (missed.includes('b')) {
+          const yd = new Date(year, month, day - 1);
+          const nToday = getDrinkCount(year, month, day), nYest = getDrinkCount(yd.getFullYear(), yd.getMonth(), yd.getDate());
+          if (nToday !== null && nYest !== null && nToday > 0 && nYest > nToday) {
+            body += ` Alcoholは飲んだ日でしたが、昨日より${nYest - nToday}杯少なく済みました。この調整の積み重ねが、次の「飲まない日」につながります。`;
+          }
+        }
+      } catch (e2) {}
       // v435: 21時前に今日のまとめを見て、Exercise/Challengeが「できなかった」なら、まだ今日のうちに挑戦して答えを入れ直せることを一言添える(今日のマスを開いて「Clear answer」で消せる)
       try {
         const nowR = new Date();
