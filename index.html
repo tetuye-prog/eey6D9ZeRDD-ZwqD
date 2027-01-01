@@ -1354,6 +1354,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
   .wd-bar-fill { display: block; height: 100%; background: var(--indigo-soft); border-radius: 6px; transform-origin: left; animation: wd-grow 0.6s ease-out both; }
   .wd-row.wd-best .wd-bar-fill { background: #d9a520; }
   .wd-row.wd-best .wd-name { color: #b07d00; }
+  /* v441: 数字の桁をそろえて読みやすく/キーボード(パソコン)で操作したとき、いまの位置が分かる枠 */
+  .daily-summary, .next-step-box, .modal-status, .hm-summary, .today-overview-row, .perfect-banner { font-variant-numeric: tabular-nums; }
+  button:focus-visible, .settings-toggle input:focus-visible + .settings-toggle-slider { outline: 2px solid var(--indigo-soft); outline-offset: 2px; }
   .wd-val { flex: none; width: 7.2em; text-align: right; color: var(--ink-soft); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .wd-name-long ~ .wd-val { width: 7.6em; font-size: 11.5px; }
   .wd-summary { text-align: center; font-size: 13px; color: var(--ink); margin-top: 8px; }
@@ -3476,8 +3479,9 @@ html.no-cell-marks .perfect-spark, html.no-cell-marks .today-progress { display:
 })();
 </script>
 <script>
-const APP_VERSION = '2027.01.01-440';
+const APP_VERSION = '2027.01.02-441';
 const APP_CHANGELOG = [
+  '今夜の7つの改善。①[表示] 数字の桁がそろって読みやすく/キーボード操作のときの位置の枠。②[動作] パソコンなどで Esc キーを押すとポップアップを閉じます(確定メモが未入力なら閉じません)。③[設定] 「「今日のうちに入れ直せます」の案内」のオン/オフ。④[ポップアップ] 全部できた日のまとめに、できたカレンダーの名前と明日の「最初の1つ」。⑤[記録] 「🎯 1日にいくつできたか(直近60日)」。⑥[演出] 記録を始めてちょうど1・3・6か月/1・2・3年の日のお祝い。⑦[後押し] Alcoholを飲んだ日でも、杯数が昨日より減っていればその調整を認める一言。',
   '画面下の「☁️ Setup」「🔄 Sync」を、設定(⚙️)の「端末の同期(Googleドライブ)」のすぐ下に移しました。同期をオンにしているときだけ出ます。',
   '今夜の7つの改善。①[表示] 今日のまとめの「できた」行が、ほんのり緑の面と左の線で見分けやすく(できなかった行は飾りません)。②[動作] 「Clear answer」は1回目で「もう一度押すと答えを消します」と確認表示になり、3秒以内にもう一度押したときだけ消えます(押し間違い防止)。③[設定] 「朝の通知に曜日の先読みを添える」を追加(初期オン・この端末だけ)。④[ポップアップ] 今日のまとめの見出しの下に「日付(曜日)・今月はあと◯日」を表示。⑤[記録] 「あなたの記録」の週ごとの下に「いちばん調子のよかった週(直近12週)」と、今週ここまでとの見比べを追加。⑥[演出] 明日の予想を入れ終えたとき、星と月がふわっと昇ります(動きを控えめ設定では静止)。⑦[後押し] 朝の通知に、過去8回の同じ曜日で「できた」割合が低めのカレンダーがあれば、責めずに「先に小さく決めておく」ひとことを1つ添えます。',
   '「端末の同期(Googleドライブ)」を追加しました。設定(⚙️)の「基本」でオンにすると、スマホとパソコンの記録がそろいます。ゲームや本の同期と同じ置き場所を使い、記録は暗号化して送ります。オンにするまでは、これまでどおりこの端末の中だけに保存します。以前のサーバー(jsonbin)は使わなくなりました。',
@@ -4384,6 +4388,8 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   const OPT_YESTERDAY_KEY = 'yesno:opt-yesterday';
   const OPT_NUDGE_KEY = 'yesno:opt-nudge';
   const OPT_CONFETTI_KEY = 'yesno:opt-confetti';
+  // v441: まとめの「まだ今日のうちに入れ直せます」の案内(21時前)のオン/オフ(初期はオン)。端末内のみ・同期の対象外
+  const OPT_REDO_HINT_KEY = 'yesno:opt-redo-hint';
   const OPT_EVENING_KEY = 'yesno:opt-evening';
   const OPT_GUARD_KEY = 'yesno:opt-streak-guard';
   // 朝の画面の「詳しい提案」(今月の目標まで・もしもプラン・先週の同じ曜日)のオン/オフ。端末内のみ・クラウド同期の対象外
@@ -8820,6 +8826,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       </div>
       <div class="modal-status">4つ全部できた日の「今日のまとめ」で、紙吹雪のお祝いを出します。この端末だけの設定です。</div>
       <div class="settings-row">
+        <span class="settings-label">「今日のうちに入れ直せます」の案内</span>
+        <label class="settings-toggle">
+          <input type="checkbox" id="optRedoHintToggle" ${getOptFlag(OPT_REDO_HINT_KEY) ? 'checked' : ''} />
+          <span class="settings-toggle-slider"></span>
+        </label>
+      </div>
+      <div class="modal-status">21時前に今日のまとめを開いたとき、ExerciseかChallengeが「できなかった」なら、まだ今日のうちに試して入れ直せることを一言添えます。オフにすると出しません。この端末だけの設定です。</div>
+      <div class="settings-row">
         <span class="settings-label">紙吹雪は節目の日だけにする</span>
         <label class="settings-toggle">
           <input type="checkbox" id="optConfettiSpecialToggle" ${getOptFlagOff(OPT_CONFETTI_SPECIAL_KEY) ? 'checked' : ''} />
@@ -8955,6 +8969,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     document.getElementById('optMorningPlanToggle').addEventListener('change', (e) => setOptFlag(OPT_MORNING_PLAN_KEY, e.target.checked));
     document.getElementById('optGoalSelect').addEventListener('change', (e) => { try { localStorage.setItem(OPT_GOAL_KEY, String(parseInt(e.target.value, 10))); } catch (x) {} });
     document.getElementById('optConfettiSpecialToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_SPECIAL_KEY, e.target.checked); vibrateLight(10); });
+    document.getElementById('optRedoHintToggle').addEventListener('change', (e) => { setOptFlag(OPT_REDO_HINT_KEY, e.target.checked); vibrateLight(10); });
     document.getElementById('optConfettiToggle').addEventListener('change', (e) => { setOptFlag(OPT_CONFETTI_KEY, e.target.checked); if (e.target.checked) vibrateLight(30); });
     document.getElementById('exportDataBtn').addEventListener('click', exportAllData);
     document.getElementById('importDataBtn').addEventListener('click', () => {
@@ -9879,6 +9894,39 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // v441: 「あなたの記録」用: 1日に表示中のカレンダーがいくつ「できた」日だったか(直近60日)。全部確定した日だけで数える。読み取り専用。
+  // 0つの日も全部できた日も実際に起こりうる(予想・メモの有無で分けた比べ方ではない)
+  function buildDayCountDistHtml() {
+    try {
+      const cals = ALL_CALS.filter(c => isCalendarEnabled(c));
+      const n = cals.length;
+      if (!n) return '';
+      const now = new Date();
+      const counts = new Array(n + 1).fill(0);
+      let days = 0;
+      for (let k = 1; k <= 60; k++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+        let g = 0, ok = true;
+        for (const c of cals) {
+          const e = getMonthData(c, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) { ok = false; break; }
+          if (isGoodAnswer(c, a)) g++;
+        }
+        if (ok) { counts[g]++; days++; }
+      }
+      if (days < 14) return '<div class="hm-summary">全部そろって記録した日が14日たまると、「1日にいくつできたか」の分布が見られます</div>';
+      const half = Math.ceil(n / 2);
+      let halfUp = 0; for (let g = half; g <= n; g++) halfUp += counts[g];
+      const rows = [];
+      for (let g = n; g >= 0; g--) {
+        const pct = Math.round(counts[g] / days * 100);
+        rows.push(`<div class="wd-row"><span class="wd-name wd-name-long">${g}つできた</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${counts[g]}日 (${pct}%)</span></div>`);
+      }
+      const tip = counts[n] > 0 ? `全部できた日が${counts[n]}日。その日の流れを、次の日にも1つだけ真似してみましょう。` : `あと1つ足せば全部という日を探して、その1つを明日の予想に入れてみましょう。`;
+      return rows.join('') + `<div class="wd-summary">全部そろって記録した${days}日のうち、${half}つ以上できた日は <b>${halfUp}日</b>。${tip}</div>`;
+    } catch (e) { return ''; }
+  }
   function buildMomentumHtml() {
     const months = new Set();
     for (let i = 0; i < localStorage.length; i++) {
@@ -10551,6 +10599,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
         <div class="stats-section-title">🗓 直近30日の流れ</div>
         ${(() => { try { return buildRolling30Html(); } catch (e) { return ''; } })()}
       </div>
+      <div class="stats-section" id="dayCountSection">
+        <div class="stats-section-title">🎯 1日にいくつできたか(直近60日)</div>
+        ${(() => { try { return buildDayCountDistHtml(); } catch (e) { return ''; } })()}
+      </div>
       <div class="stats-section" id="momentumSection">
         <div class="stats-section-title">🌊 流れの続きやすさ(翌日に続いた割合)</div>
         ${(() => { try { return buildMomentumHtml(); } catch (e) { return ''; } })()}
@@ -10769,18 +10821,24 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       if (!getOptFlag(OPT_NUDGE_KEY)) return '';
       const missed = [];
       let good = 0;
+      const goodCals = [];
       ALL_CALS.forEach(cal => {
         const entry = getMonthData(cal, year, month)[day];
         const ans = ansOf(entry);
         if (!ans || isPredicted(entry)) return;
-        if (isGoodAnswer(cal, ans)) good++; else missed.push(cal);
+        if (isGoodAnswer(cal, ans)) { good++; goodCals.push(cal); } else missed.push(cal);
       });
       const NAMES = { a: 'My Mind', b: 'Alcohol', c: 'Exercise', d: 'Challenge' };
       let head, body;
       if (!missed.length && good === 0) return ''; // まだ確定がない(開き直しなど)ときは「0つできました」と出さない
       if (!missed.length) {
         head = `今日は${good}つできました`;
-        body = '気持ちよく終われた日です。明日も「まず1つ」から、同じ流れでいきましょう。';
+        // v441: どれができたかを名前で伝え、明日の「最初の1つ」を具体的に決めておく(日替わりで1つ選ぶ)
+        const gn = goodCals.map(c => NAMES[c]);
+        const first = gn[(year * 372 + month * 31 + day) % gn.length];
+        body = gn.length >= 2
+          ? `${gn.join('・')}、どれも良い方を選べた日です。気持ちよく終われました。明日は、まず${first}から始める流れにしてみましょう。`
+          : `${gn[0]}を良い方で選べた日です。気持ちよく終われました。明日も、まず${gn[0]}から同じ流れでいきましょう。`;
       } else {
         // v428: 同じカレンダーが何日続けて「良い方でなかった」か(確定だけ・isGoodAnswerで判定)。長く続いているものを先に取り上げる
         const missRun = (c) => {
@@ -10806,10 +10864,20 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
           body = `${NAMES[cal]}は明日またやり直せます。${tips[(day + month) % tips.length]}`;
         }
       }
+      // v441: Alcoholが「飲んだ日」でも、杯数が昨日より減っていれば、その調整を認めて次の「飲まない日」につなぐ(杯数を入れた日だけ。責めない)
+      try {
+        if (missed.includes('b')) {
+          const yd = new Date(year, month, day - 1);
+          const nToday = getDrinkCount(year, month, day), nYest = getDrinkCount(yd.getFullYear(), yd.getMonth(), yd.getDate());
+          if (nToday !== null && nYest !== null && nToday > 0 && nYest > nToday) {
+            body += ` Alcoholは飲んだ日でしたが、昨日より${nYest - nToday}杯少なく済みました。この調整の積み重ねが、次の「飲まない日」につながります。`;
+          }
+        }
+      } catch (e2) {}
       // v435: 21時前に今日のまとめを見て、Exercise/Challengeが「できなかった」なら、まだ今日のうちに挑戦して答えを入れ直せることを一言添える(今日のマスを開いて「Clear answer」で消せる)
       try {
         const nowR = new Date();
-        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21) {
+        if (missed.length && nowR.getFullYear() === year && nowR.getMonth() === month && nowR.getDate() === day && nowR.getHours() < 21 && getOptFlag(OPT_REDO_HINT_KEY)) {
           const redo = missed.includes('c') ? 'c' : (missed.includes('d') ? 'd' : null);
           if (redo === 'c') body += ' まだ今日は終わっていません。ほんの数分でも体を動かせたら、今日のマスを開いて「Clear answer」で消し、Exerciseを入れ直せます。';
           else if (redo === 'd') body += ' まだ今日は終わっていません。ひとつ小さく試せたら、今日のマスを開いて「Clear answer」で消し、Challengeを入れ直せます。';
@@ -11123,6 +11191,43 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">📅</span> 記録した日が、通算${total}日に!<span class="milestone-note">できた日もそうでない日も、書き続けたこと自体が力になっています。</span></div>`;
     } catch (e) { return ''; }
   }
+  // v441: 今日のまとめ: 記録を始めた日から、ちょうど1・3・6か月、1年、2年、3年の日に、小さなお祝い(今日の分のまとめを開いたときだけ)。
+  // 数えるのは確定した記録のある最初の日(予想は数えない)。節目のお祝い設定(OPT_MILESTONE_KEY)に従う
+  function buildStartAnniversaryBannerHtml(year, month, day) {
+    try {
+      if (!getOptFlag(OPT_MILESTONE_KEY)) return '';
+      const now = new Date();
+      if (year !== now.getFullYear() || month !== now.getMonth() || day !== now.getDate()) return '';
+      const todayKey = year * 10000 + month * 100 + day;
+      let first = Infinity, total = 0, todayDone = false;
+      const seen = new Set();
+      for (let i = 0; i < localStorage.length; i++) {
+        const m = /^yesno:(?:[a-d]:)?(\d{4})-(\d{2})$/.exec(localStorage.key(i) || '');
+        if (m) seen.add(m[1] + '-' + m[2]);
+      }
+      const days = new Set();
+      seen.forEach(k => {
+        const y = +k.slice(0, 4), mo = +k.slice(5, 7) - 1;
+        ALL_CALS.forEach(cal => {
+          const data = getMonthData(cal, y, mo);
+          Object.keys(data).forEach(dk => {
+            const e = data[dk], a = ansOf(e);
+            if (a && !isPredicted(e)) days.add(y * 10000 + mo * 100 + (+dk));
+          });
+        });
+      });
+      days.forEach(v => { if (v < first) first = v; });
+      if (!isFinite(first) || !days.has(todayKey)) return '';
+      total = days.size;
+      const sy = Math.floor(first / 10000), sm = Math.floor((first % 10000) / 100), sd = first % 100;
+      const months = (year - sy) * 12 + (month - sm);
+      if ([1, 3, 6, 12, 24, 36].indexOf(months) < 0) return '';
+      const lastOfMonth = new Date(year, month + 1, 0).getDate();
+      if (day !== Math.min(sd, lastOfMonth)) return '';
+      const label = months % 12 === 0 ? `${months / 12}年` : `${months}か月`;
+      return `<div class="perfect-banner perfect-milestone"><span class="perfect-banner-icon">🎂</span> 記録を始めて、ちょうど${label}!<span class="milestone-note">この間に記録した日は${total}日。続けてきた自分に拍手。今日の1つも、そのひとつです</span></div>`;
+    } catch (e) { return ''; }
+  }
   // 今日のまとめ: 年末(12/28〜31)は「今年のしめくくり」、年始(1/1〜1/3)は「新しい年の最初の記録」の小さなお祝い。
   // 今日の分のまとめを開いたときだけ。数えるのは表示中のカレンダーの、確定した記録だけ(予想は数えない)
   function countYearRecords(y) {
@@ -11404,6 +11509,7 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       ${getOptFlag(OPT_MILESTONE_KEY) ? buildTotalGoodMilestoneBannerHtml(year, month, day) : ''}
       ${buildPerfectTotalMilestoneHtml(year, month, day)}
       ${buildRecordDaysBannerHtml(year, month, day)}
+      ${buildStartAnniversaryBannerHtml(year, month, day)}
       ${buildYearTurnBannerHtml(year, month, day)}
       ${buildWeekGoalBannerHtml(year, month, day)}
       ${buildMonthGoalBannerHtml(year, month, day)}
@@ -13898,6 +14004,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       });
     } catch (e) { /* 戻る操作の対応が付かなくても、記録には影響しない */ }
   })();
+  // v441: パソコンなどキーボードのある端末で、Escキーを押すとポップアップを閉じる(外側のタップと同じ扱い。確定メモが未入力なら閉じない)
+  document.addEventListener('keydown', (e) => {
+    try {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (!modalOverlay.classList.contains('active') || celebrationInProgress) return;
+      attemptCloseModal();
+    } catch (err) { /* Escが効かなくても記録には影響しない */ }
+  });
 
   // --- カレンダースクロール (continuous multi-week scroll view) ---
   // This is an additive, separate mode from the normal single-month view.
