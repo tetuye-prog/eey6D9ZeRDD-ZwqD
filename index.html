@@ -14003,6 +14003,14 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       });
     } catch (e) { /* 戻る操作の対応が付かなくても、記録には影響しない */ }
   })();
+  // v441: パソコンなどキーボードのある端末で、Escキーを押すとポップアップを閉じる(外側のタップと同じ扱い。確定メモが未入力なら閉じない)
+  document.addEventListener('keydown', (e) => {
+    try {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      if (!modalOverlay.classList.contains('active') || celebrationInProgress) return;
+      attemptCloseModal();
+    } catch (err) { /* Escが効かなくても記録には影響しない */ }
+  });
 
   // --- カレンダースクロール (continuous multi-week scroll view) ---
   // This is an additive, separate mode from the normal single-month view.
@@ -14014,14 +14022,6 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
   let timelineLoadingMore = false;
 
   function addDays(date, n) {
-  // v441: パソコンなどキーボードのある端末で、Escキーを押すとポップアップを閉じる(外側のタップと同じ扱い。確定メモが未入力なら閉じない)
-  document.addEventListener('keydown', (e) => {
-    try {
-      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
-      if (!modalOverlay.classList.contains('active') || celebrationInProgress) return;
-      attemptCloseModal();
-    } catch (err) { /* Escが効かなくても記録には影響しない */ }
-  });
     const d = new Date(date);
     d.setDate(d.getDate() + n);
     return d;
