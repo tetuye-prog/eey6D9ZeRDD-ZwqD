@@ -9893,6 +9893,39 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
     } catch (e) { return ''; }
   }
 
+  // v441: 「あなたの記録」用: 1日に表示中のカレンダーがいくつ「できた」日だったか(直近60日)。全部確定した日だけで数える。読み取り専用。
+  // 0つの日も全部できた日も実際に起こりうる(予想・メモの有無で分けた比べ方ではない)
+  function buildDayCountDistHtml() {
+    try {
+      const cals = ALL_CALS.filter(c => isCalendarEnabled(c));
+      const n = cals.length;
+      if (!n) return '';
+      const now = new Date();
+      const counts = new Array(n + 1).fill(0);
+      let days = 0;
+      for (let k = 1; k <= 60; k++) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - k);
+        let g = 0, ok = true;
+        for (const c of cals) {
+          const e = getMonthData(c, d.getFullYear(), d.getMonth())[d.getDate()];
+          const a = ansOf(e);
+          if (!a || isPredicted(e)) { ok = false; break; }
+          if (isGoodAnswer(c, a)) g++;
+        }
+        if (ok) { counts[g]++; days++; }
+      }
+      if (days < 14) return '<div class="hm-summary">全部そろって記録した日が14日たまると、「1日にいくつできたか」の分布が見られます</div>';
+      const half = Math.ceil(n / 2);
+      let halfUp = 0; for (let g = half; g <= n; g++) halfUp += counts[g];
+      const rows = [];
+      for (let g = n; g >= 0; g--) {
+        const pct = Math.round(counts[g] / days * 100);
+        rows.push(`<div class="wd-row"><span class="wd-name wd-name-long">${g}つできた</span><span class="wd-bar"><span class="wd-bar-fill" style="width:${pct}%"></span></span><span class="wd-val">${counts[g]}日 (${pct}%)</span></div>`);
+      }
+      const tip = counts[n] > 0 ? `全部できた日が${counts[n]}日。その日の流れを、次の日にも1つだけ真似してみましょう。` : `あと1つ足せば全部という日を探して、その1つを明日の予想に入れてみましょう。`;
+      return rows.join('') + `<div class="wd-summary">全部そろって記録した${days}日のうち、${half}つ以上できた日は <b>${halfUp}日</b>。${tip}</div>`;
+    } catch (e) { return ''; }
+  }
   function buildMomentumHtml() {
     const months = new Set();
     for (let i = 0; i < localStorage.length; i++) {
@@ -10564,6 +10597,10 @@ const MONTH_BANNER_IMAGES = {"a": ["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAA
       <div class="stats-section" id="rolling30Section">
         <div class="stats-section-title">🗓 直近30日の流れ</div>
         ${(() => { try { return buildRolling30Html(); } catch (e) { return ''; } })()}
+      </div>
+      <div class="stats-section" id="dayCountSection">
+        <div class="stats-section-title">🎯 1日にいくつできたか(直近60日)</div>
+        ${(() => { try { return buildDayCountDistHtml(); } catch (e) { return ''; } })()}
       </div>
       <div class="stats-section" id="momentumSection">
         <div class="stats-section-title">🌊 流れの続きやすさ(翌日に続いた割合)</div>
